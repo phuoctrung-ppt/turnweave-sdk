@@ -28,7 +28,7 @@ describe('the guide', () => {
   })
 
   it('has a prompt for agents on every page, and no broken links', () => {
-    for (const page of guide.split('<article ').slice(1)) expect(page).toMatch(/<figcaption>(Agent|Full agent) prompt</)
+    for (const page of guide.split('<article ').slice(1)) expect(page).toMatch(/<figcaption><span>.*?(Agent|Full agent) prompt</)
     const ids = [...guide.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id)
     expect(new Set(ids).size).toBe(ids.length)
     for (const [, target] of guide.matchAll(/href="#([^"]+)"/g)) expect(ids).toContain(target)

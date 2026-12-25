@@ -13,17 +13,31 @@ try { const theme = localStorage.getItem('theme'); if (theme) document.documentE
 </style>
 </head>
 <body>
+<svg style="display: none">
+<symbol id="i-copy" viewBox="0 0 24 24"><path d="M9 4H6a1 1 0 0 0-1 1v15a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V5a1 1 0 0 0-1-1h-3M9 2.500h6v4H9z"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.500L19 7.5"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+<symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
+<symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zm0 0v4h4"/></symbol>
+<symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
+<symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 3c.8 5.5 3.5 8.2 9 9-5.5.8-8.2 3.5-9 9-.8-5.5-3.5-8.2-9-9 5.5-.8 8.2-3.5 9-9z"/></symbol>
+<symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4 11a8 8 0 0 1 14-4.500L20 8.500M20 4v4.500h-4.500M20 13a8 8 0 0 1-14 4.500L4 15.500M4 20v-4.500h4.5"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2.500v2M12 19.500v2M2.5 12h2M19.5 12h2M5.3 5.300l1.4 1.400M17.3 17.300l1.4 1.400M5.3 18.700l1.4-1.400M17.3 6.700l1.4-1.4"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.500A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.500z"/></symbol>
+</svg>
 <a class="skip" href="#content">Skip to content</a>
 <header class="top">
   <a class="brand" href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c6 0 6 10 12 10h6M3 17c6 0 6-10 12-10h6"/></svg>Turnweave<span>Docs</span></a>
+  <div class="bar"><span class="version">v{{version}}</span>
   <div class="find">
     <input id="search" type="search" placeholder="Search" aria-label="Search the documentation" autocomplete="off"><kbd>Ctrl K</kbd>
     <div id="results" hidden></div>
-  </div>
-  <div class="actions"><span class="version">v{{version}}</span><button id="theme" type="button" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500Z"/></svg></button><a class="cta" href="#prompt">Full prompt</a><button id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button></div>
+  </div></div>
+  <div class="actions"><a class="button dark" href="#install">Quickstart</a><a class="button" href="#prompt">Full prompt</a><button id="menu" class="button" type="button" aria-expanded="false" aria-controls="nav">Menu</button></div>
 </header>
 <div class="grid">
-<nav id="nav" class="side" aria-label="Documentation">{{nav}}</nav>
+<nav id="nav" class="side" aria-label="Documentation">{{nav}}<button id="theme" type="button" aria-label="Switch between light and dark"><span>{{icon:sun}}</span><span>{{icon:moon}}</span></button></nav>
 <main id="content" tabindex="-1">
 {{pages}}
 </main>

@@ -1,5 +1,13 @@
 <page id="overview" group="Get started" title="Add an AI chatbot to your application" nav="Overview">
 <lead>Turnweave is a stateless SDK for chatbots and coding agents. You declare a model and tools. The SDK runs the agent loop, streaming, retries, and limits, while your application keeps the data, permissions, and chat history.</lead>
+<div class="strip"><code>npm install @turnweave/gateway</code><a href="#install">Get started{{icon:arrow}}</a></div>
+<figure class="flow" aria-label="How Turnweave fits into an application">
+<div class="app"><h3>Your application</h3><ul><li>Sign-in and permissions</li><li>Chat history</li><li>User interface</li></ul></div>
+<div class="wire"><span>question, history</span>{{icon:arrow}}{{icon:arrow}}<span>event stream</span></div>
+<div class="loop"><h3>Turnweave</h3><ol><li>Call the model</li><li>Validate arguments</li><li>Check permissions</li><li>Run the tool</li></ol><p>{{icon:repeat}}Repeats until the answer is complete</p></div>
+<div class="wire"><span>messages, tools</span>{{icon:arrow}}{{icon:arrow}}<span>text, tool calls</span></div>
+<div class="ends"><div><h3>Your model</h3><p>Any Chat Completions endpoint</p></div><div><h3>Your tools</h3><p>Functions, services, MCP</p></div></div>
+</figure>
 <agent>
 Evaluate whether @turnweave/gateway fits this project. Do not change any files yet.
 
@@ -10,12 +18,12 @@ Evaluate whether @turnweave/gateway fits this project. Do not change any files y
 
 Package: https://www.npmjs.com/package/@turnweave/gateway (the unscoped "turnweave" package is unrelated).
 </agent>
-<h2 id="packages">Packages</h2>
-<table><thead><tr><th>Package</th><th>Use it to</th></tr></thead><tbody>
-<tr><td><code>@turnweave/gateway</code></td><td>Run chat turns with streaming, tools, approvals, and recovery. No dependencies</td></tr>
-<tr><td><code>@turnweave/coding</code></td><td>Let an agent read, search, and edit a codebase and run commands. See <a href="#coding">Coding agents</a></td></tr>
-<tr><td><code>@turnweave/mcp</code></td><td>Give the model access to MCP servers. See <a href="#mcp">MCP servers</a></td></tr>
-</tbody></table>
+<h2 id="packages">Choose what to build</h2>
+<div class="cards">
+<a href="#chatbot"><h3>A chatbot{{icon:arrow}}</h3><p>Stream answers, look up data, and ask before sensitive actions.</p><code>@turnweave/gateway</code></a>
+<a href="#coding"><h3>A coding agent{{icon:arrow}}</h3><p>Read, search, and edit a codebase, and run commands.</p><code>@turnweave/coding</code></a>
+<a href="#mcp"><h3>An MCP client{{icon:arrow}}</h3><p>Give the model access to the tools of MCP servers.</p><code>@turnweave/mcp</code></a>
+</div>
 <h2 id="agent-prompts">Working with a coding agent</h2>
 <p>Every page of this guide starts with an <strong>agent prompt</strong> for that topic. Copy it into Claude Code, Codex, or Cursor in your own repository. To hand over the whole integration at once, use the <a href="#prompt">full prompt</a>.</p>
 <h2 id="limits">Not included in this version</h2>
@@ -68,13 +76,20 @@ Then explain how a chat turn would run in this project. Do not change any files.
 - For every step, name the existing file or function that would be involved, or say that it is missing.
 - Mark where identity comes from, and where a user could reach data of another user.
 </agent>
-<h2>Steps</h2>
-<ol class="steps">
-<li><p>The SDK sends the system prompt, conversation, and tool descriptions to the model, and retries if the model is overloaded.</p></li>
-<li><p>It passes each piece of text to you as soon as it arrives.</p></li>
-<li><p>If the model calls a tool, the SDK assembles the arguments, validates them against the schema, checks permissions, calls your function, and returns the result to the model. If the tool fails, the model is told so that it can correct itself.</p></li>
-<li><p>This repeats until the model finishes its answer. The SDK then emits <code>done</code> with the updated conversation.</p></li>
-</ol>
+<steps>
+<step title="Call the model">
+<p>The SDK sends the system prompt, conversation, and tool descriptions to the model, and retries if the model is overloaded.</p>
+</step>
+<step title="Stream the text">
+<p>It passes each piece of text to you as soon as it arrives.</p>
+</step>
+<step title="Run the tools">
+<p>If the model calls a tool, the SDK assembles the arguments, validates them against the schema, checks permissions, calls your function, and returns the result to the model. If the tool fails, the model is told so that it can correct itself.</p>
+</step>
+<step title="Finish the turn">
+<p>This repeats until the model finishes its answer. The SDK then emits <code>done</code> with the updated conversation.</p>
+</step>
+</steps>
 <h2>What stays in your application</h2>
 <p>The SDK does not store conversations and does not read configuration files or environment variables. Create the gateway once and share it between all users.</p>
 </page>
