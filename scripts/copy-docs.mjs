@@ -3,7 +3,7 @@ import { cpSync, rmSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 
 const CONTENT = {
-  gateway: ['docs/sdk-guide.html', 'docs/agent-prompt.md', 'examples/chatbot'],
+  gateway: ['docs/index.html', 'docs/agent-prompt.md', 'examples/chatbot'],
   coding: ['examples/coding'],
 }
 
