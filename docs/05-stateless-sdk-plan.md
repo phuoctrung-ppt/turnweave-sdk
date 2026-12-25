@@ -26,7 +26,7 @@
 | Override, chặn và sửa tool call | Tự thay trong mảng | Xong ở T06, T07 |
 | Retry, timeout, giới hạn output | Chỉ có `maxRounds` | Xong ở T08 |
 | Tool ghi, phê duyệt, tool chạy ở client | Không | T10, T11 |
-| Provider ngoài Chat Completions | Không | T12 |
+| Provider ngoài Chat Completions | Không | T12 (backlog) |
 | Tool coding cài riêng | Không | T13–T15 |
 
 ## 3. Kiến trúc
@@ -149,7 +149,7 @@ tìm tool → kiểm tra tham số → beforeTool → kiểm tra lại tham số
 | Bản | Người dùng làm được | Task |
 |---|---|---|
 | **0.1 Chatbot** | Hỏi đáp nhiều lượt, tool đọc, override, chặn quyền | T01–T09 |
-| **0.2 Thao tác ghi** | Phê duyệt, tool phía client, chạy tiếp sau khi server khởi động lại | T10–T12 |
+| **0.2 Thao tác ghi** | Phê duyệt, tool phía client, chạy tiếp sau khi server khởi động lại | T10, T11 |
 | **0.3 Coding** | Cài thêm `@turnweave/coding` để có tool đọc, sửa file và chạy lệnh | T13–T15 |
 
 Ở 0.1, `authorize` trả `ask` được coi như từ chối. Tool `write` chỉ được nhận khi có `authorize`. Chưa có checkpoint, nên thao tác ghi phải tự an toàn khi gọi lại.
@@ -183,7 +183,6 @@ G = `packages/gateway`. K = `~/Desktop/coding-agent/packages`. Mỗi task là m�
 |---|---|---|---|
 | [ ] T10 | T06 | `suspended`, `RunState`, `decisions`, tool không có `execute` | `JSON.parse(JSON.stringify(state))` rồi resume ở tiến trình khác vẫn chạy đúng tham số đã duyệt. Quyết định cho `callId` lạ hoặc `schemaVersion` lạ bị từ chối |
 | [ ] T11 | T10 | Mở effect ngoài `read`, `onCheckpoint`, `operationKey` | Kill tiến trình sau khi ghi, trước khi lưu kết quả: resume trả `unknown-outcome`, không ghi lần hai. `onCheckpoint` throw thì tool không chạy |
-| [ ] T12 | T04 | Chuyển adapter Anthropic, Gemini, OpenAI Responses từ `K/sdk/src/providers` kèm test | `providerState` còn nguyên sau khi qua JSON. Gateway vẫn 0 dependency |
 
 Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng và không thêm gói `ollama`.
 
@@ -197,6 +196,16 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 | [x] T16 | T08 | `compaction` và `ai.compact()` ở gateway: bỏ kết quả tool cũ, rồi tóm tắt. Nguồn ý tưởng: `K/sdk/src/agent/in-task-compaction.ts` | Không tách tool call khỏi kết quả. Câu hỏi đang trả lời và kết quả model chưa đọc giữ nguyên. Tóm tắt lỗi không làm hỏng lượt chat |
 | [x] T17 | T15 | `codingAgent()`: ghép tool, `mode`, luật `allow`/`deny`, prompt và `AGENTS.md`. Nguồn: `K/profile.ts`, `K/policy/engine.ts`, `K/prompts` | `deny` thắng mọi `mode`. `allow` không mở lệnh nguy hiểm hay lệnh ghép. Luật sai tên tool báo lỗi ngay |
 | [x] T18 | T17 | Skill: builtin trong gói `coding`, thư mục khác do host truyền vào, tool `load_skill`, `skillUsage()`. Nguồn ý tưởng: `K/sdk/src/skills` | Prompt chỉ chứa tên và mô tả. File ngoài thư mục skill và file bí mật không đọc được. Nguồn đứng trước thắng khi trùng tên |
+
+### Backlog
+
+Chưa xếp vào bản nào. Chỉ làm khi được chọn.
+
+| ID | Sau | Việc | Nghiệm thu |
+|---|---|---|---|
+| [ ] T12 | T04 | Chuyển adapter Anthropic, Gemini, OpenAI Responses từ `K/sdk/src/providers` kèm test | `providerState` còn nguyên sau khi qua JSON. Gateway vẫn 0 dependency |
+
+Trong lúc chờ T12, SDK chỉ dùng được provider có endpoint kiểu Chat Completions, hoặc adapter mà host tự viết theo `ProviderAdapter`.
 
 **T14 không đợi T11:** `authorize` có thể chờ người duyệt trong cùng lượt chat, đủ cho terminal và ứng dụng một tiến trình. Vì vậy effect `write` đã mở, với điều kiện bắt buộc có `authorize`. Sửa file không ghi trùng khi chạy lại vì phải khớp `expected_sha256`. T10 và T11 vẫn cần cho web, nơi việc duyệt nằm ở một request khác. `codingPolicy()` nay là `editingTools().authorize`.
 
