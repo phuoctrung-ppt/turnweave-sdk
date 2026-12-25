@@ -196,6 +196,7 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 | [x] T15 | T14 | Tool chạy lệnh | Hủy thì cả cây tiến trình dừng. Biến môi trường chứa khóa không lọt vào lệnh. Tài liệu ghi rõ đây không phải sandbox |
 | [x] T16 | T08 | `compaction` và `ai.compact()` ở gateway: bỏ kết quả tool cũ, rồi tóm tắt. Nguồn ý tưởng: `K/sdk/src/agent/in-task-compaction.ts` | Không tách tool call khỏi kết quả. Câu hỏi đang trả lời và kết quả model chưa đọc giữ nguyên. Tóm tắt lỗi không làm hỏng lượt chat |
 | [x] T17 | T15 | `codingAgent()`: ghép tool, `mode`, luật `allow`/`deny`, prompt và `AGENTS.md`. Nguồn: `K/profile.ts`, `K/policy/engine.ts`, `K/prompts` | `deny` thắng mọi `mode`. `allow` không mở lệnh nguy hiểm hay lệnh ghép. Luật sai tên tool báo lỗi ngay |
+| [x] T18 | T17 | Skill: builtin trong gói `coding`, thư mục khác do host truyền vào, tool `load_skill`, `skillUsage()`. Nguồn ý tưởng: `K/sdk/src/skills` | Prompt chỉ chứa tên và mô tả. File ngoài thư mục skill và file bí mật không đọc được. Nguồn đứng trước thắng khi trùng tên |
 
 **T14 không đợi T11:** `authorize` có thể chờ người duyệt trong cùng lượt chat, đủ cho terminal và ứng dụng một tiến trình. Vì vậy effect `write` đã mở, với điều kiện bắt buộc có `authorize`. Sửa file không ghi trùng khi chạy lại vì phải khớp `expected_sha256`. T10 và T11 vẫn cần cho web, nơi việc duyệt nằm ở một request khác. `codingPolicy()` nay là `editingTools().authorize`.
 

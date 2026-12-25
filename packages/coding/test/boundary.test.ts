@@ -11,7 +11,8 @@ const allowed: Record<string, string[]> = {
   policy: ['messages', 'workspace'],
   tools: ['config', 'messages', 'policy', 'workspace'],
   prompts: ['messages', 'workspace'],
-  '.': ['config', 'messages', 'policy', 'prompts', 'tools', 'workspace'],
+  skills: ['messages', 'tools', 'workspace'],
+  '.': ['config', 'messages', 'policy', 'prompts', 'skills', 'tools', 'workspace'],
 }
 
 it('each directory uses only what lies below it, and the gateway only by its public name', () => {

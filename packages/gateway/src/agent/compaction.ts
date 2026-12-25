@@ -19,7 +19,7 @@ const WORTH_SHARE = 0.1
 /** Shorter results stay: the note in their place would save nothing. */
 const LEAST_RESULT_BYTES = 400
 /** Cautious: mostly between 3 and 4, for code as well as for languages with accents. */
-const BYTES_PER_TOKEN = 3
+export const BYTES_PER_TOKEN = 3
 const MOST_BYTES_PER_TOKEN = 8
 
 const bytes = (text: string) => Buffer.byteLength(text)

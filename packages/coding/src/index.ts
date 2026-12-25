@@ -6,3 +6,7 @@ export type { PermissionRules } from './policy/permissions.js'
 export { initPrompt, reviewPrompt, type CodingMode, type ReviewRequest } from './prompts/prompt.js'
 export { loadProjectInstructions, type ProjectInstructions } from './prompts/project-instructions.js'
 export { isSecretFile } from './workspace/workspace-paths.js'
+export {
+  builtinSkills, loadSkills, skillPrompt, skillsPrompt, type Skill, type SkillCatalog, type SkillDirectory,
+} from './skills/catalog.js'
+export { skillUsage, type SkillUsage } from './skills/usage.js'

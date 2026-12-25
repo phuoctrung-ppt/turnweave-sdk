@@ -56,6 +56,32 @@ Luật là `tool` hoặc `tool:mẫu`. `*` là mọi tool của gói này.
 - Tên tool sai làm `codingAgent` throw `ConfigError`, để lỗi gõ nhầm không mở ra thứ bạn muốn chặn.
 - Luật `deny` theo đường dẫn không lọc kết quả của `search_code` và `glob_files` khi tìm từ thư mục cha, và lệnh shell vẫn đọc được file đó. Muốn giấu hẳn thì để file ngoài workspace.
 
+### Skill
+
+Skill là một thư mục có `SKILL.md`: phần đầu ghi `name` và `description`, phần sau là hướng dẫn cho một loại việc. Prompt chỉ chứa tên và mô tả. Model gọi tool `load_skill` để nạp nội dung khi việc cần đến.
+
+~~~ts
+import { builtinSkills, codingAgent } from '@turnweave/coding'
+
+...codingAgent({
+  workspaceRoot,
+  skills: [
+    { source: 'global', path: '/home/me/.config/my-app/skills' },
+    { source: 'project', path: `${workspaceRoot}/.agents/skills` },
+    builtinSkills,
+  ],
+})
+~~~
+
+- Không đặt `skills` thì chỉ có `builtinSkills`: `frontend-design`, `webapp-testing`, `skill-creator`. Đặt `[]` để tắt, khi đó không có tool `load_skill`.
+- **Trùng tên thì thư mục đứng trước thắng.** Nên để nguồn bạn tin nhất ở đầu, vì skill trong repo lạ có thể viết điều bạn không muốn.
+- Skill không cho model thêm quyền: `mode`, luật và `approve` vẫn áp dụng. Luật `load_skill:tên` chặn một skill.
+- `disable-model-invocation: true` ở phần đầu nghĩa là chỉ người dùng mới gọi được.
+- `loadSkills(directories)` trả `{ skills, problems }` để hiển thị. `skillPrompt(skill, task?)` trả câu cần gửi khi người dùng tự gọi skill.
+- `skillUsage(skills, messages)` trả số byte mỗi nguồn đang chiếm. Chia cho `bytesPerToken` của `ai.contextUsage()` để ra token.
+
+`frontend-design` là của Anthropic, theo giấy phép Apache 2.0 kèm trong thư mục của nó. Hai skill còn lại theo giấy phép của gói này.
+
 `initPrompt(focus?)` trả câu yêu cầu viết `AGENTS.md`, để làm lệnh như `/init`. `loadProjectInstructions(root)` cho biết file nào đang được dùng.
 
 `reviewPrompt({ diff, leftOut?, focus? })` trả câu yêu cầu review một thay đổi, để làm lệnh như `/review`. Nên chạy ở mode `read-only`. Bạn tự lấy diff, và nội dung đó được gửi cho model, nên hãy bỏ các file mà `isSecretFile(path)` trả `true`: đó là cùng danh sách mà các tool đang giấu.
