@@ -63,11 +63,22 @@ export const MESSAGES = {
   written: (path: string, created: boolean, added: number, removed: number, sha256: string) =>
     `${created ? 'Created' : 'Changed'} ${path} (+${added} -${removed} lines). Its sha256 is now ${sha256}`,
   refused: 'The user did not approve this change, and nothing was written. Do not try it again in another way. Ask what they want instead.',
+  commandDescription: 'Run a shell command in the workspace, for example npm test, and get its output and exit code. It has no input and no terminal. Processes that it leaves in the background are stopped when it ends. To read, search or change files use the other tools. The user may have to approve the command.',
+  command: 'Command for /bin/sh, for example: npm run build. Do not pipe a check into head, tail or grep, which hides its exit code: long output is shortened anyway.',
+  cwd: 'Directory to start in, relative to the workspace root. Default: the root',
+  timeoutSeconds: (fallback: number, max: number) => `Stop the command after this many seconds. Default ${fallback}, at most ${max}`,
+  commandNul: 'The command holds a NUL character. Nothing was run.',
+  commandTimedOut: (seconds: number) => `Stopped, because it did not finish within ${seconds} seconds. What it did until then remains.`,
+  commandKilled: 'Ended by a signal',
+  exitCode: (code: number) => `Exit code ${code}`,
+  noOutput: '(no output)',
+  commandRefused: 'The user did not approve this command, and it was not run. Do not try it again in another way. Ask what they want instead.',
   needsUser: 'It changes something, and there is no rule that allows it here.',
 } as const
 
 /** For the host, when it sets the tools up. */
 export const CONFIG = {
   noWorkspace: (path: string) => `workspaceRoot is not a directory: ${path}`,
+  noShell: 'commandTools needs /bin/sh and does not work on Windows',
   outputBytes: (least: number) => `maxOutputBytes must be a whole number of at least ${least}`,
 } as const

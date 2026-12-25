@@ -1,0 +1,124 @@
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { ToolResult } from '@turnweave/gateway'
+import { codingTools, commandTools, type CommandRequest, type CommandToolsOptions } from '@turnweave/coding'
+import { withoutSecrets } from '../src/command.js'
+
+let base: string, root: string
+beforeEach(() => {
+  base = realpathSync(mkdtempSync(join(tmpdir(), 'turnweave-command-')))
+  root = join(base, 'repo')
+  mkdirSync(join(root, 'sub'), { recursive: true })
+})
+afterEach(() => rmSync(base, { recursive: true, force: true }))
+
+async function use(input: Record<string, unknown>, options: Partial<CommandToolsOptions<undefined>> = {}, signal = new AbortController().signal) {
+  const approve = vi.fn<(request: CommandRequest) => boolean>(() => true)
+  const { tools: [tool], authorize } = commandTools<undefined>({ workspaceRoot: root, approve, ...options })
+  const verdict = await authorize({ id: 'a', name: 'run_command', arguments: input }, tool, undefined, signal)
+  const result = verdict === 'allow' ? await tool.execute(input, undefined, signal) as ToolResult : undefined
+  return { approve, result, denied: typeof verdict === 'object' ? verdict.deny : undefined }
+}
+const alive = (pid: number) => { try { process.kill(pid, 0); return true } catch { return false } }
+const pidIn = async (file: string) => {
+  await vi.waitFor(() => expect(readFileSync(join(root, file), 'utf8')).toMatch(/^\d+\n/))
+  return Number(readFileSync(join(root, file), 'utf8'))
+}
+
+describe.skipIf(process.platform === 'win32')('run_command', () => {
+  it('runs in the workspace and returns the output of both streams', async () => {
+    const { result, approve } = await use({ command: 'pwd; echo oops >&2' })
+    expect(result).toEqual({ content: `Exit code 0\n${root}\noops`, data: { command: 'pwd; echo oops >&2', exitCode: 0, timedOut: false } })
+    expect(approve).toHaveBeenCalledExactlyOnceWith({ command: 'pwd; echo oops >&2', cwd: '.', timeoutMs: 120_000 }, undefined, expect.any(AbortSignal))
+    expect((await use({ command: 'pwd', cwd: 'sub' })).result?.content).toContain(join(root, 'sub'))
+  })
+
+  it('reports a failure with the output that explains it', async () => {
+    expect((await use({ command: 'echo broken; exit 3' })).result).toEqual({ content: 'Exit code 3\nbroken', isError: true, data: expect.objectContaining({ exitCode: 3 }) })
+    expect((await use({ command: 'kill -9 $$' })).result).toMatchObject({ isError: true, data: { exitCode: null } })
+    expect((await use({ command: 'true' })).result?.content).toBe('Exit code 0\n(no output)')
+  })
+
+  it.each([false, undefined, 'yes'])('runs nothing when the user answers anything but true: %s', async answer => {
+    expect((await use({ command: 'touch made' }, { approve: () => answer as boolean })).denied).toMatch(/did not approve/)
+    expect(existsSync(join(root, 'made'))).toBe(false)
+  })
+
+  it('starts only in a directory of the workspace', async () => {
+    symlinkSync(base, join(root, 'up'))
+    writeFileSync(join(root, 'file'), '')
+    for (const cwd of ['..', 'up', '/', 'missing', 'file']) {
+      const { denied, approve } = await use({ command: 'true', cwd })
+      expect(denied).toBeTruthy()
+      expect(approve).not.toHaveBeenCalled()
+    }
+    expect((await use({ command: 'a\0b' })).denied).toMatch(/NUL/)
+  })
+
+  it('gets no secrets from the environment, unless the host passes them', async () => {
+    vi.stubEnv('MY_API_KEY', 'zebra')
+    try {
+      expect((await use({ command: 'echo "[$MY_API_KEY]"; test -n "$PATH"' })).result?.content).toBe('Exit code 0\n[]')
+      expect((await use({ command: 'echo "[$MY_API_KEY]"' }, { env: { MY_API_KEY: 'given' } })).result?.content).toContain('[given]')
+    } finally { vi.unstubAllEnvs() }
+    expect(Object.keys(withoutSecrets({
+      PATH: '/bin', HOME: '/h', PWD: '/', LANG: 'C', GITHUB_TOKEN: 'x', AWS_SECRET_ACCESS_KEY: 'x', DB_PASSWORD: 'x', MYSQL_PWD: 'x', DB_PASS: 'x',
+      SSH_AUTH_SOCK: 'x', DATABASE_URL: 'postgres://me:pw@host/db', REDIS_URL: 'redis://:pw@host', HOMEPAGE: 'https://a.b/c',
+    }))).toEqual(['PATH', 'HOME', 'PWD', 'LANG', 'HOMEPAGE'])
+  })
+
+  it('cannot wait for input', async () => {
+    expect((await use({ command: 'cat; echo end', timeout_seconds: 5 })).result?.content).toBe('Exit code 0\nend')
+  })
+
+  it('keeps the start and the end of a long output, and drops colors', async () => {
+    const { result } = await use({ command: 'printf "\\033[31mfirst\\033[0m\\n"; yes "ờờờ" | head -n 20000; echo last' }, { maxOutputBytes: 5_000 })
+    expect(result?.content).toMatch(/^Exit code 0\nfirst\n[^]*bytes left out[^]*\nlast$/)
+    expect(Buffer.byteLength(result!.content)).toBeLessThanOrEqual(5_000)
+    expect(result?.content).not.toContain('\uFFFD')
+  })
+
+  // The child ignores the polite request, so that only ending the whole group by force helps.
+  const stubborn = `sh -c 'trap "" TERM; echo $$ > pid; while :; do sleep 0.1; done' & wait`
+
+  it('stops everything that the command started when the time is up', async () => {
+    const { result } = await use({ command: stubborn, timeout_seconds: 1 })
+    expect(result).toMatchObject({ isError: true, content: expect.stringMatching(/within 1 seconds/), data: { timedOut: true } })
+    expect(alive(await pidIn('pid'))).toBe(false)
+  }, 10_000)
+
+  it('stops everything when the turn is cancelled', async () => {
+    const stop = new AbortController()
+    const done = use({ command: stubborn }, {}, stop.signal)
+    const settled = expect(done).rejects.toThrow()
+    const pid = await pidIn('pid')
+    stop.abort()
+    await settled
+    await vi.waitFor(() => expect(alive(pid)).toBe(false))
+  }, 10_000)
+
+  it('does not wait for what the command leaves in the background, and stops it', async () => {
+    const started = Date.now()
+    const { result } = await use({ command: 'sleep 30 & echo $! > pid; echo started' })
+    expect(result?.content).toBe('Exit code 0\nstarted')
+    expect(Date.now() - started).toBeLessThan(5_000)
+    const pid = await pidIn('pid')
+    await vi.waitFor(() => expect(alive(pid)).toBe(false))
+  })
+
+  it.skipIf(process.platform !== 'linux')('does not hang on a process that left the group', async () => {
+    const started = Date.now()
+    await use({ command: 'setsid sleep 4 & echo ok' })
+    expect(Date.now() - started).toBeLessThan(3_000)
+  })
+
+  it('lets tools that read run, and refuses others that write', async () => {
+    const { authorize } = commandTools<undefined>({ workspaceRoot: root, approve: () => true })
+    const read = codingTools<undefined>({ workspaceRoot: root })[0]
+    const { signal } = new AbortController()
+    expect(await authorize({ id: 'a', name: 'read_file', arguments: {} }, read, undefined, signal)).toBe('allow')
+    expect(await authorize({ id: 'a', name: 'x', arguments: {} }, { ...read, effect: 'write' }, undefined, signal)).toHaveProperty('deny')
+  })
+})

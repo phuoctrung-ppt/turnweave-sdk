@@ -1,7 +1,7 @@
 {
   "name": "@turnweave/coding",
-  "version": "0.1.0-rc.1",
-  "description": "Tools with which a @turnweave/gateway chatbot reads, searches and changes a code base",
+  "version": "0.1.0-rc.2",
+  "description": "Tools with which a @turnweave/gateway chatbot works on a code base: read, search, change files, run commands",
   "license": "MIT",
   "type": "module",
   "engines": {
