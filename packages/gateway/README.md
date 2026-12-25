@@ -24,6 +24,32 @@ for await (const event of ai.stream({ messages, context: { userId }, signal })) 
 
 `ai.run(...)` nhận cùng tham số và trả thẳng sự kiện `done`. `ai.stream('câu hỏi', context, signal)` dùng cho câu hỏi đơn, không có lịch sử.
 
+## Kiểm soát tool call
+
+~~~ts
+createGateway<Principal>({
+  model, provider,
+  tools: sharedTools,
+  overrides: { read_file: { execute: ({ path }, user) => s3.read(user, String(path)) } },
+  beforeTool: async call => ({ arguments: { ...call.arguments, limit: 20 } }),
+  authorize: async (call, tool, user) => await mayUse(user, call) ? 'allow' : { deny: 'Bạn chỉ xem được đơn của mình.' },
+  afterTool: async (call, result) => ({ ...result, content: maskCards(result.content) }),
+})
+~~~
+
+Thứ tự: kiểm tra tham số → `beforeTool` → kiểm tra lại → `authorize` → chạy tool → `afterTool` → model.
+
+- **`overrides`** thay từng phần của một tool theo tên: `execute`, `description` hoặc `inputSchema`. Tool gốc không bị sửa, nên nhiều gateway dùng chung được.
+- **`beforeTool`** trả `{ arguments }` để đổi tham số, `{ output }` để trả lời thay tool, hoặc không trả gì. Tham số mới phải khớp schema.
+- **`authorize`** luôn nhận tham số cuối cùng, kể cả khi `beforeTool` trả lời thay. Lý do trong `deny` được gửi cho model. `ask` hiện bị coi là từ chối.
+- **`afterTool`** nhận kết quả và trả bản thay thế. Trả chuỗi thì bỏ `data`.
+- **Hook throw** thì tool không chạy, hoặc kết quả không tới model. Lý do tới `onToolError`, lượt chat vẫn tiếp tục.
+- Sửa trực tiếp object `call` không có tác dụng. Lịch sử giữ tham số model đã gửi.
+
+Tool trả chuỗi, hoặc `{ content, data, isError }`. Model chỉ đọc `content`. `data` nằm trong sự kiện `tool-result`, để UI vẽ bảng hay thẻ. `isError: true` báo lỗi nghiệp vụ bằng lời của bạn.
+
+Cấu hình tool sai làm `createGateway` throw `ToolConfigError`, có `tool` và `code`: `invalid_tool`, `duplicate_tool`, `unknown_tool` hoặc `invalid_schema`.
+
 ## Hành vi cần biết
 
 - **`messages` chỉ nhận `user`, `assistant` và `tool`.** System prompt đi qua `instructions`. Lịch sử thiếu cặp tool call và kết quả bị từ chối trước khi gọi model.
@@ -33,4 +59,4 @@ for await (const event of ai.stream({ messages, context: { userId }, signal })) 
 - **Stream throw** khi provider lỗi, reply bị cắt, hết `maxRounds` (mặc định 5) hoặc `signal` bị hủy.
 - **Chỉ nhận tool đọc.** Handler tự kiểm tra quyền trên từng bản ghi. SDK không ngăn được handler ghi dữ liệu.
 
-Chưa có: override, hook, retry, timeout, phê duyệt, tool ghi. Xem [kế hoạch](../../docs/05-stateless-sdk-plan.md).
+Chưa có: retry, timeout, phê duyệt, tool ghi. Xem [kế hoạch](../../docs/05-stateless-sdk-plan.md).

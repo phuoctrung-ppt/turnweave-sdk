@@ -1,22 +1,20 @@
-import type { ModelMessage, ModelToolSpec, ModelUsage, ProviderAdapter, ProviderState, ToolCall } from './contracts/model.js'
+import type { ModelMessage, ModelUsage, ProviderAdapter, ProviderState } from './contracts/model.js'
 import { assertHistory } from './agent/history.js'
 import { appendToolDelta, toToolCall, type PendingToolCall } from './agent/tool-call.js'
+import { runTool } from './agent/tool-runner.js'
 import { addUsage } from './agent/usage.js'
-import { AGENT_MESSAGES as MSG } from './messages/agent.js'
-import { validateInput, assertSupportedSchema } from './tools/schema.js'
-
-/** Only register trusted, read-only handlers. Authorization is enforced by the application. */
-export interface ReadTool<C> extends ModelToolSpec {
-  effect: 'read'
-  execute(input: Record<string, unknown>, ctx: C, signal: AbortSignal): Promise<string>
-}
+import { createRegistry } from './tools/registry.js'
+import type { ReadTool, ToolHooks, ToolOverride } from './tools/tool.js'
 
 export type GatewayEvent =
   /** `round`: the model request it came from, counted from 1. Text of a round that calls tools is a remark, not the answer. */
   | { type: 'text-delta'; text: string; round: number }
   | { type: 'tool-call'; id: string; name: string }
-  /** `ok`: false when the call was wrong or the tool failed. The model was told and may go on. */
-  | { type: 'tool-result'; id: string; name: string; ok: boolean }
+  /**
+   * `ok`: false when the call was wrong or refused, or the tool failed. The model was told and may go on.
+   * `data`: what the tool returned for the host.
+   */
+  | { type: 'tool-result'; id: string; name: string; ok: boolean; data?: unknown }
   /** As the provider reports it, possibly several times per round. The total stands in `done`. */
   | { type: 'usage'; usage: ModelUsage }
   | {
@@ -31,16 +29,16 @@ export type GatewayEvent =
 
 export type GatewayResult = Extract<GatewayEvent, { type: 'done' }>
 
-export interface GatewayOptions<C> {
+export interface GatewayOptions<C> extends ToolHooks<C> {
   model: string
   provider: ProviderAdapter
   /** System prompt, built for every turn and never part of `messages`. */
   instructions?: string | ((ctx: C) => string | Promise<string>)
   tools?: readonly ReadTool<C>[]
+  /** Replaces parts of tools, by their names. A name without a tool is an error. */
+  overrides?: Readonly<Record<string, ToolOverride<C>>>
   /** Model requests per turn, the one for the answer included. Default: 5. */
   maxRounds?: number
-  /** Hears why a tool failed. The model and the events only say that it did, because the reason may hold internals. */
-  onToolError?: (error: unknown, call: ToolCall, ctx: C) => void
 }
 
 export interface RunInput<C> {
@@ -68,15 +66,10 @@ interface Reply {
   providerState?: ProviderState
 }
 
-export function createGateway<C = undefined>({ model, provider, instructions, tools = [], maxRounds = 5, onToolError }: GatewayOptions<C>): Gateway<C> {
+export function createGateway<C = undefined>(options: GatewayOptions<C>): Gateway<C> {
+  const { model, provider, instructions, tools = [], overrides = {}, maxRounds = 5 } = options
   if (!Number.isSafeInteger(maxRounds) || maxRounds < 1) throw new Error('Invalid maxRounds')
-  const registry = new Map<string, ReadTool<C>>()
-  for (const tool of tools) {
-    if (!tool.name || registry.has(tool.name)) throw new Error('Missing or duplicate tool name')
-    if (tool.effect !== 'read' || typeof tool.execute !== 'function') throw new Error('Expected a read-only tool')
-    assertSupportedSchema(tool.inputSchema)
-    registry.set(tool.name, { ...tool, inputSchema: structuredClone(tool.inputSchema), execute: tool.execute.bind(tool) })
-  }
+  const registry = createRegistry(tools, overrides)
   const specs = [...registry.values()].map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))
 
   async function* readReply(messages: ModelMessage[], round: number, signal: AbortSignal): AsyncGenerator<GatewayEvent, Reply> {
@@ -107,26 +100,6 @@ export function createGateway<C = undefined>({ model, provider, instructions, to
     if (!ended) throw new Error('Incomplete provider stream')
     reply.pending = [...pending.values()]
     return reply
-  }
-
-  /** What the model is told about a call. Only a cancelled turn throws. */
-  async function runTool({ call, invalid }: ReturnType<typeof toToolCall>, ctx: C, signal: AbortSignal): Promise<{ ok: boolean; content: string }> {
-    const tool = registry.get(call.name)
-    if (!tool) return { ok: false, content: MSG.unknownTool(call.name) }
-    if (invalid) return { ok: false, content: invalid }
-    const errors = validateInput(tool.inputSchema, call.arguments)
-    if (errors.length) return { ok: false, content: MSG.invalidToolInput(call.name, errors) }
-    let content: string
-    try {
-      content = await tool.execute(structuredClone(call.arguments), ctx, signal)
-      if (typeof content !== 'string') throw new TypeError(MSG.toolResultNotText(call.name))
-    } catch (error) {
-      signal.throwIfAborted()
-      onToolError?.(error, structuredClone(call), ctx)
-      return { ok: false, content: MSG.toolFailed(call.name) }
-    }
-    signal.throwIfAborted()
-    return { ok: true, content }
   }
 
   async function* runTurn({ messages: given, context, signal = new AbortController().signal }: RunInput<C>): AsyncGenerator<GatewayEvent> {
@@ -160,9 +133,9 @@ export function createGateway<C = undefined>({ model, provider, instructions, to
         const { id, name } = parsed.call
         yield { type: 'tool-call', id, name }
         signal.throwIfAborted()
-        const { ok, content } = await runTool(parsed, context, signal)
-        messages.push({ role: 'tool', toolCallId: id, toolName: name, content, ...(!ok && { toolSuccess: false }) })
-        yield { type: 'tool-result', id, name, ok }
+        const { content, data, isError } = await runTool(registry, options, parsed, context, signal)
+        messages.push({ role: 'tool', toolCallId: id, toolName: name, content, ...(isError && { toolSuccess: false }) })
+        yield { type: 'tool-result', id, name, ok: !isError, ...(data !== undefined && { data }) }
       }
     }
   }
