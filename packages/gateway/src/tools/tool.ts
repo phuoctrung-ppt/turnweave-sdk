@@ -12,6 +12,15 @@ export interface ToolResult {
 /** A string is short for `{ content }`. */
 export type ToolOutput = string | ToolResult
 
+export interface ToolMeta {
+  callId: string
+  /**
+   * The same whenever this very call runs again, and different for any other: 64 characters that fit a header such as `Idempotency-Key`.
+   * Store it along with what the tool writes, so that your backend can refuse a repetition or tell what became of the call.
+   */
+  operationKey: string
+}
+
 /** Only register trusted handlers. */
 export interface Tool<C> extends ModelToolSpec {
   /**
@@ -19,7 +28,7 @@ export interface Tool<C> extends ModelToolSpec {
    * `authorize`, which decides on every call.
    */
   effect: 'read' | 'write'
-  execute(input: Record<string, unknown>, ctx: C, signal: AbortSignal): Promise<ToolOutput>
+  execute(input: Record<string, unknown>, ctx: C, signal: AbortSignal, meta: ToolMeta): Promise<ToolOutput>
 }
 
 export interface ReadTool<C> extends Tool<C> {

@@ -18,7 +18,7 @@ async function use(input: Record<string, unknown>, options: Partial<CommandTools
   const approve = vi.fn<(request: CommandRequest) => boolean>(() => true)
   const { tools: [tool], authorize } = commandTools<undefined>({ workspaceRoot: root, approve, ...options })
   const verdict = await authorize({ id: 'a', name: 'run_command', arguments: input }, tool, undefined, signal)
-  const result = verdict === 'allow' ? await tool.execute(input, undefined, signal) as ToolResult : undefined
+  const result = verdict === 'allow' ? await tool.execute(input, undefined, signal, { callId: 'c', operationKey: 'k' }) as ToolResult : undefined
   return { approve, result, denied: typeof verdict === 'object' ? verdict.deny : undefined }
 }
 const alive = (pid: number) => { try { process.kill(pid, 0); return true } catch { return false } }

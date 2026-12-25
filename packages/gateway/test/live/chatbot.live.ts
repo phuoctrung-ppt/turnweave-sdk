@@ -21,9 +21,9 @@ function setup(options: Partial<GatewayOptions<Principal>> = {}, execute?: ReadT
       type: 'object', required: ['code'], additionalProperties: false,
       properties: { code: { type: 'string', pattern: '^DH\\d{3}$', description: 'Order code, such as DH001' } },
     },
-    execute: async (input, context, signal) => {
+    execute: async (input, context, signal, meta) => {
       ran.push(input)
-      if (execute) return execute(input, context, signal)
+      if (execute) return execute(input, context, signal, meta)
       return context.store === 'A' ? `Order ${input.code} is SHIPPED` : 'Order not found'
     },
   }

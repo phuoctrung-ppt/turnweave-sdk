@@ -2,7 +2,7 @@
 
 Vòng lặp chatbot cho Node.js 22+, TypeScript ESM: stream, tool call và lịch sử hội thoại. Không dependency, không lưu gì giữa hai lượt.
 
-Bản này là **0.1.0-rc.9**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
+Bản này là **0.1.0-rc.10**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
 
 ~~~ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
@@ -71,9 +71,31 @@ await ai.run({ state, decisions: [{ callId, type: 'approve' }], context: user })
 - Các tool call chạy theo thứ tự của model. Call đứng sau một call đang chờ cũng chờ.
 - Quyết định sai hoặc `state` hỏng làm SDK throw `TypeError` trước khi chạy bất cứ thứ gì.
 - **Giữ `state` ở server, và chỉ cho một request dùng nó**: đọc và xóa trong cùng một lệnh.
-- **Chưa chống ghi trùng.** Tiến trình chết sau khi tool ghi xong thì SDK không biết. Backend phải an toàn khi bị gọi lại.
+- Tiến trình có thể chết khi tool đang ghi: xem [Chống ghi trùng](#chống-ghi-trùng).
 
 Ví dụ đủ: [`examples/chatbot/approval.ts`](../../examples/chatbot/approval.ts).
+
+## Chống ghi trùng
+
+~~~ts
+const pay: Tool<Turn> = {
+  /* ... */ effect: 'write',
+  execute: (input, turn, signal, { operationKey }) => payments.pay(input, operationKey),
+}
+const ai = createGateway<Turn>({ model, provider, tools: [pay], authorize, onCheckpoint: (state, turn) => turns.save(turn.id, state) })
+
+// Sau khi server sập, với `state` lưu gần nhất:
+const result = await ai.run({ state, decisions: [], context: turn })
+// result.pending: [{ id, name, arguments, reason: 'unknown-outcome', operationKey }]
+~~~
+
+- **`onCheckpoint` được đợi trước và sau mỗi tool `write`.** Lưu đè bản cũ. Nó throw thì lượt chat dừng, và tool chưa chạy sẽ không chạy.
+- **Tool đang chạy dở không tự chạy lại.** Tra `operationKey` trong hệ thống của bạn rồi gửi `result` (đã ghi), `approve` (chạy lại với cùng key) hoặc `reject` (bỏ, model biết là chưa rõ kết quả).
+- **Model lỗi sau khi tool đã ghi** thì chạy tiếp từ `state` như trên, tool không chạy lại.
+- **SDK không tự bảo đảm ghi đúng một lần.** Backend phải từ chối key trùng, và chỉ một request được dùng một `state`.
+- Tool quá `toolTimeoutMs` được tính là lỗi, không phải `unknown-outcome`.
+
+Ví dụ đủ: [`examples/chatbot/checkpoint.ts`](../../examples/chatbot/checkpoint.ts).
 
 ## Giới hạn và thử lại
 
@@ -124,8 +146,6 @@ Câu hỏi đang trả lời và các bước mới nhất luôn giữ nguyên v
 - **Model có suy nghĩ** (`reasoning_content`, như DeepSeek): phần suy nghĩ nằm trong `providerState` của `messages` và được gửi lại cho đúng endpoint đó. Lưu `messages` nguyên vẹn.
 - **Schema** nhận những gì Zod 4 xuất ra cho object thường. `$ref`, `allOf` và từ khóa lạ báo lỗi khi khởi tạo. `default` không được tự điền.
 - **Tool ghi phải khai `effect: 'write'`** và cần có `authorize`. Handler tự kiểm tra quyền trên từng bản ghi. SDK không kiểm được lời khai.
-
-Chưa có: chống ghi trùng khi tiến trình chết giữa chừng. Xem [kế hoạch](../../docs/05-stateless-sdk-plan.md).
 
 ## API runtime
 

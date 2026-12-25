@@ -24,7 +24,7 @@ async function use(name: string, input: Record<string, unknown>, options: Partia
   const tool = tools.find(candidate => candidate.name === name)!
   const { signal } = new AbortController()
   const verdict = await authorize({ id: 'a', name, arguments: input }, tool, undefined, signal)
-  const result = verdict === 'allow' ? await tool.execute(input, undefined, signal) as ToolResult : undefined
+  const result = verdict === 'allow' ? await tool.execute(input, undefined, signal, { callId: 'c', operationKey: 'k' }) as ToolResult : undefined
   return { verdict, result, approve, change: approve.mock.calls[0]?.[0], denied: typeof verdict === 'object' ? verdict.deny : undefined }
 }
 const edit = (path: string, old_text: string, new_text: string, expected_sha256: string, more = {}) => use('edit_file', { path, old_text, new_text, expected_sha256, ...more })
@@ -194,8 +194,8 @@ it('writes nothing once the turn is cancelled', async () => {
   const { tools } = editingTools({ workspaceRoot: root, approve: () => true })
   const stop = AbortSignal.abort()
   const before = file('a', 'one')
-  await expect(tools[1].execute({ path: 'b', content: '' }, undefined, stop)).rejects.toThrow()
-  await expect(tools[0].execute({ path: 'a', old_text: 'one', new_text: '1', expected_sha256: before }, undefined, stop)).rejects.toThrow()
+  await expect(tools[1].execute({ path: 'b', content: '' }, undefined, stop, { callId: 'c', operationKey: 'k' })).rejects.toThrow()
+  await expect(tools[0].execute({ path: 'a', old_text: 'one', new_text: '1', expected_sha256: before }, undefined, stop, { callId: 'c', operationKey: 'k' })).rejects.toThrow()
   expect(readdirSync(root)).toEqual(['a'])
   expect(read('a')).toBe('one')
 })

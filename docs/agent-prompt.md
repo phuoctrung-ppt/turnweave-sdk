@@ -2,10 +2,10 @@
 
 Chép khối dưới vào agent đang mở ở repo của bạn (Claude Code, Codex, Cursor...), điền phần **Yêu cầu của tôi**, rồi gửi. Agent không cần đọc tài liệu SDK.
 
-Prompt này đúng với **`@turnweave/gateway` 0.1.0-rc.9**.
+Prompt này đúng với **`@turnweave/gateway` 0.1.0-rc.10**.
 
 ````text
-Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.9 vào dự án này để làm chatbot AI.
+Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.10 vào dự án này để làm chatbot AI.
 
 ## Yêu cầu của tôi
 - Chatbot dùng để: <mô tả, ví dụ: khách hỏi trạng thái đơn hàng>
@@ -27,7 +27,7 @@ const ai = createGateway<Context>({
   model, provider,
   instructions,   // system prompt: chuỗi, hoặc (context) => chuỗi
   tools, overrides,
-  beforeTool, authorize, afterTool, onToolError,
+  beforeTool, authorize, afterTool, onToolError, onCheckpoint,
   limits, retry, compaction,
 })
 for await (const event of ai.stream({ messages, context, signal })) { ... }
@@ -44,6 +44,7 @@ const { text, messages, usage } = await ai.run({ messages, context, signal })  /
 - authorize(call, tool, context, signal) trả 'allow', 'ask' hoặc { deny: 'lý do cho model' }.
 - 'ask' tạm dừng lượt chat: kết quả là suspended thay cho done. pending là danh sách { id, name, arguments, reason }. Lưu messages như bình thường và lưu state (JSON) ở server, gửi pending cho giao diện, rồi kết thúc request. Khi người dùng quyết định, request khác gọi ai.stream hoặc ai.run({ state, decisions, context, signal }), decisions gồm { callId, type: 'approve' } hoặc { callId, type: 'reject', reason? }. Người dùng hỏi chuyện khác thì đi tiếp với messages và xóa state.
 - Tool chạy ở trình duyệt: khai báo không có execute. Lượt chat dừng với reason 'client-tool', trả kết quả bằng { callId, type: 'result', output }.
+- Tool ghi: execute(input, context, signal, { callId, operationKey }). Lưu operationKey cùng bản ghi, có ràng buộc UNIQUE. onCheckpoint(state, context, signal) được đợi trước và sau mỗi tool 'write', lưu state đè lên bản cũ; nó throw thì tool không chạy và lượt chat dừng. Server sập thì gọi ai.run({ state, decisions: [], context }): tool chạy dở nằm trong pending với reason 'unknown-outcome' và operationKey. Tra key: đã ghi thì gửi { callId, type: 'result', output }, chưa ghi thì { callId, type: 'approve' } để chạy lại với cùng key. Lượt chat xong thì xóa state.
 - beforeTool trả { arguments } để đổi tham số, { output } để trả lời thay tool, hoặc không trả gì. afterTool(call, result, context, signal) trả kết quả thay thế.
 - overrides: { ten_tool: { execute } } thay một phần của tool có sẵn.
 - limits: maxRounds 5, maxToolCalls 20, toolTimeoutMs 30000, maxToolOutputBytes 32768. maxOutputTokens và deadlineMs mặc định không đặt. Vượt giới hạn của cả lượt thì throw LimitError có code.
@@ -51,13 +52,13 @@ const { text, messages, usage } = await ai.run({ messages, context, signal })  /
 - retry: mặc định thử lại 2 lần khi model quá tải và chưa có gì được phát. Đừng tự viết thêm retry.
 
 ## Bản này KHÔNG có
-Tự chống ghi trùng khi request đứt giữa chừng, lưu hội thoại. Đừng gọi API không có trong .d.ts, đừng tự viết vòng lặp gọi tool.
+Lưu hội thoại, và bảo đảm ghi đúng một lần khi backend không chống trùng. Đừng gọi API không có trong .d.ts, đừng tự viết vòng lặp gọi tool.
 
 ## Quy tắc bắt buộc
 1. SDK chỉ chạy ở backend. Khóa model không xuống trình duyệt.
 2. Danh tính lấy từ phiên đã xác thực và truyền qua context. Không lấy tenantId hay userId từ body hoặc từ tham số do model tạo.
 3. Tool tự kiểm tra quyền trên từng bản ghi. Tool có thay đổi dữ liệu phải khai effect: 'write', và gateway chỉ nhận khi có authorize. Thao tác cần người dùng đồng ý thì authorize trả 'ask'.
-4. Chỉ đăng ký tool ghi, xóa, gửi hay thanh toán khi yêu cầu của tôi cần đến. Không bao giờ khai báo chúng là 'read'. Backend của tool ghi phải an toàn khi bị gọi lại, vì SDK chưa chống trùng. Nếu dự án chưa có cơ chế đó, báo tôi.
+4. Chỉ đăng ký tool ghi, xóa, gửi hay thanh toán khi yêu cầu của tôi cần đến. Không bao giờ khai báo chúng là 'read'. Backend của tool ghi phải từ chối operationKey trùng, và gateway phải có onCheckpoint. Nếu dự án chưa có chỗ lưu key, báo tôi.
    state chỉ nằm ở server. Đọc và xóa nó trong một lệnh, để bấm duyệt hai lần chỉ chạy một lần. Chỉ nhận từ trình duyệt mã lượt, callId và đồng ý hay không.
 5. Chỉ trả cho model các trường cần để trả lời. Đặt onToolError để ghi log.
 6. Đặt additionalProperties: false và khai báo required cho mọi inputSchema.
@@ -77,6 +78,7 @@ Viết test với provider giả, là object có async *stream(request) phát s�
 - Sự kiện done gửi xuống client không có messages.
 - Hủy signal thì dừng, và lượt đó không được lưu.
 - Nếu có tool cần duyệt: chưa duyệt thì tool không chạy, duyệt hai lần chỉ chạy một lần, từ chối thì không chạy.
+- Nếu có tool ghi: đứt giữa lúc tool chạy rồi chạy tiếp từ state thì không ghi lần hai.
 Chạy typecheck, lint và test của dự án.
 
 ## Khi xong, báo cho tôi

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfigError, createGateway, type ModelEvent, type ModelRequest, type ToolResult } from '@turnweave/gateway'
 import { codingTools, type CodingToolsOptions } from '@turnweave/coding'
 
+const meta = { callId: 'c', operationKey: 'k' }
 let base: string, root: string
 
 function file(path: string, content: string | Buffer = '') {
@@ -16,7 +17,7 @@ function file(path: string, content: string | Buffer = '') {
 
 async function use(name: string, input: Record<string, unknown>, options: Partial<CodingToolsOptions<unknown>> = {}, signal = new AbortController().signal) {
   const tool = codingTools({ workspaceRoot: root, ...options }).find(candidate => candidate.name === name)!
-  return await tool.execute(input, undefined, signal) as ToolResult
+  return await tool.execute(input, undefined, signal, meta) as ToolResult
 }
 
 beforeEach(() => {
@@ -215,7 +216,7 @@ describe('codingTools', () => {
 
   it('tells the model nothing about where the workspace is when it is gone', async () => {
     const tool = codingTools({ workspaceRoot: () => join(base, 'gone') })[0]
-    await expect(tool.execute({ path: 'a' }, undefined, new AbortController().signal)).rejects.toThrow()
+    await expect(tool.execute({ path: 'a' }, undefined, new AbortController().signal, meta)).rejects.toThrow()
   })
 
   it.skipIf(process.getuid?.() === 0)('reports a file it has no right to read', async () => {

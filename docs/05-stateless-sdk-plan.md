@@ -25,7 +25,7 @@
 | Tool lỗi, model gửi sai tham số | Dừng cả stream | Xong ở T05 |
 | Override, chặn và sửa tool call | Tự thay trong mảng | Xong ở T06, T07 |
 | Retry, timeout, giới hạn output | Chỉ có `maxRounds` | Xong ở T08 |
-| Tool ghi, phê duyệt, tool chạy ở client | Có, chưa chống ghi trùng | T10, T11 |
+| Tool ghi, phê duyệt, tool chạy ở client | Có | T10, T11 |
 | Provider ngoài Chat Completions | Không | T12 (backlog) |
 | Tool coding cài riêng | Không | T13–T15 |
 
@@ -152,7 +152,7 @@ tìm tool → kiểm tra tham số → beforeTool → kiểm tra lại tham số
 | **0.2 Thao tác ghi** | Phê duyệt, tool phía client, chạy tiếp sau khi server khởi động lại | T10, T11 |
 | **0.3 Coding** | Cài thêm `@turnweave/coding` để có tool đọc, sửa file và chạy lệnh | T13–T15 |
 
-Từ 0.1.0-rc.7, `authorize` trả `ask` thì lượt chat dừng. Tool `write` chỉ được nhận khi có `authorize`. Chưa có checkpoint, nên thao tác ghi phải tự an toàn khi gọi lại.
+Từ 0.1.0-rc.7, `authorize` trả `ask` thì lượt chat dừng. Tool `write` chỉ được nhận khi có `authorize`. Từ 0.1.0-rc.10 có `onCheckpoint` và `operationKey`. Backend vẫn phải từ chối `operationKey` trùng.
 
 ## 6. Task
 
@@ -182,7 +182,7 @@ G = `packages/gateway`. K = `~/Desktop/coding-agent/packages`. Mỗi task là m�
 | ID | Sau | Việc | Nghiệm thu |
 |---|---|---|---|
 | [x] T10 | T06 | `suspended`, `RunState`, `decisions`, tool không có `execute` | `JSON.parse(JSON.stringify(state))` rồi resume ở tiến trình khác vẫn chạy đúng tham số đã duyệt. Quyết định cho `callId` lạ hoặc `schemaVersion` lạ bị từ chối |
-| [ ] T11 | T10 | Mở effect ngoài `read`, `onCheckpoint`, `operationKey` | Kill tiến trình sau khi ghi, trước khi lưu kết quả: resume trả `unknown-outcome`, không ghi lần hai. `onCheckpoint` throw thì tool không chạy |
+| [x] T11 | T10 | Mở effect ngoài `read`, `onCheckpoint`, `operationKey` | Kill tiến trình sau khi ghi, trước khi lưu kết quả: resume trả `unknown-outcome`, không ghi lần hai. `onCheckpoint` throw thì tool không chạy |
 
 Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng và không thêm gói `ollama`.
 
@@ -208,6 +208,8 @@ Chưa xếp vào bản nào. Chỉ làm khi được chọn.
 Trong lúc chờ T12, SDK chỉ dùng được provider có endpoint kiểu Chat Completions, hoặc adapter mà host tự viết theo `ProviderAdapter`.
 
 **T10 khác hợp đồng ở mục 4:** `suspended` có thêm `text`, `usage` và `messages`. `messages` là hội thoại hợp lệ nếu không ai trả lời, nên host lưu như `done` và khách hỏi tiếp được ngay. Call chưa chạy không có `status`, vì call có kết quả đã nằm trong `messages`. T11 thêm trạng thái `started`.
+
+**T11 khác hợp đồng ở mục 4:** `onCheckpoint` chạy cả trước và sau tool `write`. Nhờ lần sau, model lỗi khi tool đã ghi thì chạy tiếp được mà không phải tra lại. `calls` rỗng nghĩa là mọi tool đã xong, tới lượt model. `Pending` có thêm `operationKey` để host tra cứu. `onCheckpoint` throw thì cả lượt dừng, không báo cho model như một tool lỗi. Call chưa tới lượt mang `untouched`, để `beforeTool` vẫn chạy đúng một lần.
 
 **T14 không đợi T11:** `authorize` có thể chờ người duyệt trong cùng lượt chat, đủ cho terminal và ứng dụng một tiến trình. Vì vậy effect `write` đã mở, với điều kiện bắt buộc có `authorize`. Sửa file không ghi trùng khi chạy lại vì phải khớp `expected_sha256`. T10 và T11 vẫn cần cho web, nơi việc duyệt nằm ở một request khác. `codingPolicy()` nay là `editingTools().authorize`.
 
