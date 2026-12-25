@@ -108,6 +108,12 @@ Then explain how a chat turn would run in this project. Do not change any files.
 
 <page id="chatbot" group="Get started" title="Complete chatbot" nav="Complete chatbot">
 <lead>Look up orders, remember the conversation, stream to the browser, and stop the model when the user closes the tab.</lead>
+<figure class="chat" aria-label="Simulated conversation">
+<div class="pitch"><h3>This is what you will build</h3><p>Ask a question, or press Stop while the assistant is writing.</p><div class="chips"><button type="button" class="chip" data-talk="known">Where is order ORD001?{{icon:arrow}}</button><button type="button" class="chip" data-talk="unknown">And what about ORD002?{{icon:arrow}}</button></div><small>Simulation. No model is called.</small></div>
+<div class="window"><div class="bar-top"><span></span>Store assistant</div>
+<div class="talk" role="log" tabindex="0" aria-label="Conversation"><p class="user">Where is order ORD001?</p><p class="tool"><i></i><code>orders_find</code></p><p class="bot">Order ORD001 is being processed.</p></div>
+<div class="write"><span class="typed" aria-hidden="true"></span><button class="stop button" type="button" hidden>Stop</button></div></div>
+</figure>
 <agent>
 First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md. Then read the example in node_modules/@turnweave/gateway/examples/chatbot (assistant.ts, server.ts, client.ts).
 
@@ -211,6 +217,12 @@ Do not modify the shared tool definitions. Use overrides if one deployment needs
 
 <page id="approval" group="Build" title="Waiting for user approval" nav="Waiting for user approval">
 <lead>Pause the turn before a sensitive action, ask the user, and resume it later, in any process.</lead>
+<figure class="chat" aria-label="Simulated conversation">
+<div class="pitch"><h3>You decide what happens</h3><p>Cancelling an order needs your approval. Try both answers.</p><div class="chips"><button type="button" class="chip" data-talk="cancel">Cancel order ORD001{{icon:arrow}}</button></div><small>Simulation. No model is called.</small></div>
+<div class="window"><div class="bar-top"><span></span>Store assistant</div>
+<div class="talk" role="log" tabindex="0" aria-label="Conversation"><p class="user">Please cancel order ORD001.</p><p class="aside">The turn is paused. Its state is saved on your server.</p></div>
+<div class="write"><span class="typed" aria-hidden="true"></span><button class="stop button" type="button" hidden>Stop</button></div></div>
+</figure>
 <agent>
 First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md. Then read node_modules/@turnweave/gateway/examples/chatbot/approval.ts.
 
@@ -280,6 +292,12 @@ Test a crash before the write and a crash after it. In both cases exactly one re
 
 <page id="long" group="Build" title="Long conversations" nav="Long conversations">
 <lead>Compaction keeps a conversation within the context window of the model, without losing the current question.</lead>
+<figure class="gauge" aria-label="Simulated context window">
+<div class="read"><strong class="sum">64,000 tokens</strong><span><code>maxInputTokens</code> 100,000</span></div>
+<div class="cells" aria-hidden="true"></div>
+<div class="keyline"><span class="question">Question</span><span class="result">Tool result</span><span class="answer">Answer</span><span class="summary">Summary</span></div>
+<div class="act"><p class="say" aria-live="polite">Ask two more questions to fill the context window.</p><button class="next button dark" type="button">Ask a question</button></div>
+</figure>
 <agent>
 First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
 

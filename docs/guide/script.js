@@ -19,7 +19,7 @@ function open() {
   spots = headings.map(heading => {
     const link = document.createElement('a')
     link.href = '#' + heading.id
-    link.textContent = [...heading.childNodes].filter(node => node.className !== 'number').map(node => node.textContent).join('')
+    link.textContent = [...heading.childNodes].filter(node => node.className !== 'mark').map(node => node.textContent).join('')
     return { heading, link }
   })
   $('#toc').replaceChildren(...spots.map(({ link }) => link))
@@ -29,6 +29,13 @@ function open() {
   mark()
 }
 function mark() {
+  const reach = innerHeight * 0.6
+  const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 4
+  for (const step of document.querySelectorAll('article.open .walk > li')) {
+    const { top, height } = step.getBoundingClientRect()
+    step.style.setProperty('--done', atEnd ? 1 : Math.min(1, Math.max(0, (reach - top) / height)))
+    step.classList.toggle('reached', atEnd || top < reach)
+  }
   const passed = spots.filter(({ heading }) => heading.getBoundingClientRect().top < 130)
   const now = passed.at(-1) ?? spots[0]
   const last = spots.indexOf(now)

@@ -34,6 +34,16 @@ describe('the guide', () => {
     for (const [, target] of guide.matchAll(/href="#([^"]+)"/g)) expect(ids).toContain(target)
   })
 
+  // A class of the page once moved all numbers out of the code.
+  it('colors code with classes that nothing else uses', () => {
+    const [, style] = /<style>([\s\S]*?)<\/style>/.exec(guide)!
+    const page = guide.replace(/<pre[^>]*>[\s\S]*?<\/pre>/g, '')
+    for (const name of ['string', 'keyword', 'number', 'comment']) {
+      expect(page).not.toMatch(new RegExp(`class="[^"]*\\b${name}\\b`))
+      expect(style.match(new RegExp(`\\.${name}\\b`, 'g'))).toHaveLength(1)
+    }
+  })
+
   it.each([
     'chatbot/quickstart.mjs',
     'chatbot/assistant.ts',
