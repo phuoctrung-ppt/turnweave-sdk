@@ -10,6 +10,12 @@ export function assertHistory(messages: readonly ModelMessage[]): void {
 
 /** Every call needs its result, right after it. */
 export function assertPairs(messages: readonly ModelMessage[]): void {
+  const [id] = openCalls(messages)
+  if (id !== undefined) throw new TypeError(MSG.callWithoutResult(id))
+}
+
+/** The calls at the end that have no result yet. Refuses one that is missing further up. */
+export function openCalls(messages: readonly ModelMessage[]): Set<string> {
   let open = new Set<string>()
   for (const message of messages) {
     if (message.role === 'tool') {
@@ -21,5 +27,5 @@ export function assertPairs(messages: readonly ModelMessage[]): void {
     if (message.role === 'system') throw new TypeError(MSG.systemMessage)
     if (message.role === 'assistant') open = new Set(message.toolCalls?.map(call => call.id))
   }
-  if (open.size) throw new TypeError(MSG.callWithoutResult([...open][0]))
+  return open
 }

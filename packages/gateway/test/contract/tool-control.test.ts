@@ -58,13 +58,10 @@ describe('authorize', () => {
     expect(run).toHaveBeenCalledTimes(1)
   })
 
-  it.each<[string, Verdict, RegExp]>([
-    ['denied', { deny: 'Only your own orders.' }, /not executed.*Only your own orders\./],
-    ['one that needs approval, which this version cannot ask for', 'ask', /not executed.*approval/],
-  ])('does not run a call that is %s, and tells the model', async (_name, verdict, message) => {
-    const { run, events, told, onToolError } = setup({ authorize: async () => verdict })
+  it('does not run a call that is denied, and tells the model', async () => {
+    const { run, events, told, onToolError } = setup({ authorize: async () => ({ deny: 'Only your own orders.' }) })
     expect(await events()).toContainEqual({ type: 'tool-result', id: 'a', name: 'orders_find', ok: false })
-    expect(told()).toMatchObject({ toolSuccess: false, content: expect.stringMatching(message) })
+    expect(told()).toMatchObject({ toolSuccess: false, content: expect.stringMatching(/not executed.*Only your own orders\./) })
     expect(run).not.toHaveBeenCalled()
     expect(onToolError).not.toHaveBeenCalled()
   })

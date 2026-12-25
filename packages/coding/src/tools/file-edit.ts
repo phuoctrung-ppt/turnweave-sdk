@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { constants } from 'node:fs'
 import { access, chmod, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
-import type { Tool, ToolCall, Verdict } from '@turnweave/gateway'
+import type { ClientTool, Tool, ToolCall, Verdict } from '@turnweave/gateway'
 import { MAX_FILE_BYTES, hash, openWorkspace, readText, toolMaker, verdict } from './define.js'
 import type { Answer, WorkspaceOptions } from '../config/options.js'
 import { unifiedDiff } from './diff.js'
@@ -35,7 +35,7 @@ export interface EditingTools<C> {
    * For `authorize` of the gateway. Asks `approve` about every change of a file, lets tools with the effect `read` run, and refuses other
    * tools that write. For rules of your own, call it from yours.
    */
-  authorize(call: ToolCall, tool: Readonly<Tool<C>>, context: C, signal: AbortSignal): Promise<Verdict>
+  authorize(call: ToolCall, tool: Readonly<Tool<C> | ClientTool>, context: C, signal: AbortSignal): Promise<Verdict>
 }
 
 interface Plan extends FileChange {

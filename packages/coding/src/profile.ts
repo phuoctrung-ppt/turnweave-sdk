@@ -1,5 +1,5 @@
 import { relative, resolve, sep } from 'node:path'
-import { ConfigError, type GatewayOptions, type Tool, type ToolCall, type Verdict } from '@turnweave/gateway'
+import { ConfigError, type GatewayOptions, type ClientTool, type Tool, type ToolCall, type Verdict } from '@turnweave/gateway'
 import type { Answer, WorkspaceOptions } from './config/options.js'
 import { RULE_CONFIG } from './messages/config.js'
 import { RULES as MSG } from './messages/policy.js'
@@ -60,7 +60,7 @@ export interface CodingAgentOptions<C> extends WorkspaceOptions<C> {
 export type CodingAgent<C> = Required<Pick<GatewayOptions<C>, 'limits'>> & {
   tools: Tool<C>[]
   instructions(context: C): Promise<string>
-  authorize(call: ToolCall, tool: Readonly<Tool<C>>, context: C, signal: AbortSignal): Promise<Verdict>
+  authorize(call: ToolCall, tool: Readonly<Tool<C> | ClientTool>, context: C, signal: AbortSignal): Promise<Verdict>
 }
 
 const MODES: readonly CodingMode[] = ['ask', 'auto', 'read-only', 'plan']

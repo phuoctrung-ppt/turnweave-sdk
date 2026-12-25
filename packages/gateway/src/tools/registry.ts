@@ -1,7 +1,7 @@
 import { ConfigError } from '../config/schema.js'
 import { TOOL_MESSAGES as MSG } from '../messages/tools.js'
 import { assertSupportedSchema } from './schema.js'
-import type { Tool, ToolOverride } from './tool.js'
+import type { ClientTool, Tool, ToolOverride } from './tool.js'
 
 export type ToolConfigErrorCode = 'invalid_tool' | 'duplicate_tool' | 'unknown_tool' | 'invalid_schema'
 
@@ -14,29 +14,30 @@ export class ToolConfigError extends ConfigError {
 }
 
 /** Copies the tools, so that neither an override nor a later change of the host reaches a tool that others share. */
-export function createRegistry<C>(tools: readonly Tool<C>[], overrides: Readonly<Record<string, ToolOverride<C>>>,
-  authorized: boolean): ReadonlyMap<string, Tool<C>> {
-  const registry = new Map<string, Tool<C>>()
+export function createRegistry<C>(tools: readonly (Tool<C> | ClientTool)[], overrides: Readonly<Record<string, ToolOverride<C>>>,
+  authorized: boolean): ReadonlyMap<string, Tool<C> | ClientTool> {
+  const registry = new Map<string, Tool<C> | ClientTool>()
   for (const tool of tools) {
     if (typeof tool.name !== 'string' || !tool.name) throw new ToolConfigError('invalid_tool', '', MSG.missingName)
     if (registry.has(tool.name)) throw new ToolConfigError('duplicate_tool', tool.name, MSG.duplicate(tool.name))
-    registry.set(tool.name, { ...tool, execute: bound(tool) })
+    registry.set(tool.name, 'execute' in tool ? { ...tool, execute: bound(tool as Tool<C>) } : { ...tool })
   }
   for (const [name, override] of Object.entries(overrides)) {
     const tool = registry.get(name)
     if (!tool) throw new ToolConfigError('unknown_tool', name, MSG.unknownOverride(name))
+    const execute = override.execute ? bound(override) : tool.execute
     registry.set(name, {
       name,
       description: override.description ?? tool.description,
       inputSchema: override.inputSchema ?? tool.inputSchema,
       effect: override.effect ?? tool.effect,
-      execute: override.execute ? bound(override) : tool.execute,
-    })
+      ...((override.execute || 'execute' in tool) && { execute }),
+    } as Tool<C>)
   }
   for (const [name, tool] of registry) {
     if (tool.effect !== 'read' && tool.effect !== 'write') throw new ToolConfigError('invalid_tool', name, MSG.unknownEffect(name))
     if (tool.effect === 'write' && !authorized) throw new ToolConfigError('invalid_tool', name, MSG.writeNeedsAuthorize(name))
-    if (typeof tool.execute !== 'function') throw new ToolConfigError('invalid_tool', name, MSG.noFunction(name))
+    if ('execute' in tool && typeof tool.execute !== 'function') throw new ToolConfigError('invalid_tool', name, MSG.noFunction(name))
     try { assertSupportedSchema(tool.inputSchema) } catch (error) {
       throw new ToolConfigError('invalid_schema', name, MSG.invalidSchema(name, (error as Error).message))
     }
