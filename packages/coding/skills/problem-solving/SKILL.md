@@ -1,6 +1,6 @@
 ---
 name: problem-solving
-description: Apply systematic problem-solving techniques for complexity spirals (simplification cascades), innovation blocks (collision-zone thinking), recurring patterns (meta-pattern recognition), assumption constraints (inversion exercise), scale uncertainty (scale game), and dispatch when stuck. Techniques derived from Microsoft Amplifier project patterns adapted for immediate application.
+description: Techniques for getting unstuck. Use it when complexity spirals, the same problem keeps coming back, every obvious solution falls short, or it is unclear whether a design will scale.
 ---
 
 # Problem-Solving Techniques

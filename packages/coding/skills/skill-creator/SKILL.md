@@ -1,266 +1,85 @@
 ---
 name: skill-creator
-description: Guide for creating effective skills, adding skill references, skill scripts or optimizing existing skills. This skill should be used when users want to create a new skill (or update an existing skill) that extends Forge's capabilities with specialized knowledge, workflows, frameworks, libraries or plugins usage, or API and tool integrations.
+description: Create a new skill or improve an existing one, with its references, scripts and assets. Use it when the user wants to teach the agent a workflow, a tool, an API or the conventions of a team.
 license: Complete terms in LICENSE.txt
 ---
 
 # Skill Creator
 
-This skill provides guidance for creating effective skills.
+A skill is a directory with a `SKILL.md`: an onboarding guide that gives the agent knowledge it does not have. It holds practical instructions for a task, not documentation of what a tool does.
 
-## About Skills
-
-Skills are modular, self-contained packages that extend Forge's capabilities by providing
-specialized knowledge, workflows, and tools. Think of them as "onboarding guides" for specific
-domains or tasks—they transform Forge from a general-purpose agent into a specialized agent
-equipped with procedural knowledge that no model can fully possess.
-
-**IMPORTANT:**
-- Skills are not documentation, they are practical instructions for Forge Code to use the tools, packages, plugins or APIs to achieve the tasks.
-- Each skill teaches Forge how to perform a specific development task, not what a tool does.
-- Forge Code can activate multiple skills automatically to achieve the user's request.
-
-### What Skills Provide
-
-1. Specialized workflows - Multi-step procedures for specific domains
-2. Tool integrations - Instructions for working with specific file formats or APIs
-3. Domain expertise - Company-specific knowledge, schemas, business logic
-4. Bundled resources - Scripts, references, and assets for complex and repetitive tasks
-
-### Anatomy of a Skill
-
-Every skill consists of a required SKILL.md file and optional bundled resources:
+## Anatomy
 
 ```
-.agents/skills/
-└── skill-name/
-    ├── SKILL.md (required)
-    │   ├── YAML frontmatter metadata (required)
-    │   │   ├── name: (required)
-    │   │   ├── description: (required)
-    │   │   ├── license: (optional)
-    │   │   └── version: (optional)
-    │   └── Markdown instructions (required)
-    └── Bundled Resources (optional)
-        ├── scripts/          - Executable code (Python/Bash/etc.)
-        ├── references/       - Documentation intended to be loaded into context as needed
-        └── assets/           - Files used in output (templates, icons, fonts, etc.)
+skill-name/
+├── SKILL.md       required: header with name and description, then instructions
+├── references/    optional: documentation, loaded when needed
+├── scripts/       optional: code for work that must be exact
+└── assets/        optional: files for the result, such as templates and fonts
 ```
 
-#### Requirements (**IMPORTANT**)
+The agent loads a skill in three steps (**progressive disclosure**):
 
-- Skill should be combined into specific topics, for example: `cloudflare`, `cloudflare-r2`, `cloudflare-workers`, `docker`, `gcloud` should be combined into `devops`
-- `SKILL.md` should be **less than 100 lines** and include the references of related markdown files and scripts.
-- Each script or referenced markdown file should be also **less than 100 lines**, remember that you can always split them into multiple files (**progressive disclosure** principle).
-- Descriptions in metadata of `SKILL.md` files should be both concise and still contains enough usecases of the references and scripts, this will help skills can be activated automatically during the implementation process of Forge Code.
-- **Referenced markdowns**:
-  - Sacrifice grammar for the sake of concision when writing these files.
-  - Can reference other markdown files or scripts as well.
-- **Referenced scripts**:
-  - Prefer nodejs or python scripts instead of bash script, because bash scripts are not well-supported on Windows.
-  - If you're going to write python scripts, make sure you have `requirements.txt`
-  - Make sure scripts respect `.env` file follow this order: `process.env` > `.Forge/skills/${SKILL}/.env` > `.Forge/skills/.env` > `.Forge/.env` 
-  - Create `.env.example` files to show the required environment variables.
-  - Always write tests for these scripts.
+1. **Name and description** are in every request. They decide whether the skill is used at all.
+2. **The text of SKILL.md** is loaded when a task fits.
+3. **References, scripts and assets** are loaded or run only when the text says so.
 
-**IMPORTANT:**
-- Always keep in mind that `SKILL.md` and reference files should be token consumption efficient, so that **progressive disclosure** can be leveraged at best.
-- `SKILL.md` should be **less than 100 lines**
-- Referenced markdown files should be also **less than 100 lines**, remember that you can always split them into multiple files (**progressive disclosure** principle).
-- Referenced scripts: no limit on length, just make sure it works, no compile issues, no runtime issues, no dependencies issues, no environment issues, no platform issues.
+So keep `SKILL.md` and each reference below 100 lines, and split what is longer. Put a fact in one place only.
 
-**Why?**
-Better **context engineering**: leverage **progressive disclosure** technique of Agent Skills, when agent skills are activated, Forge Code will consider to load only relevant files into the context, instead of reading all long `SKILL.md` as before.
+## Where it goes
 
-#### SKILL.md (required)
+- **For a project:** `.agents/skills/<name>/`, shared through Git.
+- **For all projects of the user:** the directory for global skills of the application. In Forge that is `~/.config/forge/skills/<name>/`. Ask the user before writing outside the project.
 
-**File name:** `SKILL.md` (uppercase)
-**File size:** Under 100 lines, if you need more, plit it to multiple files in `references` folder.
-`SKILL.md` is always short and concise, straight to the point, treat it as a quick reference guide.
+A name has lowercase letters, digits and hyphens, and is the same as the directory. Combine closely related topics: one `devops` instead of `docker`, `gcloud` and `cloudflare`.
 
-**Metadata Quality:** The `name` and `description` in YAML frontmatter determine when Forge will use the skill. Be specific about what the skill does and when to use it. Use the third-person (e.g. "This skill should be used when..." instead of "Use this skill when...").
+## Process
 
-#### Bundled Resources (optional)
+Follow the steps in order. Skip one only when its result is already clear.
 
-##### Scripts (`scripts/`)
+### 1. Understand it with examples
 
-Executable code (Python/Bash/etc.) for tasks that require deterministic reliability or are repeatedly rewritten.
+Collect two or three real requests that the skill should handle, from the conversation or from the user: "What would you type when you need this?" Ask the most important question first, not all at once. Stop when it is clear what the skill has to do.
 
-- **When to include**: When the same code is being rewritten repeatedly or deterministic reliability is needed
-- **Example**: `scripts/rotate_pdf.py` for PDF rotation tasks
-- **Benefits**: Token efficient, deterministic, may be executed without loading into context
-- **Note**: Scripts may still need to be read by Forge for patching or environment-specific adjustments
+### 2. Plan the contents
 
-**IMPORTANT:**
-- Write tests for scripts.
-- Run tests and make sure it works, if tests fail, fix them and run tests again, repeat until tests pass.
-- Run scripts manually with some usecases to make sure it works.
-- Make sure scripts respect `.env` file follow this order: `process.env` > `.agents/skills/docs-seeker/.env` > `.agents/skills/.env` > `.agents/.env`
+For each example, think through the work from scratch. What would be written or looked up again every time?
 
-##### References (`references/`)
+- The same code each time → a script, such as `scripts/rotate_pdf.py`
+- The same facts each time → a reference, such as `references/schema.md`
+- The same starting files each time → an asset, such as `assets/hello-world/`
 
-Documentation and reference material intended to be loaded as needed into context to inform Forge's process and thinking.
+Read [references/resources.md](references/resources.md) for what belongs where, and [references/scripts.md](references/scripts.md) before writing a script.
 
-- **When to include**: For documentation that Forge should reference while working
-- **Examples**: `references/finance.md` for financial schemas, `references/mnda.md` for company NDA template, `references/policies.md` for company policies, `references/api_docs.md` for API specifications
-- **Use cases**: Database schemas, API documentation, domain knowledge, company policies, detailed workflow guides
-- **Benefits**: Keeps SKILL.md lean, loaded only when Forge determines it's needed
-- **Best practice**: If files are large (>100 lines), include grep search patterns in SKILL.md
-- **Avoid duplication**: Information should live in either SKILL.md or references files, not both. Prefer references files for detailed information unless it's truly core to the skill—this keeps SKILL.md lean while making information discoverable without hogging the context window. Keep only essential procedural instructions and workflow guidance in SKILL.md; move detailed reference material, schemas, and examples to references files.
+### 3. Create the directory
 
-**IMPORTANT:**
-- Referenced markdown files should be also **less than 100 lines**, remember that you can always split them into multiple files (**progressive disclosure** principle).
-- Referenced markdown files are practical instructions for Forge to use the tools, packages, plugins or APIs to achieve the tasks.
-- Each skill teaches Forge how to perform a specific development task, not what a tool does.
-
-##### Assets (`assets/`)
-
-Files not intended to be loaded into context, but rather used within the output Forge produces.
-
-- **When to include**: When the skill needs files that will be used in the final output
-- **Examples**: `assets/logo.png` for brand assets, `assets/slides.pptx` for PowerPoint templates, `assets/frontend-template/` for HTML/React boilerplate, `assets/font.ttf` for typography
-- **Use cases**: Templates, images, icons, boilerplate code, fonts, sample documents that get copied or modified
-- **Benefits**: Separates output resources from documentation, enables Forge to use files without loading them into context
-
-### Progressive Disclosure Design Principle
-
-Skills use a three-level loading system to manage context efficiently:
-
-1. **Metadata (name + description)** - Always in context (~100 words)
-2. **SKILL.md body** - When skill triggers (<5k words)
-3. **Bundled resources** - As needed by Forge (Unlimited*)
-
-*Unlimited because scripts can be executed without reading into context window.
-
-## Skill Creation Process
-
-To create a skill, follow the "Skill Creation Process" in order, skipping steps only if there is a clear reason why they are not applicable.
-
-### Step 1: Understanding the Skill with Concrete Examples
-
-Skip this step only when the skill's usage patterns are already clearly understood. It remains valuable even when working with an existing skill.
-
-To create an effective skill, clearly understand concrete examples of how the skill will be used. This understanding can come from either direct user examples or generated examples that are validated with user feedback.
-
-For example, when building an image-editor skill, relevant questions include:
-
-- "What functionality should the image-editor skill support? Editing, rotating, anything else?"
-- "Can you give some examples of how this skill would be used?"
-- "I can imagine users asking for things like 'Remove the red-eye from this image' or 'Rotate this image'. Are there other ways you imagine this skill being used?"
-- "What would a user say that should trigger this skill?"
-
-To avoid overwhelming users, avoid asking too many questions in a single message. Start with the most important questions and follow up as needed for better effectiveness.
-
-Conclude this step when there is a clear sense of the functionality the skill should support.
-
-### Step 2: Planning the Reusable Skill Contents
-
-To turn concrete examples into an effective skill, analyze each example by:
-
-1. Considering how to execute on the example from scratch
-2. Identifying what scripts, references, and assets would be helpful when executing these workflows repeatedly
-
-Example: When building a `pdf-editor` skill to handle queries like "Help me rotate this PDF," the analysis shows:
-
-1. Rotating a PDF requires re-writing the same code each time
-2. A `scripts/rotate_pdf.py` script would be helpful to store in the skill
-
-Example: When designing a `frontend-webapp-builder` skill for queries like "Build me a todo app" or "Build me a dashboard to track my steps," the analysis shows:
-
-1. Writing a frontend webapp requires the same boilerplate HTML/React each time
-2. An `assets/hello-world/` template containing the boilerplate HTML/React project files would be helpful to store in the skill
-
-Example: When building a `big-query` skill to handle queries like "How many users have logged in today?" the analysis shows:
-
-1. Querying BigQuery requires re-discovering the table schemas and relationships each time
-2. A `references/schema.md` file documenting the table schemas would be helpful to store in the skill
-
-To establish the skill's contents, analyze each concrete example to create a list of the reusable resources to include: scripts, references, and assets.
-
-- Make sure scripts respect `.env` file follow this order: `process.env` > `.agents/skills/docs-seeker/.env` > `.agents/skills/.env` > `.agents/.env`
-- Make sure scripts have tests.
-
-### Step 3: Initializing the Skill
-
-At this point, it is time to actually create the skill.
-
-Skip this step only if the skill being developed already exists, and iteration or packaging is needed. In this case, continue to the next step.
-
-When creating a new skill from scratch, always run the `init_skill.py` script. The script conveniently generates a new template skill directory that automatically includes everything a skill requires, making the skill creation process much more efficient and reliable.
-
-Usage:
+For a new skill, run the script in the directory of this skill. It writes a template with TODO marks and example files:
 
 ```bash
-scripts/init_skill.py <skill-name> --path <output-directory>
+python3 <directory of this skill>/scripts/init_skill.py <name> --path .agents/skills
 ```
 
-The script:
+Without Python, create the files by hand. A single `SKILL.md` is enough for many skills.
 
-- Creates the skill directory at the specified path
-- Generates a SKILL.md template with proper frontmatter and TODO placeholders
-- Creates example resource directories: `scripts/`, `references/`, and `assets/`
-- Adds example files in each directory that can be customized or deleted
+### 4. Write it
 
-After initialization, customize or remove the generated SKILL.md and example files as needed.
+Start with the references, scripts and assets, then write `SKILL.md`. Delete the example files that are not needed.
 
-### Step 4: Edit the Skill
+- **Description:** what the skill does and when to use it, in words the user would type. One or two sentences, because it is sent with every request. No angle brackets.
+- **Text:** what is the purpose, and what are the steps? Use the imperative: "Read the manifest first". Give the reason where it is not obvious.
+- **Contents:** only what the agent would not know or would get wrong. Name every file of the skill, and say when to read or run it.
+- **Never** put keys, passwords or personal data into a skill.
 
-When editing the (newly-generated or existing) skill, remember that the skill is being created for another instance of Forge to use. Focus on including information that would be beneficial and non-obvious to Forge. Consider what procedural knowledge, domain-specific details, or reusable assets would help another Forge instance execute these tasks more effectively.
+`disable-model-invocation: true` in the header leaves a skill to the user, for example a deployment.
 
-#### Start with Reusable Skill Contents
-
-To begin implementation, start with the reusable resources identified above: `scripts/`, `references/`, and `assets/` files. Note that this step may require user input. For example, when implementing a `brand-guidelines` skill, the user may need to provide brand assets or templates to store in `assets/`, or documentation to store in `references/`.
-
-Also, delete any example files and directories not needed for the skill. The initialization script creates example files in `scripts/`, `references/`, and `assets/` to demonstrate structure, but most skills won't need all of them.
-
-#### Update SKILL.md
-
-**Writing Style:** Write the entire skill using **imperative/infinitive form** (verb-first instructions), not second person. Use objective, instructional language (e.g., "To accomplish X, do Y" rather than "You should do X" or "If you need to do X"). This maintains consistency and clarity for AI consumption.
-
-To complete SKILL.md, answer the following questions:
-
-1. What is the purpose of the skill, in a few sentences?
-2. When should the skill be used?
-3. In practice, how should Forge use the skill? All reusable skill contents developed above should be referenced so that Forge knows how to use them.
-
-### Step 5: Packaging a Skill
-
-Once the skill is ready, it should be packaged into a distributable zip file that gets shared with the user. The packaging process automatically validates the skill first to ensure it meets all requirements:
+### 5. Check it
 
 ```bash
-scripts/package_skill.py <path/to/skill-folder>
+python3 <directory of this skill>/scripts/quick_validate.py <path/to/skill>
 ```
 
-Optional output directory specification:
+Then go through the examples from step 1. Would the description lead to this skill, and only for such tasks? Do the instructions lead to a good result? Test every script. To hand the skill on as a zip file, run `scripts/package_skill.py <path/to/skill> [output directory]` in the same way.
 
-```bash
-scripts/package_skill.py <path/to/skill-folder> ./dist
-```
+### 6. Improve it
 
-The packaging script will:
-
-1. **Validate** the skill automatically, checking:
-   - YAML frontmatter format and required fields
-   - Skill naming conventions and directory structure
-   - Description completeness and quality
-   - File organization and resource references
-
-2. **Package** the skill if validation passes, creating a zip file named after the skill (e.g., `my-skill.zip`) that includes all files and maintains the proper directory structure for distribution.
-
-If validation fails, the script will report the errors and exit without creating a package. Fix any validation errors and run the packaging command again.
-
-### Step 6: Iterate
-
-After testing the skill, users may request improvements. Often this happens right after using the skill, with fresh context of how the skill performed.
-
-**Iteration workflow:**
-1. Use the skill on real tasks
-2. Notice struggles or inefficiencies
-3. Identify how SKILL.md or bundled resources should be updated
-4. Implement changes and test again
-
-## References
-- [Agent Skills](https://docs.Forge.com/en/docs/Forge-code/skills.md)
-- [Agent Skills Spec](.Forge/skills/agent_skills_spec.md)
-- [Agent Skills Overview](https://docs.Forge.com/en/docs/agents-and-tools/agent-skills/overview.md)
-- [Best Practices](https://docs.Forge.com/en/docs/agents-and-tools/agent-skills/best-practices.md)
+Use the skill for real work, notice where the agent struggles, and change `SKILL.md` or its files. A changed skill counts from the next time it is loaded.

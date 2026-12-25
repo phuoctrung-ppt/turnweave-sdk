@@ -92,7 +92,7 @@ describe('load_skill', () => {
     expect(prompt).toContain('<skills>\n- release: How to release\n</skills>')
     expect(prompt).not.toMatch(/First, read|Danger/)
     expect(result).toBe(`<skill name="release" source="project" directory="${project}/release">\nFirst, read notes.md.\n`
-      + '[Files of this skill, relative to its directory: notes.md, scripts/run.sh]\n</skill>')
+      + `[Files of this skill: notes.md, scripts/run.sh. Load one with load_skill and \`file\`. A command needs the full path: ${project}/release/notes.md]\n</skill>`)
   })
 
   it('reads a file in parts, but nothing outside or secret', async () => {

@@ -117,7 +117,7 @@ export async function readSkill({ name, source, directory }: Skill, { file, offs
   if (file === undefined) text = readHeader(text)?.body ?? text
   const files = file === undefined && offset === 1 ? await filesOf(directory) : []
   const head = `<skill name="${name}" source="${source}" directory="${attribute(directory)}"${file === undefined ? '' : ` file="${attribute(file)}"`}>`
-  const notes = files.length ? [MSG.files(files.slice(0, LISTED_FILES), files.length > LISTED_FILES)] : []
+  const notes = files.length ? [MSG.files(directory, files.slice(0, LISTED_FILES), files.length > LISTED_FILES)] : []
   const room = maxBytes - Buffer.byteLength([head, ...notes, '</skill>', MSG.more(1e6, 1e6)].join('\n')) - 4
 
   const lines = text.trim().split('\n')

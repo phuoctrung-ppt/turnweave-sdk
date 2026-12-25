@@ -19,4 +19,4 @@ Produce a repository map covering relevant entrypoints, ownership, architecture,
 5. Limit the map to facts that change requirements, design, planning, or verification.
 
 ## Evidence, exit, and handoff
-Reference file paths, symbols, manifest entries, and observed command results. Exit when downstream owners can locate the affected behavior and validation paths. Hand off to the analyst, architect, or task planner; escalate inaccessible or contradictory sources to the orchestrator.
+Reference file paths, symbols, manifest entries, and observed command results. Stop when the affected behavior and the way to verify it are located. Then go on with the task, or give the map to the user if that was the question. Tell the user about inaccessible or contradictory sources.
