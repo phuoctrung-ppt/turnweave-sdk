@@ -2,7 +2,7 @@
 
 Vòng lặp chatbot cho Node.js 22+, TypeScript ESM: stream, tool call và lịch sử hội thoại. Không dependency, không lưu gì giữa hai lượt.
 
-Bản này là **0.1.0-dev**, chưa phát hành. [Hướng dẫn SDK](../../docs/sdk-guide.html) đang viết cho tarball 0.0.1 và sẽ cập nhật khi 0.1 xong.
+Bản này là **0.1.0-rc.0**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
 
 ~~~ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
@@ -50,13 +50,31 @@ Tool trả chuỗi, hoặc `{ content, data, isError }`. Model chỉ đọc `con
 
 Cấu hình tool sai làm `createGateway` throw `ToolConfigError`, có `tool` và `code`: `invalid_tool`, `duplicate_tool`, `unknown_tool` hoặc `invalid_schema`.
 
+## Giới hạn và thử lại
+
+~~~ts
+createGateway({ model, provider, limits: { maxRounds: 8, deadlineMs: 120_000 }, retry: { maxRetries: 3 } })
+~~~
+
+| `limits` | Mặc định | Khi vượt |
+|---|---|---|
+| `maxRounds` | 5 | Throw `LimitError` |
+| `maxToolCalls` | 20 | Throw `LimitError`, không tool nào của reply đó chạy |
+| `maxOutputTokens` | Theo provider | Throw `LimitError` |
+| `deadlineMs` | Không giới hạn | Throw `LimitError` |
+| `toolTimeoutMs` | 30000 | Tool lỗi, chat tiếp tục. SDK không chờ thêm kể cả khi tool lờ `signal` |
+| `maxToolOutputBytes` | 32768 | Cắt sau `afterTool`, và ghi rõ là đã cắt |
+
+`retry` mặc định thử lại 2 lần cho mỗi lần gọi model, chờ 500 ms rồi gấp đôi, tối đa 8 giây. Chỉ thử lại lỗi tạm thời và khi chưa phát gì của reply đó. `retry: false` để tắt.
+
 ## Hành vi cần biết
 
 - **`messages` chỉ nhận `user`, `assistant` và `tool`.** System prompt đi qua `instructions`. Lịch sử thiếu cặp tool call và kết quả bị từ chối trước khi gọi model.
 - **`done.text`** là câu trả lời của lượt model cuối. Text trước một tool call vẫn được stream, phân biệt bằng `round`.
 - **`done.usage`** cộng mọi lượt model. Trường `inputTokens` hoặc `outputTokens` vắng mặt khi có lượt không báo số đó.
 - **Tool lỗi không làm hỏng lượt chat.** Tham số sai, tool không tồn tại và handler throw đều được báo cho model, và `tool-result` có `ok: false`. Nội dung exception chỉ tới `onToolError`. Nếu `onToolError` throw thì lượt chat dừng.
-- **Stream throw** khi provider lỗi, reply bị cắt, hết `maxRounds` (mặc định 5) hoặc `signal` bị hủy.
+- **Stream throw** khi provider lỗi, vượt giới hạn của lượt hoặc `signal` bị hủy.
+- **Schema** nhận những gì Zod 4 xuất ra cho object thường. `$ref`, `allOf` và từ khóa lạ báo lỗi khi khởi tạo. `default` không được tự điền.
 - **Chỉ nhận tool đọc.** Handler tự kiểm tra quyền trên từng bản ghi. SDK không ngăn được handler ghi dữ liệu.
 
-Chưa có: retry, timeout, phê duyệt, tool ghi. Xem [kế hoạch](../../docs/05-stateless-sdk-plan.md).
+Chưa có: phê duyệt, tool ghi. Xem [kế hoạch](../../docs/05-stateless-sdk-plan.md).

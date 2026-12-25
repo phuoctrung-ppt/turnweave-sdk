@@ -11,7 +11,7 @@
 | **Q1. Phần coding** | Đã gỡ `packages/coding` và `apps/cli` khỏi turnweave. Tool coding sẽ lấy từ `@keelson/coding` hiện tại của `coding-agent` | Hai thư mục chụp từ commit `f57664b`. Từ đó `coding-agent` đã thêm 220 commit và tự tách xong SDK với coding |
 | **Q2. CLI Keelson** | Ở lại `coding-agent` với vòng lặp có xác minh | Theo sau Q1. CLI cần kiểm chứng, worktree và subagent, còn chatbot cần gọn và stream ngay. Đổi lại là duy trì hai vòng lặp |
 
-**Tiến độ:** xong T01–T07. Tiếp theo là T08.
+**Tiến độ:** xong T01–T09, tức đủ phạm vi bản 0.1. Còn các điều kiện phát hành ở mục 7.
 
 ## 2. Đang có gì
 
@@ -24,7 +24,7 @@
 | Nhiều lượt chat, system prompt | Chỉ nhận một chuỗi, phải bọc provider | Xong ở T04 |
 | Tool lỗi, model gửi sai tham số | Dừng cả stream | Xong ở T05 |
 | Override, chặn và sửa tool call | Tự thay trong mảng | Xong ở T06, T07 |
-| Retry, timeout, giới hạn output | Chỉ có `maxRounds` | T08 |
+| Retry, timeout, giới hạn output | Chỉ có `maxRounds` | Xong ở T08 |
 | Tool ghi, phê duyệt, tool chạy ở client | Không | T10, T11 |
 | Provider ngoài Chat Completions | Không | T12 |
 | Tool coding cài riêng | Không | T13–T15 |
@@ -48,7 +48,7 @@ Keelson CLI ───→ @keelson/sdk + @keelson/coding           (repo coding-a
 
 ## 4. Hợp đồng đích
 
-Khối dưới đã qua `tsc --strict` với kiểu của 0.0.1, nhưng **mới triển khai một phần**: `instructions`, `messages`, `run()`, `round`, `ok`, `data`, `done`, `overrides`, các hook tool và `onToolError`. Bản đã có truyền thêm `signal` cho hook, `afterTool` nhận `{ content, data, isError }`, và `run()` chưa có `suspended`.
+Khối dưới đã qua `tsc --strict` với kiểu của 0.0.1, nhưng **mới triển khai một phần**: `instructions`, `messages`, `run()`, `round`, `ok`, `data`, `done`, `overrides`, các hook tool, `onToolError`, `limits` và `retry`. Vượt giới hạn của lượt thì throw `LimitError`. Bản đã có truyền thêm `signal` cho hook, `afterTool` nhận `{ content, data, isError }`, và `run()` chưa có `suspended`.
 
 ```ts
 import type { ModelMessage, ModelUsage, ProviderAdapter, ToolCall } from '@turnweave/gateway'
@@ -174,8 +174,8 @@ G = `packages/gateway`. K = `~/Desktop/coding-agent/packages`. Mỗi task là m�
 | [x] T05 | T03 | Tham số sai, tool lạ và handler throw thành kết quả lỗi cho model. Thêm `onToolError`. Adapter Chat Completions không còn throw khi JSON tham số hỏng | Model sửa được và chạy tiếp. Kết quả gửi model không chứa stack hay nội dung exception. Handler chạy 0 lần khi tham số sai |
 | [x] T06 | T05 | `authorize`, `beforeTool`, `afterTool` theo thứ tự ở mục 4. Handler trả được `ToolOutput` với `data` và `isError` | `beforeTool` đổi mã đơn sang đơn bị cấm thì vẫn bị chặn. Từ chối thì handler chạy 0 lần |
 | [x] T07 | T05 | `overrides` | Tên lạ, trùng tên hoặc schema sai báo ba lỗi phân biệt được, ngay lúc khởi tạo |
-| [ ] T08 | T05 | `limits`, `retry`. Chuyển `K/sdk/src/agent/provider-retry.ts` và `output-guard.ts` | Không retry khi lượt đó đã phát text. Tool quá giờ nhận signal hủy. Output dài bị cắt và nói rõ là đã cắt |
-| [ ] T09 | T04–T08 | Mở rộng schema: `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`, `const`, `anyOf`, `type` dạng mảng. `format` là chú thích. Cập nhật guide và prompt. `server.ts` trong guide đang gửi nguyên sự kiện xuống trình duyệt, phải bỏ `messages` khỏi `done` vì có kết quả tool | Schema Zod xuất ra cho object thường dùng được. `$ref` vẫn báo lỗi rõ. Mẫu trong guide bỏ được `withConversation`, `safe`, `overrideTool` |
+| [x] T08 | T05 | `limits`, `retry`. Chuyển `K/sdk/src/agent/provider-retry.ts` và `output-guard.ts` | Không retry khi lượt đó đã phát text. Tool quá giờ nhận signal hủy. Output dài bị cắt và nói rõ là đã cắt |
+| [x] T09 | T04–T08 | Mở rộng schema: `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`, `const`, `anyOf`, `type` dạng mảng, cùng `oneOf`, `exclusiveMinimum`, `exclusiveMaximum`, `minItems`, `maxItems`, `propertyNames` mà Zod 4 xuất ra. `format` là chú thích. Cập nhật guide và prompt. `server.ts` trong guide đang gửi nguyên sự kiện xuống trình duyệt, phải bỏ `messages` khỏi `done` vì có kết quả tool | Schema Zod xuất ra cho object thường dùng được. `$ref` vẫn báo lỗi rõ. Mẫu trong guide bỏ được `withConversation`, `safe`, `overrideTool` |
 
 ### 0.2 Thao tác ghi
 
@@ -202,7 +202,7 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 ## 7. Điều kiện phát hành
 
 - [ ] Cài từ tarball ở thư mục trống, Node 22 và 24, dựng được chatbot trong guide.
-- [ ] Mọi khối code trong guide được trích từ file có chạy trong CI.
+- [x] Chatbot và phần chạy thử trong guide trùng với file trong `examples/chatbot`. Test chạy chatbot với model giả.
 - [ ] Đưa prompt cho một coding agent ở repo trống, agent tạo được chatbot chạy mà không cần đọc source SDK.
 - [ ] Hai tenant chạy song song không lẫn context, tool, lịch sử.
 - [ ] Đã xác nhận quyền dùng scope `@turnweave` trước khi publish.
@@ -223,4 +223,4 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 
 ## 9. Bước tiếp theo
 
-**T08**: retry, timeout và giới hạn. Sau đó **T09** mở rộng schema và cập nhật guide, prompt là đủ để phát hành 0.1.
+Để phát hành 0.1: thử với một model thật, thử prompt với một agent ở repo trống, và xác nhận scope `@turnweave`. Sau đó bản 0.2 bắt đầu từ **T10**.

@@ -1,0 +1,12 @@
+{
+  "extends": "../packages/gateway/tsconfig.build.json",
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "rootDir": "..",
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "customConditions": ["development"]
+  },
+  "include": ["**/*.ts"]
+}

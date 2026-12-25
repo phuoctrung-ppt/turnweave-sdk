@@ -2,10 +2,10 @@
 
 Chép khối dưới vào agent đang mở ở repo của bạn (Claude Code, Codex, Cursor...), điền phần **Yêu cầu của tôi**, rồi gửi. Agent không cần đọc tài liệu SDK.
 
-Prompt này đúng với **`@turnweave/gateway` 0.0.1**. Task T09 trong [kế hoạch](05-stateless-sdk-plan.md) sẽ cập nhật cho 0.1.
+Prompt này đúng với **`@turnweave/gateway` 0.1.0-rc.0**.
 
 ````text
-Bạn sẽ tích hợp @turnweave/gateway 0.0.1 vào dự án này để làm chatbot AI.
+Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.0 vào dự án này để làm chatbot AI.
 
 ## Yêu cầu của tôi
 - Chatbot dùng để: <mô tả, ví dụ: khách hỏi trạng thái đơn hàng>
@@ -17,67 +17,59 @@ Bạn sẽ tích hợp @turnweave/gateway 0.0.1 vào dự án này để làm ch
 ## Trước khi viết code
 1. Đọc cấu trúc dự án, framework, cách xác thực và cách test. Dùng lại những gì đang có.
 2. Cài gói: npm install <đường dẫn .tgz>. Cần Node.js 22 trở lên và ESM.
-3. Đọc node_modules/@turnweave/gateway/dist/gateway.d.ts và dist/providers/chat-completions.d.ts. Nếu khác với prompt này, tin file .d.ts.
+3. Đọc các file .d.ts trong node_modules/@turnweave/gateway/dist: gateway, tools/tool, config/limits, providers/chat-completions. Nếu khác với prompt này, tin file .d.ts.
 4. Nếu phần yêu cầu còn chỗ <...> chưa điền mà dự án không cho câu trả lời, hỏi tôi. Không tự bịa service hay bảng dữ liệu.
 
-## API có thật ở 0.0.1
-import { createGateway, ChatCompletionsAdapter, ProviderError, ConfigError } from '@turnweave/gateway'
+## API
+import { createGateway, ChatCompletionsAdapter, ProviderError, LimitError, ConfigError, type ModelMessage, type ReadTool } from '@turnweave/gateway'
 
-createGateway<Context>({ model, provider, tools?, maxRounds? }).stream(input: string, context, signal?)
+const ai = createGateway<Context>({
+  model, provider,
+  instructions,   // system prompt: chuỗi, hoặc (context) => chuỗi
+  tools, overrides,
+  beforeTool, authorize, afterTool, onToolError,
+  limits, retry,
+})
+for await (const event of ai.stream({ messages, context, signal })) { ... }
+const { text, messages, usage } = await ai.run({ messages, context, signal })  // khi không cần stream
 
+- Tạo gateway một lần khi khởi động rồi dùng chung. SDK không giữ gì giữa hai lượt.
 - provider: new ChatCompletionsAdapter({ endpoint, apiKey?, headers?, baseUrl? }). endpoint là URL đầy đủ tới chat completions. Bỏ hẳn apiKey nếu không có khóa, vì chuỗi rỗng sẽ báo lỗi.
-- tool: { name, description, effect: 'read', inputSchema, execute(input, context, signal): Promise<string> }
-- maxRounds mặc định 5, tính cả lượt trả lời cuối.
-- Sự kiện: text-delta { text } | tool-call { id, name } | tool-result { id, name } | usage { usage } | done. Lỗi thì iterator throw, không có sự kiện error.
-- inputSchema chỉ nhận: type, properties, required, enum, items, additionalProperties, description, title, default. Từ khóa khác báo lỗi khi khởi tạo.
+- messages: ModelMessage[] kết thúc bằng câu hỏi mới { role: 'user', content }. Không được chứa message system.
+- Lịch sử: lưu nguyên event.messages của sự kiện done, lượt sau truyền lại kèm câu hỏi mới. Khi cần cắt bớt, chỉ cắt ngay trước một message user, để không tách tool call khỏi kết quả của nó.
+- tool: { name, description, effect: 'read', inputSchema, execute(input, context, signal) }. execute trả Promise của chuỗi, hoặc { content, data?, isError? }. Model chỉ đọc content. data đi kèm sự kiện tool-result cho giao diện.
+- inputSchema: JSON Schema, gồm type, properties, required, additionalProperties, items, enum, const, anyOf, oneOf, pattern và các giới hạn min/max. Không có $ref, allOf. SDK không tự điền default.
+- Sự kiện: text-delta { text, round } | tool-call { id, name } | tool-result { id, name, ok, data? } | usage { usage } | done { text, messages, usage }. Lỗi thì iterator throw, không có sự kiện error.
+- Tool throw, quá giờ hoặc bị gọi sai tham số: SDK tự báo cho model và chat tiếp tục. Lý do thật chỉ tới onToolError(error, call, context).
+- authorize(call, tool, context, signal) trả 'allow' hoặc { deny: 'lý do cho model' }. beforeTool trả { arguments } để đổi tham số, { output } để trả lời thay tool, hoặc không trả gì. afterTool(call, result, context, signal) trả kết quả thay thế.
+- overrides: { ten_tool: { execute } } thay một phần của tool có sẵn.
+- limits: maxRounds 5, maxToolCalls 20, toolTimeoutMs 30000, maxToolOutputBytes 32768. maxOutputTokens và deadlineMs mặc định không đặt. Vượt giới hạn của cả lượt thì throw LimitError có code.
+- retry: mặc định thử lại 2 lần khi model quá tải và chưa có gì được phát. Đừng tự viết thêm retry.
 
-## Những thứ 0.0.1 KHÔNG có
-Không có system prompt, lịch sử, lưu phiên, retry, phê duyệt, tool ghi, override hay hook. Đừng gọi API không có trong .d.ts. Hai hàm dưới bù phần cần thiết, hãy chép nguyên:
-
-import type { ModelMessage, ProviderAdapter, ReadTool } from '@turnweave/gateway'
-type Turn = { role: 'user' | 'assistant'; content: string }
-
-function withConversation(base: ProviderAdapter, system: string, history: readonly Turn[]): ProviderAdapter {
-  const prefix: ModelMessage[] = [{ role: 'system', content: system }, ...history]
-  return {
-    stream: (request, signal) => base.stream(
-      { ...request, maxOutputTokens: 2048, messages: [...prefix, ...request.messages] }, signal),
-  }
-}
-
-export function safe<C>(tool: ReadTool<C>): ReadTool<C> {
-  return {
-    ...tool,
-    async execute(input, ctx, signal) {
-      try { return await tool.execute(input, ctx, signal) } catch (error) {
-        if (signal.aborted) throw error
-        console.error(`Tool ${tool.name} lỗi`, error)
-        return 'Không thực hiện được tra cứu này. Hãy báo người dùng thử lại sau.'
-      }
-    },
-  }
-}
-
-Tạo gateway mới cho mỗi lượt chat với provider: withConversation(base, system, history). history chỉ gồm message user và assistant dạng text.
+## Bản này KHÔNG có
+Tool ghi, chờ phê duyệt, lưu hội thoại, đếm hay cắt token của lịch sử. Đừng gọi API không có trong .d.ts, đừng tự viết vòng lặp gọi tool.
 
 ## Quy tắc bắt buộc
 1. SDK chỉ chạy ở backend. Khóa model không xuống trình duyệt.
 2. Danh tính lấy từ phiên đã xác thực và truyền qua context. Không lấy tenantId hay userId từ body hoặc từ tham số do model tạo.
 3. Tool tự kiểm tra quyền trên từng bản ghi. effect: 'read' không cấp quyền và không chặn được handler ghi dữ liệu.
 4. Không đăng ký tool ghi, xóa, gửi hay thanh toán, kể cả khi khai báo nó là 'read'. Nếu yêu cầu cần thao tác ghi, dừng và báo tôi.
-5. Bọc mọi tool bằng safe(). Chỉ trả cho model các trường cần để trả lời.
+5. Chỉ trả cho model các trường cần để trả lời. Đặt onToolError để ghi log.
 6. Đặt additionalProperties: false và khai báo required cho mọi inputSchema.
 7. Khi client ngắt kết nối, hủy AbortSignal đã truyền vào stream.
-8. Chỉ lưu lượt chat sau sự kiện done. Khóa hội thoại phải gồm tenant và user.
-9. Không đưa message của lỗi xuống người dùng. Ghi log ở server và trả câu thông báo chung.
-10. Chỉ import từ '@turnweave/gateway'. Không import đường dẫn con, không dùng @turnweave/coding.
+8. Chỉ lưu lượt chat khi có sự kiện done. Khóa hội thoại phải gồm tenant và user.
+9. Không gửi event.messages của done xuống trình duyệt, vì trong đó có kết quả tool. Gửi { type: 'done' } là đủ.
+10. Client chỉ gửi câu hỏi mới. Không nhận cả mảng messages từ client.
+11. Không đưa message của lỗi xuống người dùng. Ghi log ở server và trả câu thông báo chung.
+12. Chỉ import từ '@turnweave/gateway', không import đường dẫn con.
 
 ## Kiểm tra trước khi báo xong
-Viết test với provider giả, là object có async *stream(request) phát sự kiện, không gọi model thật:
+Viết test với provider giả, là object có async *stream(request) phát sự kiện, không gọi model thật. Mỗi lượt kết thúc bằng { type: 'end' }. Tool call là { type: 'tool-call-delta', id, name, argumentsDelta }.
 - Câu hỏi cần tra cứu gọi đúng tool và stream được câu trả lời.
 - Người dùng tenant A không đọc được dữ liệu tenant B.
 - Lượt thứ hai gửi kèm system prompt và lịch sử lượt trước.
 - Tool throw thì chat vẫn trả lời, nội dung exception không tới model.
+- Sự kiện done gửi xuống client không có messages.
 - Hủy signal thì dừng, và lượt đó không được lưu.
 Chạy typecheck, lint và test của dự án.
 
