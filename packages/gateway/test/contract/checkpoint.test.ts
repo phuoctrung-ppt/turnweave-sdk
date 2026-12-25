@@ -33,23 +33,28 @@ const suspended = (result: GatewayResult) => {
   if (result.type !== 'suspended') throw new Error('Not suspended')
   return result
 }
+/** The checkpoint from right before a tool ran. */
+const running = (saved: RunState[]) => saved.find(({ calls }) => calls[0]?.reason === 'unknown-outcome')!
 /** The state while `pay a` ran, with two calls behind it. */
 async function broken(rounds: Round[] = [[...ask('a', 'pay'), ...ask('b', 'find'), ...ask('c', 'pay'), usage, end], [text('ok'), end]]) {
   const first = host(rounds)
   await first.ai.run(input)
-  return { state: first.saved[0], key: first.metas[0].operationKey }
+  return { state: running(first.saved), key: first.metas[0].operationKey }
 }
 
 describe('a checkpoint', () => {
-  it('is saved before and after each tool that writes, and never for one that reads', async () => {
+  it('is saved when a write is asked for, and before and after it runs', async () => {
     const { ai, log, saved } = host([[...ask('1', 'find'), ...ask('a', 'pay'), ...ask('b', 'pay'), usage, end], [text('ok'), end]])
     expect((await ai.run(input)).type).toBe('done')
-    expect(log).toEqual(['find 1', 'save', 'pay a', 'save', 'save', 'pay b', 'save'])
+    expect(log).toEqual(['save', 'find 1', 'save', 'pay a', 'save', 'save', 'pay b', 'save'])
     expect(saved.map(({ calls }) => calls.map(({ id, reason }) => [id, reason]))).toEqual([
-      [['a', 'unknown-outcome'], ['b', undefined]], [['b', undefined]], [['b', 'unknown-outcome']], [],
+      [['1', undefined], ['a', undefined], ['b', undefined]], [['a', 'unknown-outcome'], ['b', undefined]], [['b', undefined]], [['b', 'unknown-outcome']], [],
     ])
     expect(new Set(saved.map(({ runId }) => runId)).size).toBe(1)
     expect(saved[0]).toMatchObject({ used: { rounds: 1, toolCalls: 3 }, usage: { inputTokens: 10 } })
+    const reading = host([[...ask('1', 'find'), end], [end]])
+    await reading.ai.run(input)
+    expect(reading.log).toEqual(['find 1'])
   })
 
   it('that cannot be saved ends the turn before the tool runs', async () => {
@@ -73,14 +78,28 @@ describe('a checkpoint', () => {
     expect((await ai.run(input)).messages).toHaveLength(4)
   })
 
-  it('is not needed for a call that does not run', async () => {
-    const refused = host([[...ask('a', 'pay'), end], [end]], { authorize: () => ({ deny: 'No.' }) })
-    await refused.ai.run(input)
-    const answered = host([[...ask('a', 'pay'), end], [end]], { beforeTool: async () => ({ output: 'cached' }) })
-    await answered.ai.run(input)
-    const waiting = host([[...ask('a', 'pay'), end]], { authorize: () => 'ask' })
-    await waiting.ai.run(input)
-    expect([...refused.log, ...answered.log, ...waiting.log]).toEqual([])
+  it('never says that a call was running which did not run', async () => {
+    for (const options of [
+      { authorize: () => ({ deny: 'No.' }) }, { authorize: () => 'ask' }, { beforeTool: async () => ({ output: 'cached' }) },
+    ] as Partial<GatewayOptions<undefined>>[]) {
+      const { ai, log, saved } = host([[...ask('a', 'pay'), end], [end]], options)
+      await ai.run(input)
+      expect(log).toEqual(['save'])
+      expect(running(saved)).toBeUndefined()
+    }
+  })
+
+  it('keeps the reply of the model while authorize asks a user', async () => {
+    const stop = new AbortController()
+    const first = host([[...ask('a', 'pay'), usage, end]], { authorize: () => { stop.abort(); return new Promise(() => {}) } })
+    await expect(first.ai.run({ ...input, signal: stop.signal })).rejects.toMatchObject({ name: 'AbortError' })
+    const beforeTool = vi.fn(async () => {})
+    const later = host([[text('ok'), end]], { beforeTool })
+    const events = await collect(later.ai.stream({ state: first.saved[0], decisions: [], context: undefined }))
+    expect(events[0]).toEqual({ type: 'tool-call', id: 'a', name: 'pay' })
+    expect(beforeTool).toHaveBeenCalledOnce()
+    expect(later.log).toEqual(['save', 'pay a', 'save'])
+    expect(later.provider.requests).toHaveLength(1)
   })
 
   it('after a tool lets the turn go on when the model fails, without running it again', async () => {
@@ -145,7 +164,7 @@ describe('a call whose outcome is unknown', () => {
     await first.ai.run(input)
     beforeTool.mockClear()
     const { ai, log } = host([[end]], { beforeTool })
-    await ai.run({ state: first.saved[0], decisions: [{ callId: 'a', type: 'result', output: 'x' }], context: undefined })
+    await ai.run({ state: running(first.saved), decisions: [{ callId: 'a', type: 'result', output: 'x' }], context: undefined })
     expect(beforeTool).toHaveBeenCalledOnce()
     expect(log).toEqual(['find b!'])
   })
@@ -154,7 +173,7 @@ describe('a call whose outcome is unknown', () => {
     const first = host([[...ask('a', 'pay'), ...call('b', 'pay', '{oops'), end], [end]])
     await first.ai.run(input)
     const later = host([[end]])
-    await later.ai.run({ state: first.saved[0], decisions: [{ callId: 'a', type: 'result', output: 'x' }], context: undefined })
+    await later.ai.run({ state: running(first.saved), decisions: [{ callId: 'a', type: 'result', output: 'x' }], context: undefined })
     expect(later.log).toEqual([])
     expect(later.provider.requests[0].messages.at(-1)!.content).toMatch(/valid JSON/)
 
@@ -162,7 +181,7 @@ describe('a call whose outcome is unknown', () => {
     const { state } = suspended(await asking.ai.run(input))
     await asking.ai.run({ state, decisions: [{ callId: 'a', type: 'approve' }, { callId: 'b', type: 'reject' }], context: undefined })
     const again = host([[end]])
-    await again.ai.run({ state: asking.saved[0], decisions: [{ callId: 'a', type: 'result', output: 'x' }], context: undefined })
+    await again.ai.run({ state: running(asking.saved), decisions: [{ callId: 'a', type: 'result', output: 'x' }], context: undefined })
     expect(again.log).toEqual([])
     expect(again.provider.requests[0].messages.at(-1)!.content).toMatch(/the user refused/)
   })

@@ -209,7 +209,7 @@ Trong lúc chờ T12, SDK chỉ dùng được provider có endpoint kiểu Chat
 
 **T10 khác hợp đồng ở mục 4:** `suspended` có thêm `text`, `usage` và `messages`. `messages` là hội thoại hợp lệ nếu không ai trả lời, nên host lưu như `done` và khách hỏi tiếp được ngay. Call chưa chạy không có `status`, vì call có kết quả đã nằm trong `messages`. T11 thêm trạng thái `started`.
 
-**T11 khác hợp đồng ở mục 4:** `onCheckpoint` chạy cả trước và sau tool `write`. Nhờ lần sau, model lỗi khi tool đã ghi thì chạy tiếp được mà không phải tra lại. `calls` rỗng nghĩa là mọi tool đã xong, tới lượt model. `Pending` có thêm `operationKey` để host tra cứu. `onCheckpoint` throw thì cả lượt dừng, không báo cho model như một tool lỗi. Call chưa tới lượt mang `untouched`, để `beforeTool` vẫn chạy đúng một lần.
+**T11 khác hợp đồng ở mục 4:** `onCheckpoint` chạy khi model gọi tool `write`, rồi trước và sau khi tool đó chạy. Lần đầu giữ được lượt chat khi tiến trình chết lúc đang chờ người duyệt. Nhờ lần sau, model lỗi khi tool đã ghi thì chạy tiếp được mà không phải tra lại. `calls` rỗng nghĩa là mọi tool đã xong, tới lượt model. `Pending` có thêm `operationKey` để host tra cứu. `onCheckpoint` throw thì cả lượt dừng, không báo cho model như một tool lỗi. Call chưa tới lượt mang `untouched`, để `beforeTool` vẫn chạy đúng một lần.
 
 **T14 không đợi T11:** `authorize` có thể chờ người duyệt trong cùng lượt chat, đủ cho terminal và ứng dụng một tiến trình. Vì vậy effect `write` đã mở, với điều kiện bắt buộc có `authorize`. Sửa file không ghi trùng khi chạy lại vì phải khớp `expected_sha256`. T10 và T11 vẫn cần cho web, nơi việc duyệt nằm ở một request khác. `codingPolicy()` nay là `editingTools().authorize`.
 

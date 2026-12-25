@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { relative, resolve } from 'node:path'
-import { atomicWrite } from './atomicWrite.js'
+import { atomicWrite } from './atomic-write.js'
 import type { Checkpoint } from './checkpoints.js'
 const digest = (raw: string) => createHash('sha256').update(raw).digest('hex')
 

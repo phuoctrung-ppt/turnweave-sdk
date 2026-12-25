@@ -36,10 +36,10 @@ LIVE_URL=http://localhost:11434/v1/chat/completions LIVE_MODEL=qwen2.5:1.5b npm 
 
 Tách từ commit `f57664b` của `coding-agent`. Gói coding và CLI chụp từ commit đó đã được gỡ, bản đang phát triển của chúng nằm ở `coding-agent`. Code cũ còn trong commit đầu tiên của repo này. Mã nguồn dẫn xuất giữ [MIT License](LICENSE). Turnweave là tên tạm.
 
-## SDK packages
+## Các gói
 
-- [Gateway runtime](packages/gateway/README.md)
-- [Coding tools and checkpoints](packages/coding/README.md)
-- [MCP stdio client](packages/mcp/README.md)
+- [Gateway](packages/gateway/README.md): vòng lặp chat
+- [Coding](packages/coding/README.md): tool đọc, sửa code, chạy lệnh và hoàn tác
+- [MCP](packages/mcp/README.md): dùng MCP server qua stdio
 
-Run `npm run check` before packing. Run `npm pack --workspaces --pack-destination artifacts` after creating the artifacts directory.
+Chạy `npm run check` trước khi đóng gói bằng `npm pack --workspaces --pack-destination artifacts`.

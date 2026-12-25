@@ -2,10 +2,10 @@
 
 Chép khối dưới vào agent đang mở ở repo của bạn (Claude Code, Codex, Cursor...), điền phần **Yêu cầu của tôi**, rồi gửi. Agent không cần đọc tài liệu SDK.
 
-Prompt này đúng với **`@turnweave/gateway` 0.1.0-rc.10**.
+Prompt này đúng với **`@turnweave/gateway` 0.1.0-rc.11**.
 
 ````text
-Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.10 vào dự án này để làm chatbot AI.
+Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.11 vào dự án này để làm chatbot AI.
 
 ## Yêu cầu của tôi
 - Chatbot dùng để: <mô tả, ví dụ: khách hỏi trạng thái đơn hàng>
@@ -44,7 +44,7 @@ const { text, messages, usage } = await ai.run({ messages, context, signal })  /
 - authorize(call, tool, context, signal) trả 'allow', 'ask' hoặc { deny: 'lý do cho model' }.
 - 'ask' tạm dừng lượt chat: kết quả là suspended thay cho done. pending là danh sách { id, name, arguments, reason }. Lưu messages như bình thường và lưu state (JSON) ở server, gửi pending cho giao diện, rồi kết thúc request. Khi người dùng quyết định, request khác gọi ai.stream hoặc ai.run({ state, decisions, context, signal }), decisions gồm { callId, type: 'approve' } hoặc { callId, type: 'reject', reason? }. Người dùng hỏi chuyện khác thì đi tiếp với messages và xóa state.
 - Tool chạy ở trình duyệt: khai báo không có execute. Lượt chat dừng với reason 'client-tool', trả kết quả bằng { callId, type: 'result', output }.
-- Tool ghi: execute(input, context, signal, { callId, operationKey }). Lưu operationKey cùng bản ghi, có ràng buộc UNIQUE. onCheckpoint(state, context, signal) được đợi trước và sau mỗi tool 'write', lưu state đè lên bản cũ; nó throw thì tool không chạy và lượt chat dừng. Server sập thì gọi ai.run({ state, decisions: [], context }): tool chạy dở nằm trong pending với reason 'unknown-outcome' và operationKey. Tra key: đã ghi thì gửi { callId, type: 'result', output }, chưa ghi thì { callId, type: 'approve' } để chạy lại với cùng key. Lượt chat xong thì xóa state.
+- Tool ghi: execute(input, context, signal, { callId, operationKey }). Lưu operationKey cùng bản ghi, có ràng buộc UNIQUE. onCheckpoint(state, context, signal) được đợi khi model gọi tool 'write', rồi ngay trước và sau khi tool đó chạy; lưu state đè lên bản cũ; nó throw thì tool không chạy và lượt chat dừng. Server sập thì gọi ai.run({ state, decisions: [], context }): tool chạy dở nằm trong pending với reason 'unknown-outcome' và operationKey. Tra key: đã ghi thì gửi { callId, type: 'result', output }, chưa ghi thì { callId, type: 'approve' } để chạy lại với cùng key. Lượt chat xong thì xóa state.
 - beforeTool trả { arguments } để đổi tham số, { output } để trả lời thay tool, hoặc không trả gì. afterTool(call, result, context, signal) trả kết quả thay thế.
 - overrides: { ten_tool: { execute } } thay một phần của tool có sẵn.
 - limits: maxRounds 5, maxToolCalls 20, toolTimeoutMs 30000, maxToolOutputBytes 32768. maxOutputTokens và deadlineMs mặc định không đặt. Vượt giới hạn của cả lượt thì throw LimitError có code.

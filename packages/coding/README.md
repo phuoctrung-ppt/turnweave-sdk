@@ -193,16 +193,25 @@ Phần này áp dụng cho tool đọc, tìm và sửa file, không áp dụng c
 
 Ví dụ chạy được: [`examples/coding/ask.mjs`](../../examples/coding/ask.mjs).
 
-## Checkpoint và đọc song song
+## Đọc nhiều file một lần
 
-Bật `parallelReads: true` khi tạo `codingAgent` để thêm `read_files`. Mỗi file phải qua policy của `read_file`. Khi chỉ kiểm tra rule, dùng `extensionNames` để khai báo tên các tool tùy chọn chưa được gắn vào agent.
+`parallelReads: true` thêm tool `read_files`, đọc 2 đến 4 file cùng lúc. Mỗi file qua đúng luật của `read_file` và được một phần tư `maxOutputBytes`. File dài hơn thì kết quả ghi rõ đã đọc tới dòng nào.
 
-Với workspace cố định, `observeCoding(profile, root, allowedPath, consent)` trả về options để truyền vào Gateway. Context thực thi cung cấp callback theo `CodingObserver`. Dùng cùng root và permission rules cho profile và `mayRead`. Callback consent chỉ có thể hạn chế thêm quyền. Dùng `Checkpoints.start` để lấy callback ghi nhận thay đổi. Chỉ lưu checkpoint trong bộ nhớ tin cậy. Snapshot shell chỉ bao phủ một phần file có Git theo dõi và có thể bao gồm thay đổi đồng thời của người dùng.
+Khi chỉ kiểm tra luật mà chưa gắn tool, khai tên các tool đó trong `extensionNames`.
 
-Dùng `Checkpoints.preview(id)` để xem toàn bộ file bị ảnh hưởng. Các file có source shell có thể chứa chỉnh sửa đồng thời từ người dùng. Sau khi người dùng xác nhận, truyền danh sách đường dẫn shell đã duyệt vào tham số thứ hai của `undo`. Nếu thiếu đường dẫn, SDK dừng trước khi ghi.
+## Hoàn tác
 
-### Local persistence
+~~~ts
+const history = await Checkpoints.open(workspaceRoot, historyFile) // new Checkpoints() nếu chỉ cần giữ trong bộ nhớ
+const ai = createGateway({ model, provider, ...observeCoding(coding, workspaceRoot, mayRead(permissions, workspaceRoot)) })
 
-Use `await Checkpoints.open(workspaceRoot, historyFile)` to resume a project's undo history. Choose a private location outside the workspace. Writers coordinate through a shared file lock. Await history.refresh() before listing checkpoints. When another writer changes history after review, undo refuses to restore files until you refresh and review again. Await the recorder's `wrote` and `ran` callbacks when using it directly. The coding tools await these callbacks and the pre-execution hook. An error after a write can leave the file changed even if persistence failed.
+const { wrote, ran } = history.start(question) // đưa vào context của lượt chat, cùng started và finished
+history.preview(id)                            // file nào sẽ đổi
+await history.undo(id, shellPaths)
+~~~
 
-Use `new ImageStore(directory)` to save encoded prompt images by SHA-256. Await `save(image)` for an image reference and `load(reference)` to verify and restore the bytes. The application owns retention and selects which references to hydrate.
+- **`observeCoding(profile, root, allowedPath, consent?)`** báo cho context biết từng tool call và từng file bị đổi, theo `CodingObserver`. `consent` chỉ siết thêm quyền, không nới được.
+- **File do lệnh shell đổi** có thể lẫn chỉnh sửa của người dùng. `preview` đánh dấu chúng là `shell`, và `undo` dừng trước khi ghi nếu thiếu đường dẫn nào trong tham số thứ hai.
+- **Snapshot shell không đầy đủ:** chỉ file Git đang theo dõi, tối đa 256 file, 1 MiB mỗi file và 8 MiB tổng.
+- **`historyFile`** giữ nội dung cũ của file, nên đặt ngoài workspace, ở nơi chỉ người dùng đọc được. Nhiều tiến trình dùng chung được. Gọi `await history.refresh()` trước khi hiện danh sách. Lịch sử đổi sau lần xem đó thì `undo` từ chối.
+- **Không lưu được lịch sử sau khi đã ghi file** thì tool báo lỗi, nhưng file vẫn đã đổi.

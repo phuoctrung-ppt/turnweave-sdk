@@ -72,3 +72,18 @@ it('checks named read_files rules against the actual files', async () => {
   )
   expect(verdict).toHaveProperty('deny')
 })
+it('says in a batch where a long file was cut, so that nobody takes the part for the whole', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'tw-long-'))
+  try {
+    writeFileSync(join(root, 'long'), ('x'.repeat(80) + '\n').repeat(150))
+    writeFileSync(join(root, 'short'), 'end')
+    const batch = codingAgent({ workspaceRoot: root, parallelReads: true }).tools.find((t) => t.name === 'read_files')!
+    const result = String(await batch.execute({ paths: ['long', 'short'] }, undefined, new AbortController().signal, { callId: 'c', operationKey: 'k' }))
+    const [, last, next] = /lines 1-(\d+) \/ 151[\s\S]*use offset=(\d+) to continue/.exec(result)!
+    expect(Number(last)).toBeLessThan(150)
+    expect(Number(next)).toBe(Number(last) + 1)
+    expect(result).toContain('=== short (lines 1-1 / 1')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

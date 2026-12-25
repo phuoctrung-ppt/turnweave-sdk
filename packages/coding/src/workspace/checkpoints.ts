@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { realpath, lstat, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { CheckpointFile } from './checkpointFile.js'
-import { withFileLock } from './fileLock.js'
+import { CheckpointFile } from './checkpoint-file.js'
+import { withFileLock } from './file-lock.js'
 import { dirname, join } from 'node:path'
 
 /** A file that a tool has written. */

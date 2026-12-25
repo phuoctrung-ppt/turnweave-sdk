@@ -28,33 +28,33 @@ export class RoundUsage {
   }
 }
 
-/** Hosts own durable storage and all decisions. Client tools remain suspended for the caller. */
+type Suspended = Extract<GatewayEvent, { type: 'suspended' }>
+
+/**
+ * Reads a turn through its suspensions, for a host with a user who is there to answer. `decide` gets each `suspended`. When it returns no
+ * decision, or a tool of the client is pending, the event goes to the caller and the turn ends. With `state` a saved turn goes on.
+ */
 export async function* streamContinuations<C>(
   gateway: Pick<Gateway<C>, 'stream'>,
   input: { messages: ModelMessage[]; context: C; signal: AbortSignal; state?: RunState },
-  decide: (state: RunState, restored: boolean) => Promise<Decision[]> | Decision[],
+  decide: (event: Suspended) => Promise<Decision[]> | Decision[],
 ): AsyncGenerator<GatewayEvent> {
-  const { messages, context, signal } = input
-  let state = input.state
-  let restored = !!state
-  while (true) {
+  const { messages, context, signal, state } = input
+  let request: RunInput<C> | undefined = state ? { state, decisions: [], context, signal } : { messages, context, signal }
+  while (request) {
     signal.throwIfAborted()
-    let request: RunInput<C>
-    if (state) {
-      const decisions = await decide(state, restored)
-      if (!decisions?.length) throw Error('A resumed run needs decisions')
-      request = { state, decisions, context, signal }
-    } else request = { messages, context, signal }
-    state = undefined
-    restored = false
-    for await (const event of gateway.stream(request)) {
-      if (event.type === 'suspended' && event.pending.length && event.pending.every((p) => p.reason === 'approval')) {
-        state = event.state
-        break
+    const events: AsyncGenerator<GatewayEvent> = gateway.stream(request)
+    request = undefined
+    for await (const event of events) {
+      if (event.type === 'suspended' && event.pending.every(({ reason }) => reason !== 'client-tool')) {
+        const decisions = await decide(event)
+        if (decisions.length) {
+          request = { state: event.state, decisions, context, signal }
+          break
+        }
       }
       yield event
     }
-    if (!state) return
   }
 }
 

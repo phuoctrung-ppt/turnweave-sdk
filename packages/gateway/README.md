@@ -2,7 +2,7 @@
 
 Vòng lặp chatbot cho Node.js 22+, TypeScript ESM: stream, tool call và lịch sử hội thoại. Không dependency, không lưu gì giữa hai lượt.
 
-Bản này là **0.1.0-rc.10**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
+Bản này là **0.1.0-rc.11**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
 
 ~~~ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
@@ -89,7 +89,7 @@ const result = await ai.run({ state, decisions: [], context: turn })
 // result.pending: [{ id, name, arguments, reason: 'unknown-outcome', operationKey }]
 ~~~
 
-- **`onCheckpoint` được đợi trước và sau mỗi tool `write`.** Lưu đè bản cũ. Nó throw thì lượt chat dừng, và tool chưa chạy sẽ không chạy.
+- **`onCheckpoint` được đợi khi model gọi tool `write`, rồi ngay trước và sau khi tool đó chạy.** Lưu đè bản cũ. Nhờ lần đầu, tiến trình chết lúc `authorize` đang chờ người dùng thì không phải hỏi model lại. Nó throw thì lượt chat dừng, và tool chưa chạy sẽ không chạy.
 - **Tool đang chạy dở không tự chạy lại.** Tra `operationKey` trong hệ thống của bạn rồi gửi `result` (đã ghi), `approve` (chạy lại với cùng key) hoặc `reject` (bỏ, model biết là chưa rõ kết quả).
 - **Model lỗi sau khi tool đã ghi** thì chạy tiếp từ `state` như trên, tool không chạy lại.
 - **SDK không tự bảo đảm ghi đúng một lần.** Backend phải từ chối key trùng, và chỉ một request được dùng một `state`.
@@ -149,12 +149,10 @@ Câu hỏi đang trả lời và các bước mới nhất luôn giữ nguyên v
 
 ## API runtime
 
-- `boundedProvider(adapter, capabilities, firstMs, idleMs)` giới hạn thời gian chờ sự kiện đầu và giữa hai sự kiện. Adapter cần xử lý AbortSignal để giải phóng kết nối.
+- `boundedProvider(adapter, capabilities, firstMs, idleMs)` giới hạn thời gian chờ sự kiện đầu và giữa hai sự kiện. Thời gian bạn xử lý một sự kiện không bị tính. Adapter cần xử lý AbortSignal để giải phóng kết nối.
 - `RoundUsage` nhận snapshot qua `observe` và chuyển round bằng `nextRound`. Dùng usage của sự kiện done làm tổng cuối cùng.
-- `streamContinuations` nhận callback quyết định cho các lượt tạm dừng để duyệt tool. Ứng dụng lưu trạng thái ở nơi tin cậy và bảo đảm mỗi lượt chỉ được thực thi một lần.
+- `streamContinuations(ai, { messages, context, signal, state? }, decide)` đọc một lượt qua mọi lần tạm dừng, cho ứng dụng có người dùng ngồi sẵn như terminal. `decide(event)` nhận sự kiện `suspended` và trả danh sách quyết định. Trả mảng rỗng thì sự kiện tới tay bạn và lượt kết thúc. Truyền `state` để chạy tiếp lượt đã lưu.
 - `runSubagent` tạo lượt riêng với context do ứng dụng cấp. Caller quyết định quyền và ngân sách.
 - `promptImage` tạo metadata và base64 từ ảnh đã mã hóa bằng Web Crypto và Web APIs.
 
 Khi thiếu dữ liệu một round, `minimumInputTokens` và `minimumOutputTokens` lưu phần đã báo. Các trường inputTokens và outputTokens chỉ có giá trị khi đủ số liệu. `imageTokens` ước tính mỗi mảnh 32 × 32 pixel là một token, tối đa 4096 token mỗi ảnh. Đây là mức dự trù cho context và compaction. Provider vẫn quyết định tổng thực tế.
-
-`ToolJournal` giữ trạng thái theo call ID trong từng lượt. Lưu snapshot trước khi thực thi và sau mỗi kết quả. Khi đọc lại, trạng thái running chuyển thành unknown. Ứng dụng phải kiểm tra tác động bên ngoài trước khi tiếp tục.

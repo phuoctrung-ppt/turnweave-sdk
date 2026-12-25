@@ -2,12 +2,11 @@ import type { Tool } from '@turnweave/gateway'
 import { readFile, realpath } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { sha256, type Written } from './workspace/checkpoints.js'
-import { captureShell } from './workspace/shellCheckpoint.js'
+import { captureShell } from './workspace/shell-checkpoint.js'
 import { codingAgent } from './profile.js'
 import { isSecretFile } from './workspace/workspace-paths.js'
 import type { PermissionRules } from './policy/permissions.js'
 export interface ChangeObserver {
-  executing?(): void
   ran?(): void
   wrote?(change: Written): void
 }
@@ -21,7 +20,6 @@ export function recordChanges<C extends ChangeObserver | undefined>(
     return {
       ...tool,
       async execute(input, watcher, signal, meta) {
-        await watcher?.executing?.()
         const finish = watcher?.wrote ? await captureShell(root, allowed, signal).catch(() => undefined) : undefined
         signal.throwIfAborted()
         await watcher?.ran?.()
@@ -38,7 +36,6 @@ export function recordChanges<C extends ChangeObserver | undefined>(
     ...tool,
     async execute(input, watcher, signal, meta) {
       // The tool refuses a file that is not in this state, so this is what it replaces. Without a state it creates the file.
-      await watcher?.executing?.()
       const before =
         input.expected_sha256 === undefined
           ? undefined

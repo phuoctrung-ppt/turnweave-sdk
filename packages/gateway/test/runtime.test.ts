@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest'
-import { RoundUsage, createGateway, promptImage, runSubagent, streamContinuations } from '../src/index.js'
+import { RoundUsage, boundedProvider, createGateway, promptImage, runSubagent, streamContinuations } from '../src/index.js'
 it('merges repeated snapshots once after resuming', () => {
   const tracker = new RoundUsage({ inputTokens: 5, outputTokens: 2 })
   tracker.observe({ inputTokens: 7, outputTokens: 1 })
@@ -57,7 +57,7 @@ it('continues a rejected request without executing it', async () => {
   for await (const event of streamContinuations(
     gateway,
     { messages: [{ role: 'user', content: 'save' }], context: undefined, signal: new AbortController().signal },
-    (state) => [{ callId: state.calls[0].id, type: 'reject' }],
+    ({ pending }) => [{ callId: pending[0].id, type: 'reject' }],
   ))
     events.push(event)
   expect(events.at(-1)).toMatchObject({ type: 'done', text: 'declined' })
@@ -65,7 +65,6 @@ it('continues a rejected request without executing it', async () => {
 })
 
 it('times out an adapter even if it ignores cancellation', async () => {
-  const { boundedProvider } = await import('../src/index.js')
   const provider = boundedProvider(
     {
       async *stream() {
@@ -104,15 +103,6 @@ it('includes vision patches in context and respects provider totals', async () =
   expect(known.total).toBe(2000)
   expect(known.conversation + known.images!).toBe(2000)
 })
-it('recovers a running tool as unknown and prevents replay', async () => {
-  const { ToolJournal } = await import('../src/index.js')
-  const journal = new ToolJournal()
-  journal.pending({ id: 'a', name: 'write' })
-  journal.start('a')
-  const restored = new ToolJournal(journal.snapshot())
-  expect(restored.snapshot()[0].status).toBe('unknown')
-  expect(() => restored.start('a')).toThrow()
-})
 it('reports partial usage once on a failed subagent', async () => {
   const agent = createGateway({
     model: 'test',
@@ -138,4 +128,41 @@ it('reports partial usage once on a failed subagent', async () => {
     ),
   ).rejects.toThrow()
   expect(count).toBe(23)
+})
+
+it('does not blame the provider for a slow reader', async () => {
+  const provider = boundedProvider(
+    {
+      async *stream() {
+        for (const text of ['a', 'b']) yield { type: 'text-delta', text }
+        yield { type: 'end' }
+      },
+    },
+    {},
+    1000,
+    20,
+  )
+  let events = 0
+  for await (const _ of provider.stream({ model: 'test', tools: [], messages: [] }, new AbortController().signal)) {
+    events++
+    await new Promise((resolve) => setTimeout(resolve, 50))
+  }
+  expect(events).toBe(3)
+})
+it('hands a suspension to the caller when nobody decides', async () => {
+  const gateway = createGateway({
+    model: 'test',
+    tools: [{ name: 'save', effect: 'write', description: '', inputSchema: { type: 'object' }, execute: async () => '' }],
+    authorize: () => 'ask',
+    provider: {
+      async *stream() {
+        yield { type: 'tool-call-delta', id: 'one', name: 'save', argumentsDelta: '{}' }
+        yield { type: 'end' }
+      },
+    },
+  })
+  const input = { messages: [{ role: 'user' as const, content: 'save' }], context: undefined, signal: new AbortController().signal }
+  const events = []
+  for await (const event of streamContinuations(gateway, input, () => [])) events.push(event.type)
+  expect(events.at(-1)).toBe('suspended')
 })
