@@ -74,7 +74,7 @@ button { cursor: pointer; }
 .side h2 { padding: 0 0.6rem; }
 .side a { display: block; margin: 2px 0; padding: 0.32rem 0.6rem; color: var(--muted); line-height: 1.45; text-decoration: none; }
 .side a:hover, .toc a:hover { color: var(--ink); }
-.side a[aria-current], .walk .number, .agent .code::before {
+.side a[aria-current], .walk .mark, .agent .code::before {
   --c: var(--ink); --s: 7px;
   background-image: linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), var(--fill, none);
   background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%, 0 0;
@@ -232,10 +232,65 @@ td:first-child code { overflow-wrap: normal; }
 .walk { margin: 0; padding: 0; list-style: none; }
 .walk > li { position: relative; margin: 0; padding: 0 0 1.75rem 3.1rem; }
 .walk > li::before { content: ''; position: absolute; left: 0.94rem; top: 2.25rem; bottom: 0.25rem; border-left: 1px solid var(--line); }
-.walk > li:last-child::before { display: none; }
+.walk > li::after { content: ''; position: absolute; left: calc(0.94rem - 0.5px); top: 2.25rem; width: 2px; height: calc((100% - 2.5rem) * var(--done, 0)); background: linear-gradient(transparent, var(--link) 6rem); box-shadow: 0 5px 9px -2px var(--link); }
+.walk > li:last-child::before, .walk > li:last-child::after { display: none; }
 .walk h2 { margin: 0 0 0.75rem; font-size: 1.25rem; line-height: 1.9rem; }
 .walk > li > p { margin-bottom: 1.1rem; }
-.walk .number { position: absolute; left: 0; width: 1.9rem; height: 1.9rem; text-align: center; font: 500 0.875rem/1.9rem var(--mono); letter-spacing: 0; }
+.walk .mark { position: absolute; left: 0; width: 1.9rem; height: 1.9rem; text-align: center; font: 500 0.875rem/1.9rem var(--mono); letter-spacing: 0; }
+
+.walk .mark { transition: background-color 0.3s, color 0.3s; }
+.walk .reached .mark { --c: var(--link); background-color: #12392d; color: #c5f58a; animation: pop 0.4s cubic-bezier(0.3, 1.7, 0.5, 1); }
+
+.chat { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1fr); gap: 2rem; align-items: center; margin: 0 0 2rem; padding: 2rem 2rem 2rem 1.75rem; background: radial-gradient(34rem 22rem at 80% 20%, #1b5745, #0b2a21 75%); border-radius: 8px; color: #cfe0d7; overflow: clip; }
+.pitch h3 { color: #fbfdf9; font-size: 1.5rem; line-height: 1.2; }
+.pitch p { margin: 0.75rem 0 1.25rem; font-size: 0.875rem; line-height: 1.7; }
+.pitch small { color: #a5bfb3; font-size: 0.75rem; }
+.chips { display: grid; gap: 0.5rem; margin-bottom: 1.25rem; }
+.chip { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; min-height: 2.5rem; padding: 0.4rem 0.8rem; background: rgb(255 255 255 / 8%); border: 1px solid rgb(255 255 255 / 16%); border-radius: 3px; color: #fbfdf9; font-size: 0.8125rem; line-height: 1.4; text-align: left; transition: background 0.15s; }
+.chip:hover { background: rgb(255 255 255 / 15%); }
+.chip[aria-pressed] { background: #c5f58a; border-color: #c5f58a; color: #12392d; }
+.chip .icon { transition: transform 0.15s; }
+.chip:hover .icon { transform: translateX(3px); }
+.chat :focus-visible { outline-color: #c5f58a; }
+.window { overflow: hidden; background: var(--raised); border-radius: 8px; box-shadow: 0 18px 50px rgb(0 0 0 / 38%); color: var(--text); font-size: 0.8125rem; line-height: 1.55; }
+.bar-top { display: flex; align-items: center; gap: 0.6rem; padding: 0.8rem 1rem; border-bottom: 1px solid var(--line); color: var(--ink); font-weight: 550; }
+.bar-top span { width: 8px; height: 8px; border-radius: 50%; background: #2f9d73; }
+.talk { display: flex; flex-direction: column; align-items: flex-start; gap: 0.6rem; height: 18.5rem; padding: 1rem; overflow-y: auto; scrollbar-width: thin; outline-offset: -2px !important; }
+.talk > :first-child { margin-top: auto; }
+.talk > * { flex: none; max-width: 88%; animation: enter 0.3s ease-out both; }
+article .talk p { margin-bottom: 0; }
+article .talk > p:first-child { margin-top: auto; }
+.talk .user { align-self: flex-end; padding: 0.5rem 0.8rem; background: #12392d; border-radius: 12px 12px 3px; color: #fff; }
+.talk .bot { padding: 0.5rem 0.8rem; background: var(--code); border-radius: 12px 12px 12px 3px; color: var(--ink); }
+.talk .aside { color: var(--muted); font-size: 0.75rem; }
+.talk .tool { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); }
+.tool i { width: 0.8rem; height: 0.8rem; border: 2px solid var(--link); border-radius: 50%; background: var(--link); transition: background 0.2s; }
+.tool.busy i { background: none; border-right-color: transparent; animation: spin 0.8s linear infinite; }
+.talk .ask { width: 100%; max-width: none; padding: 0.9rem; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.ask > code { display: block; width: fit-content; margin: 0.4rem 0 0.8rem; font-size: 0.6875rem !important; }
+.ask small { font-weight: 600; }
+.ask .approve { color: var(--link); }
+.ask .reject { color: var(--muted); }
+.write { display: flex; align-items: center; justify-content: space-between; min-height: 3.25rem; padding: 0.5rem 0.6rem 0.5rem 1rem; border-top: 1px solid var(--line); color: var(--ink); }
+.write .button[hidden] { display: none; }
+.typed:empty::before { content: 'Write a message'; color: var(--muted); }
+.typed:not(:empty)::after { content: ''; display: inline-block; width: 1px; height: 1em; margin-left: 1px; background: var(--link); vertical-align: -0.15em; }
+
+.gauge { margin: 0 0 2rem; padding: 1.5rem 1.6rem; background: var(--raised); border: 1px solid var(--line); border-radius: 3px; box-shadow: var(--shadow); }
+.read { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.5rem 1rem; font-size: 0.8125rem; }
+.sum { font: 500 1.5rem var(--head); font-variant-numeric: tabular-nums; }
+.over .sum { color: #c04a2b; }
+.cells { position: relative; display: flex; height: 4rem; margin: 1rem 0 0.9rem; background: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 5px) var(--code); border-radius: 3px; }
+.cells::after { content: ''; position: absolute; left: 76.92%; top: -0.5rem; bottom: -0.5rem; border-left: 2px dashed var(--ink); }
+.cells i { box-shadow: inset -1px 0 var(--raised); transition: width 0.65s cubic-bezier(0.4, 0, 0.2, 1), background 0.4s; }
+.gauge .question { --k: #12392d; } .gauge .result, .gauge .note { --k: #2f9d73; } .gauge .answer { --k: #a8dd6c; } .gauge .summary { --k: #e0a63a; }
+:root[data-theme='dark'] .gauge .question { --k: #e8ebe0; }
+.cells i { background: var(--k); }
+.keyline { display: flex; flex-wrap: wrap; gap: 0.3rem 1.1rem; color: var(--muted); font-size: 0.75rem; }
+.keyline span::before { content: ''; display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.4rem; border-radius: 2px; background: var(--k); }
+.act { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 3.5rem; margin-top: 1.1rem; }
+.act .say { margin: 0; color: var(--ink); font-size: 0.875rem; line-height: 1.6; }
+.act [aria-disabled] { opacity: 0.45; cursor: default; }
 
 .turn { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 4.5rem; padding-top: 2rem; border-top: 1px solid var(--line); }
 .turn a { padding: 1rem 1.25rem; background: var(--raised); border: 1px solid var(--line); border-radius: 3px; box-shadow: var(--shadow); color: var(--ink); font-weight: 500; line-height: 1.6; text-decoration: none; }
@@ -246,6 +301,14 @@ td:first-child code { overflow-wrap: normal; }
 .js article.open:not(.home) > *, .js .home.open > .body { animation: enter 0.32s ease-out both; }
 .copy.done .icon { animation: pop 0.3s cubic-bezier(0.3, 1.7, 0.5, 1); }
 @keyframes enter { from { opacity: 0; transform: translateY(7px); } }
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .js article.open .code:not(.prompt), .js article.open .table, .js article.open .cards a, .js article.open .warn { animation: rise linear both; animation-timeline: view(); animation-range: entry 0 entry 11rem; }
+    .js article.open .cards a:nth-child(2) { animation-range: entry 2rem entry 13rem; }
+    .js article.open .cards a:nth-child(3) { animation-range: entry 4rem entry 15rem; }
+  }
+}
+@keyframes rise { from { opacity: 0.35; transform: translateY(26px); } }
 @keyframes pop { from { transform: scale(0.3); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes run { 0% { opacity: 0; translate: 0; } 25%, 75% { opacity: 1; } 100% { opacity: 0; translate: 2.1rem; } }
@@ -287,11 +350,14 @@ td:first-child code { overflow-wrap: normal; }
   .hero h1 { margin-top: 0; }
   .hero .strip { align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
   .hero .strip a { grid-column: 1 / -1; }
+  .chat { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 1.5rem 1.1rem 1.1rem; }
+  .act { flex-direction: column; align-items: stretch; }
+  .act .say { min-height: 4.2rem; }
   .desk { grid-template-columns: minmax(0, 1fr); }
   .tell { min-height: 11.5rem; }
   article .log { min-height: 11rem; border: 0; border-top: 1px solid var(--line); }
   .walk > li { padding-left: 0; }
-  .walk > li::before { display: none; }
+  .walk > li::before, .walk > li::after { display: none; }
   .walk h2 { padding-left: 2.75rem; }
   .strip { flex-direction: column; }
   .strip > code { align-self: flex-start; }
@@ -382,12 +448,12 @@ Package: https://www.npmjs.com/package/@turnweave/gateway (the unscoped "turnwea
 
 Run the script if the variables are set. Otherwise give me the exact command.</code></pre></figure><button class="more button" type="button" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span>Show full prompt</span></button></section>
 <ol class="walk">
-<li><h2 id="step-install-1"><span class="number">1</span>Install the package</h2>
+<li><h2 id="step-install-1"><span class="mark">1</span>Install the package</h2>
 <p>You need Node.js 22 or later and a project that uses ESM (<code>"type": "module"</code>).</p>
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>Terminal</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">npm</span> install @turnweave/gateway</code></pre></figure>
 <p>Always include <code>@turnweave/</code>. The unscoped <code>turnweave</code> package on npm is an unrelated project.</p>
 </li>
-<li><h2 id="quickstart"><span class="number">2</span>Create a script</h2>
+<li><h2 id="quickstart"><span class="mark">2</span>Create a script</h2>
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>quickstart.mjs</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { createGateway, ChatCompletionsAdapter } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
 
 <span class="keyword">const</span> ai = createGateway({
@@ -403,7 +469,7 @@ Run the script if the variables are set. Otherwise give me the exact command.</c
   <span class="keyword">if</span> (event.type === <span class="string">'text-delta'</span>) process.stdout.write(event.text)
 }</code></pre></figure>
 </li>
-<li><h2 id="step-install-3"><span class="number">3</span>Run it with your model</h2>
+<li><h2 id="step-install-3"><span class="mark">3</span>Run it with your model</h2>
 <p>For example, with a local Ollama server:</p>
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>Terminal</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="number">CHAT_COMPLETIONS_URL</span>=<span class="string">http://localhost:11434/v1/chat/completions</span> \
 <span class="number">MODEL</span>=qwen3 <span class="number">MODEL_KEY</span>=ollama <span class="keyword">node</span> quickstart.mjs</code></pre></figure>
@@ -438,16 +504,16 @@ Then explain how a chat turn would run in this project. Do not change any files.
 </figure>
 <h2 id="how-what-the-sdk-does">What the SDK does</h2>
 <ol class="walk">
-<li><h2 id="step-how-1"><span class="number">1</span>Call the model</h2>
+<li><h2 id="step-how-1"><span class="mark">1</span>Call the model</h2>
 <p>The SDK sends the system prompt, conversation, and tool descriptions to the model, and retries if the model is overloaded.</p>
 </li>
-<li><h2 id="step-how-2"><span class="number">2</span>Stream the text</h2>
+<li><h2 id="step-how-2"><span class="mark">2</span>Stream the text</h2>
 <p>It passes each piece of text to you as soon as it arrives.</p>
 </li>
-<li><h2 id="step-how-3"><span class="number">3</span>Run the tools</h2>
+<li><h2 id="step-how-3"><span class="mark">3</span>Run the tools</h2>
 <p>If the model calls a tool, the SDK assembles the arguments, validates them against the schema, checks permissions, calls your function, and returns the result to the model. If the tool fails, the model is told so that it can correct itself.</p>
 </li>
-<li><h2 id="step-how-4"><span class="number">4</span>Finish the turn</h2>
+<li><h2 id="step-how-4"><span class="mark">4</span>Finish the turn</h2>
 <p>This repeats until the model finishes its answer. The SDK then emits <code>done</code> with the updated conversation.</p>
 </li>
 </ol>
@@ -455,6 +521,12 @@ Then explain how a chat turn would run in this project. Do not change any files.
 <p>The SDK does not store conversations and does not read configuration files or environment variables. Create the gateway once and share it between all users.</p>
 <nav class="turn" aria-label="Previous and next page"><a href="#install"><small>Previous</small>Installation and quickstart</a><a href="#chatbot"><small>Next</small>Complete chatbot</a></nav></article>
 <article id="chatbot"><p class="crumbs"><span>Docs</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Get started</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><b>Complete chatbot</b></p><h1>Complete chatbot</h1><p class="lead">Look up orders, remember the conversation, stream to the browser, and stop the model when the user closes the tab.</p>
+<figure class="chat" aria-label="Simulated conversation">
+<div class="pitch"><h3>This is what you will build</h3><p>Ask a question, or press Stop while the assistant is writing.</p><div class="chips"><button type="button" class="chip" data-talk="known">Where is order ORD001?<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button><button type="button" class="chip" data-talk="unknown">And what about ORD002?<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div><small>Simulation. No model is called.</small></div>
+<div class="window"><div class="bar-top"><span></span>Store assistant</div>
+<div class="talk" role="log" tabindex="0" aria-label="Conversation"><p class="user">Where is order ORD001?</p><p class="tool"><i></i><code>orders_find</code></p><p class="bot">Order ORD001 is being processed.</p></div>
+<div class="write"><span class="typed" aria-hidden="true"></span><button class="stop button" type="button" hidden>Stop</button></div></div>
+</figure>
 <section class="agent" aria-label="Agent prompt"><h2 class="plain">Ask your coding agent</h2><p>Paste this prompt into Claude Code, Codex, or Cursor, and fill in the parts in <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Agent prompt</span><button class="copy button dark" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy prompt</span></button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md. Then read the example in node_modules/@turnweave/gateway/examples/chatbot (assistant.ts, server.ts, client.ts).
 
 Build a chatbot like it in this project:
@@ -468,7 +540,7 @@ Requirements:
 - Abort the turn when the client disconnects.
 - Test with a fake provider: a lookup, a second turn with history, and a user who must not see data of another tenant.</code></pre></figure><button class="more button" type="button" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span>Show full prompt</span></button></section>
 <ol class="walk">
-<li><h2 id="step-chatbot-1"><span class="number">1</span>Assistant and tool</h2>
+<li><h2 id="step-chatbot-1"><span class="mark">1</span>Assistant and tool</h2>
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>assistant.ts</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { ChatCompletionsAdapter, createGateway, <span class="keyword">type</span> ModelMessage, <span class="keyword">type</span> ReadTool } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
 
 <span class="keyword">export</span> <span class="keyword">type</span> Principal = { tenantId: string; userId: string }
@@ -512,7 +584,7 @@ Requirements:
   <span class="keyword">return</span> messages.slice(questions.at(-turns) ?? <span class="number">0</span>)
 }</code></pre></figure>
 </li>
-<li><h2 id="step-chatbot-2"><span class="number">2</span>Streaming endpoint</h2>
+<li><h2 id="step-chatbot-2"><span class="mark">2</span>Streaming endpoint</h2>
 <p>Replace the three parts at the top with your own service, authentication, and database.</p>
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>server.ts</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { createServer, <span class="keyword">type</span> IncomingMessage } <span class="keyword">from</span> <span class="string">'node:http'</span>
 <span class="keyword">import</span> <span class="keyword">type</span> { ModelMessage } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
@@ -589,7 +661,7 @@ Requirements:
 server.listen(Number(process.env.PORT ?? <span class="number">3000</span>))</code></pre></figure>
 <p>Run <code>node server.ts</code> with Node.js 22.18 or later, or <code>npx tsx server.ts</code>. Set <code>CHAT_COMPLETIONS_URL</code> and <code>MODEL</code> as in the quickstart.</p>
 </li>
-<li><h2 id="step-chatbot-3"><span class="number">3</span>Calling it from the UI</h2>
+<li><h2 id="step-chatbot-3"><span class="mark">3</span>Calling it from the UI</h2>
 <p>This file runs in the browser:</p>
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>client.ts</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">type</span> ChatEvent =
   | { type: <span class="string">'text-delta'</span>; text: string; round: number }
@@ -691,6 +763,12 @@ Do not modify the shared tool definitions. Use overrides if one deployment needs
 <p>The order is <code>beforeTool</code>, <code>authorize</code>, the tool, <code>afterTool</code>. <code>authorize</code> always sees the final arguments, so changing them cannot bypass permissions. If a hook throws, the tool does not run or its result does not reach the model.</p>
 <nav class="turn" aria-label="Previous and next page"><a href="#tools"><small>Previous</small>Defining tools</a><a href="#approval"><small>Next</small>Waiting for user approval</a></nav></article>
 <article id="approval"><p class="crumbs"><span>Docs</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Build</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><b>Waiting for user approval</b></p><h1>Waiting for user approval</h1><p class="lead">Pause the turn before a sensitive action, ask the user, and resume it later, in any process.</p>
+<figure class="chat" aria-label="Simulated conversation">
+<div class="pitch"><h3>You decide what happens</h3><p>Cancelling an order needs your approval. Try both answers.</p><div class="chips"><button type="button" class="chip" data-talk="cancel">Cancel order ORD001<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button></div><small>Simulation. No model is called.</small></div>
+<div class="window"><div class="bar-top"><span></span>Store assistant</div>
+<div class="talk" role="log" tabindex="0" aria-label="Conversation"><p class="user">Please cancel order ORD001.</p><p class="aside">The turn is paused. Its state is saved on your server.</p></div>
+<div class="write"><span class="typed" aria-hidden="true"></span><button class="stop button" type="button" hidden>Stop</button></div></div>
+</figure>
 <section class="agent" aria-label="Agent prompt"><h2 class="plain">Ask your coding agent</h2><p>Paste this prompt into Claude Code, Codex, or Cursor, and fill in the parts in <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Agent prompt</span><button class="copy button dark" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy prompt</span></button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md. Then read node_modules/@turnweave/gateway/examples/chatbot/approval.ts.
 
 Require approval from the user before these tools run: &lt;tool names&gt;
@@ -871,6 +949,12 @@ Test a crash before the write and a crash after it. In both cases exactly one re
 <div class="warn"><p><strong>The SDK alone does not guarantee exactly-once writes.</strong> Your backend must reject duplicate <code>operationKey</code> values, and only one request may resume a given <code>state</code>.</p></div>
 <nav class="turn" aria-label="Previous and next page"><a href="#approval"><small>Previous</small>Waiting for user approval</a><a href="#long"><small>Next</small>Long conversations</a></nav></article>
 <article id="long"><p class="crumbs"><span>Docs</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Build</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><b>Long conversations</b></p><h1>Long conversations</h1><p class="lead">Compaction keeps a conversation within the context window of the model, without losing the current question.</p>
+<figure class="gauge" aria-label="Simulated context window">
+<div class="read"><strong class="sum">64,000 tokens</strong><span><code>maxInputTokens</code> 100,000</span></div>
+<div class="cells" aria-hidden="true"></div>
+<div class="keyline"><span class="question">Question</span><span class="result">Tool result</span><span class="answer">Answer</span><span class="summary">Summary</span></div>
+<div class="act"><p class="say" aria-live="polite">Ask two more questions to fill the context window.</p><button class="next button dark" type="button">Ask a question</button></div>
+</figure>
 <section class="agent" aria-label="Agent prompt"><h2 class="plain">Ask your coding agent</h2><p>Paste this prompt into Claude Code, Codex, or Cursor.</p><figure class="code prompt"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Agent prompt</span><button class="copy button dark" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy prompt</span></button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
 
 Then turn on compaction for our chatbot.
@@ -1232,7 +1316,7 @@ function open() {
   spots = headings.map(heading => {
     const link = document.createElement('a')
     link.href = '#' + heading.id
-    link.textContent = [...heading.childNodes].filter(node => node.className !== 'number').map(node => node.textContent).join('')
+    link.textContent = [...heading.childNodes].filter(node => node.className !== 'mark').map(node => node.textContent).join('')
     return { heading, link }
   })
   $('#toc').replaceChildren(...spots.map(({ link }) => link))
@@ -1242,6 +1326,13 @@ function open() {
   mark()
 }
 function mark() {
+  const reach = innerHeight * 0.6
+  const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 4
+  for (const step of document.querySelectorAll('article.open .walk > li')) {
+    const { top, height } = step.getBoundingClientRect()
+    step.style.setProperty('--done', atEnd ? 1 : Math.min(1, Math.max(0, (reach - top) / height)))
+    step.classList.toggle('reached', atEnd || top < reach)
+  }
   const passed = spots.filter(({ heading }) => heading.getBoundingClientRect().top < 130)
   const now = passed.at(-1) ?? spots[0]
   const last = spots.indexOf(now)
@@ -1649,6 +1740,190 @@ function player(figure) {
   start.observe(figure)
 }
 for (const figure of document.querySelectorAll('.player')) player(figure)
+/** Demos that answer from a script, so no model is called. Without scripts or motion, the finished state is shown. */
+const calm = matchMedia('(prefers-reduced-motion: reduce)')
+const pauseFor = ms => new Promise(resolve => setTimeout(resolve, calm.matches ? 0 : ms))
+function make(tag, className, ...children) {
+  const element = document.createElement(tag)
+  element.className = className
+  element.append(...children)
+  return element
+}
+function whenSeen(element, start) {
+  const observer = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      start()
+    },
+    { threshold: 0.6 },
+  )
+  observer.observe(element)
+}
+
+const TALKS = {
+  known: { ask: 'Where is order ORD001?', tool: 'orders_find', answer: 'Order ORD001 is being processed. I can check another order if you give me its number.' },
+  unknown: { ask: 'And what about ORD002?', tool: 'orders_find', answer: 'I could not find an order with the number ORD002. Please check the number.' },
+  cancel: { ask: 'Please cancel order ORD001.', tool: 'orders_cancel', approve: 'Order ORD001 has been cancelled.', reject: 'I have not cancelled order ORD001.' },
+}
+function chatDemo(figure) {
+  const list = figure.querySelector('.talk')
+  const typed = figure.querySelector('.typed')
+  const stop = figure.querySelector('.stop')
+  const chips = [...figure.querySelectorAll('[data-talk]')]
+  let turn = 0
+  const add = element => {
+    list.append(element)
+    list.scrollTop = list.scrollHeight
+    return element
+  }
+  const end = () => {
+    typed.textContent = ''
+    stop.hidden = true
+    list.removeAttribute('aria-busy')
+    for (const chip of chips) chip.removeAttribute('aria-pressed')
+  }
+  async function write(text, mine) {
+    const bubble = add(make('p', 'bot'))
+    for (const word of text.split(/(?<= )/)) {
+      if (mine !== turn) return
+      bubble.append(make('span', 'word', word))
+      list.scrollTop = list.scrollHeight
+      await pauseFor(75)
+    }
+  }
+  async function use(tool, mine) {
+    const row = add(make('p', 'tool busy', make('i', ''), make('code', '', tool)))
+    await pauseFor(1100)
+    if (mine === turn) row.classList.remove('busy')
+    return row
+  }
+  function decide(tool) {
+    return new Promise(resolve => {
+      const yes = make('button', 'button dark', 'Approve')
+      const no = make('button', 'button', 'Reject')
+      const keys = make('div', 'keys', yes, no)
+      const card = add(make('div', 'ask', make('b', '', 'Cancel order ORD001?'), make('code', '', `${tool} { "code": "ORD001" }`), keys))
+      for (const [button, choice] of [
+        [yes, 'approve'],
+        [no, 'reject'],
+      ]) {
+        button.type = 'button'
+        button.addEventListener('click', () => {
+          keys.replaceWith(make('small', choice, choice === 'approve' ? 'Approved' : 'Rejected'))
+          card.classList.add('settled')
+          list.focus({ preventScroll: true })
+          resolve(choice)
+        })
+      }
+    })
+  }
+  async function play(chip) {
+    const mine = ++turn
+    const talk = TALKS[chip.dataset.talk]
+    end()
+    // A question that still waits for a decision is dropped, as in the example.
+    for (const keys of list.querySelectorAll('.ask .keys')) keys.replaceWith(make('small', 'reject', 'Dropped'))
+    list.setAttribute('aria-busy', 'true')
+    chip.setAttribute('aria-pressed', 'true')
+    for (let at = 1; at <= talk.ask.length; at++) {
+      typed.textContent = talk.ask.slice(0, at)
+      await pauseFor(26)
+      if (mine !== turn) return
+    }
+    await pauseFor(250)
+    if (mine !== turn) return
+    typed.textContent = ''
+    add(make('p', 'user', talk.ask))
+    stop.hidden = false
+    await pauseFor(500)
+    if (mine !== turn) return
+    if (talk.answer) {
+      await use(talk.tool, mine)
+      if (mine !== turn) return
+      await write(talk.answer, mine)
+    } else {
+      stop.hidden = true
+      add(make('p', 'aside', 'The turn is paused. Its state is saved on your server.'))
+      list.removeAttribute('aria-busy')
+      const choice = await decide(talk.tool)
+      if (mine !== turn) return
+      if (choice === 'approve') await use(talk.tool, mine)
+      if (mine !== turn) return
+      await write(talk[choice], mine)
+    }
+    if (mine === turn) end()
+  }
+  stop.addEventListener('click', () => {
+    turn++
+    list.querySelector('.tool.busy')?.classList.remove('busy')
+    end()
+    add(make('p', 'aside', 'Stopped. The model stops too, and the turn is not saved.'))
+    list.focus({ preventScroll: true })
+  })
+  for (const chip of chips) chip.addEventListener('click', () => play(chip))
+  if (!calm.matches || !list.querySelector('.bot')) {
+    list.replaceChildren(add(make('p', 'bot', 'Hello! How can I help you with your order?')))
+    whenSeen(figure, () => turn === 0 && play(chips[0]))
+  }
+}
+for (const figure of document.querySelectorAll('.chat')) chatDemo(figure)
+
+/** The bar of the page about long conversations: thousands of tokens per message, with a limit of 100. */
+function barDemo(figure) {
+  const [bar, sum, say, next] = ['.cells', '.sum', '.say', '.next'].map(name => figure.querySelector(name))
+  const SIZE = { question: 3, result: 24, answer: 5, note: 1, summary: 6 }
+  let cells = []
+  const total = () => cells.reduce((all, { kind }) => all + SIZE[kind], 0)
+  function add(kind) {
+    const element = make('i', kind)
+    element.style.width = '0%'
+    bar.append(element)
+    cells.push({ kind, element })
+    void element.offsetWidth
+    show()
+  }
+  function show() {
+    for (const { kind, element } of cells) {
+      element.className = kind
+      element.style.width = `${(SIZE[kind] / 130) * 100}%`
+    }
+    const used = total()
+    sum.textContent = `${used},000 tokens`
+    figure.classList.toggle('over', used > 100)
+  }
+  async function ask() {
+    next.setAttribute('aria-disabled', 'true')
+    add('question')
+    await pauseFor(350)
+    add('result')
+    if (total() > 100) {
+      say.textContent = 'This request would exceed the limit.'
+      await pauseFor(1700)
+      for (const cell of cells.slice(0, -2)) if (cell.kind === 'result') cell.kind = 'note'
+      show()
+      say.textContent = 'First, long results of earlier tool calls are replaced with a note.'
+      await pauseFor(2400)
+      if (total() > 50) {
+        const old = cells.splice(0, cells.length - 2)
+        for (const { element } of old.slice(1)) {
+          element.style.width = '0%'
+          setTimeout(() => element.remove(), 700)
+        }
+        cells.unshift({ kind: 'summary', element: old[0].element })
+        show()
+        say.textContent = 'Still above half of the limit, so the model summarizes the older part. The current question stays as it is.'
+        await pauseFor(1200)
+      }
+    } else say.textContent = 'The request fits, so nothing changes.'
+    add('answer')
+    next.removeAttribute('aria-disabled')
+  }
+  next.addEventListener('click', () => next.hasAttribute('aria-disabled') || ask())
+  bar.replaceChildren()
+  for (const kind of ['question', 'result', 'answer', 'question', 'result', 'answer']) add(kind)
+}
+for (const figure of document.querySelectorAll('.gauge')) barDemo(figure)
 </script>
 </body>
 </html>

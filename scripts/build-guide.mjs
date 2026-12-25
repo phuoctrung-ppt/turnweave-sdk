@@ -69,7 +69,7 @@ export function buildGuide() {
       .replace('<fullprompt></fullprompt>', () => promptBlock('Full agent prompt', fullPrompt))
       .replace(
         /<step title="(.*?)"(.*?)>/g,
-        (_, title, id) => `<li><h2${id || ` id="step-${pages[index].id}-${step + 1}"`}><span class="number">${++step}</span>${title}</h2>`,
+        (_, title, id) => `<li><h2${id || ` id="step-${pages[index].id}-${step + 1}"`}><span class="mark">${++step}</span>${title}</h2>`,
       )
       .replaceAll('</step>', '</li>')
       .replaceAll('<steps>', '<ol class="walk">')
@@ -95,7 +95,7 @@ export function buildGuide() {
         .replace(/url\((fonts\/.*?)\)/g, (_, path) => `url(data:font/woff2;base64,${readFileSync(resolve(root, 'docs/guide', path), 'base64')})`),
     )
     .replace(/\{\{icon:(\w+)\}\}/g, (_, name) => icon(name))
-    .replace('{{script}}', () => ['script', 'weave', 'player'].map(name => read(`docs/guide/${name}.js`).trim()).join('\n'))
+    .replace('{{script}}', () => ['script', 'weave', 'player', 'demos'].map(name => read(`docs/guide/${name}.js`).trim()).join('\n'))
     .replaceAll('{{version}}', version)
     .replace('{{nav}}', () => nav)
     .replace('{{pages}}', () => pages.map(article).join('\n'))
