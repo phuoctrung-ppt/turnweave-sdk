@@ -68,6 +68,9 @@ def package_skill(skill_path, output_dir=None):
         with zipfile.ZipFile(zip_filename, 'w', zipfile.ZIP_DEFLATED) as zipf:
             # Walk through the skill directory
             for file_path in skill_path.rglob('*'):
+                # The zip is handed on, so it must not hold the secrets of the user.
+                if file_path.name == '.env' or '__pycache__' in file_path.parts:
+                    continue
                 if file_path.is_file():
                     # Calculate the relative path within the zip
                     arcname = file_path.relative_to(skill_path.parent)

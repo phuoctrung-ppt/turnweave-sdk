@@ -11,7 +11,8 @@ export const SKILLS = {
   noFile: (name: string, file: string) => `The skill "${name}" has no readable text file ${file}`,
   offsetBeyond: (lines: number) => `The text has only ${lines} lines`,
   more: (lines: number, next: number) => `[${lines} more lines. Go on with offset ${next}.]`,
-  files: (files: string[], more: boolean) => `[Files of this skill, relative to its directory: ${files.join(', ')}${more ? ' and more' : ''}]`,
+  files: (directory: string, files: string[], more: boolean) => `[Files of this skill: ${files.join(', ')}${more ? ' and more' : ''}. Load one with `
+    + `load_skill and \`file\`. A command needs the full path: ${directory}/${files[0]}]`,
   called: 'The user has started this skill. Follow it.',
   task: (task: string) => `The user says: ${task}`,
 } as const

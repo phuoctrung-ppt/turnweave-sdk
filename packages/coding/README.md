@@ -80,7 +80,7 @@ import { builtinSkills, codingAgent } from '@turnweave/coding'
 - `loadSkills(directories)` trả `{ skills, problems }` để hiển thị. `skillPrompt(skill, task?)` trả câu cần gửi khi người dùng tự gọi skill.
 - `skillUsage(skills, messages)` trả số byte mỗi nguồn đang chiếm. Chia cho `bytesPerToken` của `ai.contextUsage()` để ra token.
 
-`frontend-design` và `skill-creator` theo giấy phép Apache 2.0 kèm trong thư mục của chúng. Nguồn của `problem-solving` ghi ở `references/attribution.md` của nó.
+`frontend-design` và `skill-creator` theo giấy phép Apache 2.0 kèm trong thư mục của chúng. `skill-creator` đã được sửa so với bản gốc. Nguồn của `problem-solving` ghi ở `references/attribution.md` của nó.
 
 `initPrompt(focus?)` trả câu yêu cầu viết `AGENTS.md`, để làm lệnh như `/init`. `loadProjectInstructions(root)` cho biết file nào đang được dùng.
 
