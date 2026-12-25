@@ -1,0 +1,33 @@
+{
+  "name": "@turnweave/coding",
+  "version": "0.1.0-rc.0",
+  "description": "Tools with which a @turnweave/gateway chatbot reads and searches a code base",
+  "license": "MIT",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "dist",
+    "LICENSE",
+    "README.md"
+  ],
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json"
+  },
+  "peerDependencies": {
+    "@turnweave/gateway": "^0.1.0-rc.2"
+  },
+  "dependencies": {
+    "@vscode/ripgrep": "1.18.0",
+    "minimatch": "^10.2.6"
+  }
+}

@@ -15,8 +15,8 @@ describe('the guide', () => {
   const blocks = [...read('../docs/sdk-guide.html').matchAll(/<pre[^>]*><code>([\s\S]*?)<\/code><\/pre>/g)]
     .map(([, code]) => code.replace(/&(?:lt|gt|quot|amp);/g, entity => entities[entity]).trim())
 
-  it.each(['quickstart.mjs', 'assistant.ts', 'server.ts', 'client.ts'])('shows %s as it is', file => {
-    expect(blocks).toContain(read(`./chatbot/${file}`).trim())
+  it.each(['chatbot/quickstart.mjs', 'chatbot/assistant.ts', 'chatbot/server.ts', 'chatbot/client.ts', 'coding/ask.mjs'])('shows %s as it is', file => {
+    expect(blocks).toContain(read(`./${file}`).trim())
   })
 
   it('shows the same prompt as agent-prompt.md', () => {
@@ -28,6 +28,7 @@ describe('the guide', () => {
     const { version } = JSON.parse(read('../packages/gateway/package.json'))
     expect(read('../docs/sdk-guide.html')).toContain(`turnweave-gateway-${version}.tgz`)
     expect(read('../docs/agent-prompt.md')).toContain(`@turnweave/gateway ${version}`)
+    expect(read('../docs/sdk-guide.html')).toContain(`turnweave-coding-${JSON.parse(read('../packages/coding/package.json')).version}.tgz`)
   })
 })
 

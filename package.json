@@ -14,8 +14,8 @@
     "vitest": "^5.1.2"
   },
   "scripts": {
-    "build": "npm run build -w @turnweave/gateway",
-    "typecheck": "tsc -p packages/gateway/tsconfig.json && tsc -p examples/tsconfig.json",
+    "build": "npm run build -w @turnweave/gateway && npm run build -w @turnweave/coding",
+    "typecheck": "tsc -p packages/gateway/tsconfig.json && tsc -p packages/coding/tsconfig.json && tsc -p examples/tsconfig.json",
     "test": "vitest run",
     "test:live": "vitest run --config vitest.live.config.ts",
     "check:pack": "node scripts/check-pack.mjs",

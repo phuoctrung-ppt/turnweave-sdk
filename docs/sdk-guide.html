@@ -477,13 +477,34 @@ const tool: ReadTool&lt;Principal&gt; = {
 <p>Tool lỗi không nằm trong bảng này: chat vẫn tiếp tục, và lý do tới <code>onToolError</code>.</p>
 
 <h2 id="coding">Làm agent coding</h2>
-<p>Gói tool coding cài thêm (đọc, tìm, sửa file và chạy lệnh) <strong>chưa có</strong>, dự kiến ở bản 0.3. Hiện bạn có thể tự viết tool đọc file bằng <code>ReadTool</code> và phải tự chặn đường dẫn ra ngoài dự án.</p>
+<p>Cài thêm <code>@turnweave/coding</code> để có tool đọc file, liệt kê thư mục, tìm trong code và tìm file theo tên:</p>
+<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-coding-0.1.0-rc.0.tgz</code></pre>
+<p><code>ask.mjs</code> trả lời câu hỏi về dự án ở thư mục hiện tại:</p>
+<pre><code>import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
+import { codingTools } from '@turnweave/coding'
+
+const ai = createGateway({
+  model: process.env.MODEL,
+  provider: new ChatCompletionsAdapter({
+    endpoint: process.env.CHAT_COMPLETIONS_URL,
+    ...(process.env.MODEL_KEY &amp;&amp; { apiKey: process.env.MODEL_KEY }),
+  }),
+  instructions: 'Bạn trả lời câu hỏi về codebase. Dùng tool để đọc code trước khi trả lời, và nêu tên file.',
+  tools: codingTools({ workspaceRoot: process.cwd() }),
+  limits: { maxRounds: 30, maxToolCalls: 100, deadlineMs: 300_000 },
+})
+
+for await (const event of ai.stream(process.argv[2] ?? 'Dự án này làm gì?', undefined)) {
+  if (event.type === 'text-delta') process.stdout.write(event.text)
+  if (event.type === 'tool-result') console.error(`· ${event.name}`, event.data ?? 'lỗi')
+}</code></pre>
+<p>Tool không đọc ra ngoài <code>workspaceRoot</code> và mặc định chặn file bí mật như <code>.env</code> hay khóa riêng. Nội dung đọc được sẽ gửi tới nhà cung cấp model. Bản này chưa sửa file và chưa chạy lệnh.</p>
 
 <h2 id="limits">Chưa có trong bản này</h2>
 <table><thead><tr><th>Bạn cần</th><th>Dự kiến</th></tr></thead><tbody>
 <tr><td>Tool ghi, chờ người dùng phê duyệt, tool chạy ở trình duyệt</td><td>0.2. Hiện <code>authorize</code> trả <code>'ask'</code> bị coi là từ chối</td></tr>
 <tr><td>Adapter riêng cho Anthropic, Gemini, OpenAI Responses</td><td>0.2. Hiện dùng endpoint tương thích Chat Completions</td></tr>
-<tr><td>Gói tool coding</td><td>0.3</td></tr>
+<tr><td>Tool sửa file và chạy lệnh cho agent coding</td><td>0.3</td></tr>
 <tr><td>Lưu hội thoại, đếm token của lịch sử</td><td>Không làm. Phần này thuộc ứng dụng của bạn</td></tr>
 </tbody></table>
 <p>Chi tiết trong <a href="05-stateless-sdk-plan.md">kế hoạch SDK stateless</a>.</p>
