@@ -11,7 +11,7 @@
 | **Q1. Phần coding** | Đã gỡ `packages/coding` và `apps/cli` khỏi turnweave. Tool coding sẽ lấy từ `@keelson/coding` hiện tại của `coding-agent` | Hai thư mục chụp từ commit `f57664b`. Từ đó `coding-agent` đã thêm 220 commit và tự tách xong SDK với coding |
 | **Q2. CLI Keelson** | Ở lại `coding-agent` với vòng lặp có xác minh | Theo sau Q1. CLI cần kiểm chứng, worktree và subagent, còn chatbot cần gọn và stream ngay. Đổi lại là duy trì hai vòng lặp |
 
-**Tiến độ:** xong T01–T09, tức đủ phạm vi bản 0.1. Còn các điều kiện phát hành ở mục 7.
+**Tiến độ:** xong T01–T09, tức đủ phạm vi bản 0.1, và T13. Còn các điều kiện phát hành ở mục 7.
 
 ## 2. Đang có gì
 
@@ -191,7 +191,7 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 
 | ID | Sau | Việc | Nghiệm thu |
 |---|---|---|---|
-| [ ] T13 | T07 | `@turnweave/coding`: `codingTools({ workspaceRoot, include })` với đọc và tìm file. Nguồn: `K/coding/src/tools` | Đường dẫn ra ngoài workspace bị chặn, kể cả qua symlink. Dùng chung mảng `tools` với tool nghiệp vụ |
+| [x] T13 | T07 | `@turnweave/coding`: `codingTools({ workspaceRoot })` với đọc và tìm file. Mặc định chặn file bí mật. Nguồn: `K/coding/src/tools` | Đường dẫn ra ngoài workspace bị chặn, kể cả qua symlink. Dùng chung mảng `tools` với tool nghiệp vụ |
 | [ ] T14 | T11, T13 | Tool sửa file và `codingPolicy()` từ `K/coding/src/policy` | File đổi sau lần đọc thì từ chối ghi. Mặc định mọi lần sửa đều hỏi |
 | [ ] T15 | T14 | Tool chạy lệnh | Hủy thì cả cây tiến trình dừng. Biến môi trường chứa khóa không lọt vào lệnh. Tài liệu ghi rõ đây không phải sandbox |
 
