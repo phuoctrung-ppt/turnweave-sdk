@@ -2,7 +2,7 @@
 
 Vòng lặp chatbot cho Node.js 22+, TypeScript ESM: stream, tool call và lịch sử hội thoại. Không dependency, không lưu gì giữa hai lượt.
 
-Bản này là **0.1.0-rc.7**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
+Bản này là **0.1.0-rc.9**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
 
 ~~~ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
@@ -126,3 +126,15 @@ Câu hỏi đang trả lời và các bước mới nhất luôn giữ nguyên v
 - **Tool ghi phải khai `effect: 'write'`** và cần có `authorize`. Handler tự kiểm tra quyền trên từng bản ghi. SDK không kiểm được lời khai.
 
 Chưa có: chống ghi trùng khi tiến trình chết giữa chừng. Xem [kế hoạch](../../docs/05-stateless-sdk-plan.md).
+
+## API runtime
+
+- `boundedProvider(adapter, capabilities, firstMs, idleMs)` giới hạn thời gian chờ sự kiện đầu và giữa hai sự kiện. Adapter cần xử lý AbortSignal để giải phóng kết nối.
+- `RoundUsage` nhận snapshot qua `observe` và chuyển round bằng `nextRound`. Dùng usage của sự kiện done làm tổng cuối cùng.
+- `streamContinuations` nhận callback quyết định cho các lượt tạm dừng để duyệt tool. Ứng dụng lưu trạng thái ở nơi tin cậy và bảo đảm mỗi lượt chỉ được thực thi một lần.
+- `runSubagent` tạo lượt riêng với context do ứng dụng cấp. Caller quyết định quyền và ngân sách.
+- `promptImage` tạo metadata và base64 từ ảnh đã mã hóa bằng Web Crypto và Web APIs.
+
+Khi thiếu dữ liệu một round, `minimumInputTokens` và `minimumOutputTokens` lưu phần đã báo. Các trường inputTokens và outputTokens chỉ có giá trị khi đủ số liệu. `imageTokens` ước tính mỗi mảnh 32 × 32 pixel là một token, tối đa 4096 token mỗi ảnh. Đây là mức dự trù cho context và compaction. Provider vẫn quyết định tổng thực tế.
+
+`ToolJournal` giữ trạng thái theo call ID trong từng lượt. Lưu snapshot trước khi thực thi và sau mỗi kết quả. Khi đọc lại, trạng thái running chuyển thành unknown. Ứng dụng phải kiểm tra tác động bên ngoài trước khi tiếp tục.

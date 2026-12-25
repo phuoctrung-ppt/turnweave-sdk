@@ -67,6 +67,9 @@ export interface ModelRequest {
 // ── Provider stream ───────────────────────────────────────────────────────────
 
 export interface ModelUsage {
+  /** Reported lower bounds when at least one round omitted the corresponding exact count. */
+  minimumInputTokens?: number
+  minimumOutputTokens?: number
   /** Total input tokens, including cached input tokens. */
   inputTokens?: number
   outputTokens?: number

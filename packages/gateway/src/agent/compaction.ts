@@ -24,8 +24,21 @@ const MOST_BYTES_PER_TOKEN = 8
 
 const bytes = (text: string) => Buffer.byteLength(text)
 
+/** Approximate vision input by 32px patches. A provider total still wins when available. */
+export function imageTokens(messages: readonly ModelMessage[]): number {
+  let tokens = 0
+  for (const message of messages) {
+    if (message.role !== 'user') continue
+    for (const image of message.images ?? []) {
+      const patches = Math.ceil(image.width / 32) * Math.ceil(image.height / 32)
+      tokens += Number.isFinite(patches) && patches > 0 ? Math.min(patches, 4096) : 1
+    }
+  }
+  return tokens
+}
+
 export function sizeOf(messages: readonly ModelMessage[], tools: readonly ModelToolSpec[] = []): number {
-  let size = tools.length ? bytes(JSON.stringify(tools)) : 0
+  let size = imageTokens(messages) * BYTES_PER_TOKEN + (tools.length ? bytes(JSON.stringify(tools)) : 0)
   for (const message of messages) {
     size += bytes(message.content)
     if (message.role !== 'assistant') continue

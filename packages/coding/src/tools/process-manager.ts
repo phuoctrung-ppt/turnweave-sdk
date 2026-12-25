@@ -64,10 +64,19 @@ export function runShell(command: string, options: { cwd: string; env: NodeJS.Pr
       signalGroup(child, 'SIGKILL')
       drain = setTimeout(() => { child.stdout.destroy(); child.stderr.destroy() }, DRAIN_MS)
     })
-    child.on('close', exitCode => settle(() => {
-      if (signal.aborted) reject(signal.reason)
-      else resolve({ exitCode, timedOut, output: kept.text() })
-    }))
+    child.on('close', async exitCode => {
+      // Pipe closure can precede the kernel removing the last member of the group.
+      if ((timedOut || signal.aborted) && child.pid) {
+        for (let n = 0; n < 25; n++) {
+          try { process.kill(-child.pid, 0) } catch { break }
+          await new Promise(resolve => setTimeout(resolve, 10))
+        }
+      }
+      settle(() => {
+        if (signal.aborted) reject(signal.reason)
+        else resolve({ exitCode, timedOut, output: kept.text() })
+      })
+    })
   })
 }
 

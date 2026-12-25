@@ -1,6 +1,6 @@
 {
   "name": "@turnweave/coding",
-  "version": "0.1.0-rc.9",
+  "version": "0.1.0-rc.13",
   "description": "Tools with which a @turnweave/gateway chatbot works on a code base: read, search, change files, run commands",
   "license": "MIT",
   "type": "module",
@@ -26,11 +26,12 @@
     "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@turnweave/gateway": "^0.1.0-rc.7"
+    "@turnweave/gateway": "^0.1.0-rc.9"
   },
   "dependencies": {
     "@vscode/ripgrep": "1.18.0",
     "diff": "^8.0.3",
-    "minimatch": "^10.2.6"
+    "minimatch": "^10.2.6",
+    "proper-lockfile": "^4.1.2"
   }
 }
