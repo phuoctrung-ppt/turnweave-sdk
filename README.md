@@ -23,7 +23,7 @@ Cần Node.js 22 trở lên. Các gói **chưa có trên npm**, nên hiện ph�
 
 ```sh
 npm ci
-npm pack --workspaces --pack-destination artifacts
+npm run pack
 ```
 
 Rồi cài file `.tgz` vào ứng dụng của bạn:
