@@ -7,10 +7,10 @@ const ai = createGateway({
     endpoint: process.env.CHAT_COMPLETIONS_URL,
     ...(process.env.MODEL_KEY && { apiKey: process.env.MODEL_KEY }),
   }),
-  ...codingAgent({ workspaceRoot: process.cwd() }), // không có approve nên chỉ đọc
+  ...codingAgent({ workspaceRoot: process.cwd() }), // read-only, because there is no approve
 })
 
-for await (const event of ai.stream(process.argv[2] ?? 'Dự án này làm gì?', undefined)) {
+for await (const event of ai.stream(process.argv[2] ?? 'What does this project do?', undefined)) {
   if (event.type === 'text-delta') process.stdout.write(event.text)
-  if (event.type === 'tool-result') console.error(`· ${event.name}`, event.data ?? 'lỗi')
+  if (event.type === 'tool-result') console.error(`· ${event.name}`, event.data ?? 'failed')
 }

@@ -1,8 +1,8 @@
 # @turnweave/gateway
 
-Vòng lặp chatbot cho Node.js 22+, TypeScript ESM: stream, tool call và lịch sử hội thoại. Không dependency, không lưu gì giữa hai lượt.
+A chat loop for Node.js 22+ and TypeScript ESM, with streaming, tool calls, and conversation history. It has no dependencies and stores nothing between turns.
 
-Bản này là **0.1.0**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
+Current version: **0.1.1**, not on npm yet. See the [SDK guide](../../docs/sdk-guide.html) for full documentation.
 
 ```ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
@@ -10,21 +10,21 @@ import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
 const ai = createGateway<{ userId: string }>({
   model: process.env.MODEL!,
   provider: new ChatCompletionsAdapter({ endpoint: process.env.CHAT_COMPLETIONS_URL! }),
-  instructions: 'Bạn là trợ lý bán hàng.',
+  instructions: 'You are a sales assistant.',
   tools: [],
   onToolError: (error, call) => console.error(call.name, error),
 })
 
-const messages = [...history, { role: 'user' as const, content: 'Xin chào' }]
+const messages = [...history, { role: 'user' as const, content: 'Hello' }]
 for await (const event of ai.stream({ messages, context: { userId }, signal })) {
   if (event.type === 'text-delta') process.stdout.write(event.text)
-  if (event.type === 'done') await save(event.messages) // dùng làm history của lượt sau
+  if (event.type === 'done') await save(event.messages) // the history for the next turn
 }
 ```
 
-`ai.run(...)` nhận cùng tham số và trả thẳng sự kiện `done`. `ai.stream('câu hỏi', context, signal)` dùng cho câu hỏi đơn, không có lịch sử.
+`ai.run(...)` takes the same arguments and returns the final event directly. For a single question without history, use `ai.stream('question', context, signal)`.
 
-## Kiểm soát tool call
+## Controlling tool calls
 
 ```ts
 createGateway<Principal>({
@@ -33,50 +33,50 @@ createGateway<Principal>({
   tools: sharedTools,
   overrides: { read_file: { execute: ({ path }, user) => s3.read(user, String(path)) } },
   beforeTool: async call => ({ arguments: { ...call.arguments, limit: 20 } }),
-  authorize: async (call, tool, user) => ((await mayUse(user, call)) ? 'allow' : { deny: 'Bạn chỉ xem được đơn của mình.' }),
+  authorize: async (call, tool, user) => ((await mayUse(user, call)) ? 'allow' : { deny: 'You can only view your own orders.' }),
   afterTool: async (call, result) => ({ ...result, content: maskCards(result.content) }),
 })
 ```
 
-Thứ tự: kiểm tra tham số → `beforeTool` → kiểm tra lại → `authorize` → chạy tool → `afterTool` → model.
+Order of execution: validate arguments → `beforeTool` → validate again → `authorize` → run the tool → `afterTool` → model.
 
-- **`overrides`** thay từng phần của một tool theo tên: `execute`, `description` hoặc `inputSchema`. Tool gốc không bị sửa, nên nhiều gateway dùng chung được.
-- **`beforeTool`** trả `{ arguments }` để đổi tham số, `{ output }` để trả lời thay tool, hoặc không trả gì. Tham số mới phải khớp schema.
-- **`authorize`** luôn nhận tham số cuối cùng, kể cả khi `beforeTool` trả lời thay. Lý do trong `deny` được gửi cho model. `ask` tạm dừng lượt chat để hỏi người dùng.
-- **`afterTool`** nhận kết quả và trả bản thay thế. Trả chuỗi thì bỏ `data`.
-- **Hook throw** thì tool không chạy, hoặc kết quả không tới model. Lý do tới `onToolError`, lượt chat vẫn tiếp tục.
-- Sửa trực tiếp object `call` không có tác dụng. Lịch sử giữ tham số model đã gửi.
+- **`overrides`** replaces parts of a tool by name: `execute`, `description`, or `inputSchema`. The original tool is not modified, so several gateways can share it.
+- **`beforeTool`** returns `{ arguments }` to change the arguments, `{ output }` to answer in place of the tool, or nothing. New arguments must match the schema.
+- **`authorize`** always receives the final arguments, even when `beforeTool` answers in place of the tool. The reason in `deny` is sent to the model. `ask` pauses the turn for the user.
+- **`afterTool`** receives the result and returns a replacement. Returning a string drops `data`.
+- **If a hook throws**, the tool does not run or its result does not reach the model. The error goes to `onToolError`, and the turn continues.
+- Mutating the `call` object has no effect. The history keeps the arguments that the model sent.
 
-Tool trả chuỗi, hoặc `{ content, data, isError }`. Model chỉ đọc `content`. `data` nằm trong sự kiện `tool-result`, để UI vẽ bảng hay thẻ. `isError: true` báo lỗi nghiệp vụ bằng lời của bạn.
+A tool returns a string or `{ content, data, isError }`. The model only reads `content`. `data` is included in the `tool-result` event so that your UI can render a table or card. Use `isError: true` to report a business error in your own words.
 
-Cấu hình tool sai làm `createGateway` throw `ToolConfigError`, có `tool` và `code`: `invalid_tool`, `duplicate_tool`, `unknown_tool` hoặc `invalid_schema`.
+An invalid tool configuration makes `createGateway` throw a `ToolConfigError` with `tool` and `code`: `invalid_tool`, `duplicate_tool`, `unknown_tool`, or `invalid_schema`.
 
-## Chờ người dùng duyệt
+## Waiting for user approval
 
 ```ts
 const ai = createGateway<User>({ model, provider, tools, authorize: (call, tool) => (tool.effect === 'write' ? 'ask' : 'allow') })
 
 const result = await ai.run({ messages, context: user })
 if (result.type === 'suspended') {
-  // Lưu result.messages và result.state (JSON), hiện result.pending cho người dùng, rồi kết thúc request.
+  // Save result.messages and result.state (JSON), show result.pending to the user, and end the request.
 }
 
-// Request khác, tiến trình khác cũng được:
+// In another request, or another process:
 await ai.run({ state, decisions: [{ callId, type: 'approve' }], context: user })
 ```
 
-- Quyết định là `approve`, `reject` (kèm `reason?`), hoặc `result` (kèm `output`) cho tool chạy ở client.
-- **Tool không có `execute`** là tool của client: lượt chat dừng với `reason: 'client-tool'` tới khi có `result`.
-- **`suspended.messages`** là hội thoại nếu không ai trả lời. Khách hỏi chuyện khác thì đi tiếp với nó và bỏ `state`.
-- `authorize` được hỏi lại khi chạy tiếp, và `deny` thắng cả khi đã duyệt. `beforeTool` không chạy lại: tham số đã duyệt là tham số được chạy.
-- Các tool call chạy theo thứ tự của model. Call đứng sau một call đang chờ cũng chờ.
-- Quyết định sai hoặc `state` hỏng làm SDK throw `TypeError` trước khi chạy bất cứ thứ gì.
-- **Giữ `state` ở server, và chỉ cho một request dùng nó**: đọc và xóa trong cùng một lệnh.
-- Tiến trình có thể chết khi tool đang ghi: xem [Chống ghi trùng](#chống-ghi-trùng).
+- A decision is `approve`, `reject` (with an optional `reason`), or `result` (with an `output`) for tools that run on the client.
+- **A tool without `execute`** is a client tool. The turn pauses with `reason: 'client-tool'` until it receives a `result`.
+- **`suspended.messages`** is the conversation if nobody answers. If the user asks something else, continue with it and discard `state`.
+- `authorize` is called again on resume, and `deny` takes precedence over an earlier approval. `beforeTool` does not run again: the approved arguments are the ones that run.
+- Tool calls run in the order given by the model. A call that follows a pending call also waits.
+- An invalid decision or a corrupt `state` throws a `TypeError` before anything runs.
+- **Keep `state` on the server and let only one request use it.** Read and delete it in a single operation.
+- A process can stop while a tool is writing. See [Preventing duplicate writes](#preventing-duplicate-writes).
 
-Ví dụ đủ: [`examples/chatbot/approval.ts`](../../examples/chatbot/approval.ts).
+Full example: [`examples/chatbot/approval.ts`](../../examples/chatbot/approval.ts).
 
-## Chống ghi trùng
+## Preventing duplicate writes
 
 ```ts
 const pay: Tool<Turn> = {
@@ -85,76 +85,76 @@ const pay: Tool<Turn> = {
 }
 const ai = createGateway<Turn>({ model, provider, tools: [pay], authorize, onCheckpoint: (state, turn) => turns.save(turn.id, state) })
 
-// Sau khi server sập, với `state` lưu gần nhất:
+// After a crash, with the last saved `state`:
 const result = await ai.run({ state, decisions: [], context: turn })
 // result.pending: [{ id, name, arguments, reason: 'unknown-outcome', operationKey }]
 ```
 
-- **`onCheckpoint` được đợi khi model gọi tool `write`, rồi ngay trước và sau khi tool đó chạy.** Lưu đè bản cũ. Nhờ lần đầu, tiến trình chết lúc `authorize` đang chờ người dùng thì không phải hỏi model lại. Nó throw thì lượt chat dừng, và tool chưa chạy sẽ không chạy.
-- **Tool đang chạy dở không tự chạy lại.** Tra `operationKey` trong hệ thống của bạn rồi gửi `result` (đã ghi), `approve` (chạy lại với cùng key) hoặc `reject` (bỏ, model biết là chưa rõ kết quả).
-- **Model lỗi sau khi tool đã ghi** thì chạy tiếp từ `state` như trên, tool không chạy lại.
-- **Khách hỏi chuyện khác thay vì chạy tiếp:** `messages: [...conversationOf(state), câu_hỏi_mới]`, rồi bỏ `state`. Model biết tool nào đã xong, tool nào chưa rõ kết quả.
-- **SDK không tự bảo đảm ghi đúng một lần.** Backend phải từ chối key trùng, và chỉ một request được dùng một `state`.
-- Tool quá `toolTimeoutMs` được tính là lỗi, không phải `unknown-outcome`.
+- **`onCheckpoint` is awaited when the model calls a `write` tool, and again immediately before and after that tool runs.** Overwrite the previous state each time. Because of the first checkpoint, a process that stops while `authorize` waits for the user does not need to query the model again. If `onCheckpoint` throws, the turn ends and no further tool runs.
+- **An interrupted tool never reruns on its own.** Look up `operationKey` in your system, then send `result` (it was written), `approve` (run again with the same key), or `reject` (abandon it, and the model learns that the outcome is unknown).
+- **If the model fails after a tool has written**, resume from `state` in the same way. The tool does not run again.
+- **If the user asks something else instead of resuming**, send `messages: [...conversationOf(state), newQuestion]` and discard `state`. The model knows which tools completed and which outcomes are unknown.
+- **The SDK alone does not guarantee exactly-once writes.** Your backend must reject duplicate keys, and only one request may use a given `state`.
+- A tool that exceeds `toolTimeoutMs` counts as failed, not as `unknown-outcome`.
 
-Ví dụ đủ: [`examples/chatbot/checkpoint.ts`](../../examples/chatbot/checkpoint.ts).
+Full example: [`examples/chatbot/checkpoint.ts`](../../examples/chatbot/checkpoint.ts).
 
-## Giới hạn và thử lại
+## Limits and retries
 
 ```ts
 createGateway({ model, provider, limits: { maxRounds: 8, deadlineMs: 120_000 }, retry: { maxRetries: 3 } })
 ```
 
-| `limits`             | Mặc định       | Khi vượt                                                               |
-| -------------------- | -------------- | ---------------------------------------------------------------------- |
-| `maxRounds`          | 5              | Throw `LimitError`                                                     |
-| `maxToolCalls`       | 20             | Throw `LimitError`, không tool nào của reply đó chạy                   |
-| `maxOutputTokens`    | Theo provider  | Throw `LimitError`                                                     |
-| `deadlineMs`         | Không giới hạn | Throw `LimitError`                                                     |
-| `toolTimeoutMs`      | 30000          | Tool lỗi, chat tiếp tục. SDK không chờ thêm kể cả khi tool lờ `signal` |
-| `maxToolOutputBytes` | 32768          | Cắt sau `afterTool`, và ghi rõ là đã cắt                               |
+| `limits`             | Default             | When exceeded                                                                                  |
+| -------------------- | ------------------- | ---------------------------------------------------------------------------------------------- |
+| `maxRounds`          | 5                   | Throws `LimitError`                                                                            |
+| `maxToolCalls`       | 20                  | Throws `LimitError`. No tool of that reply runs                                                |
+| `maxOutputTokens`    | Set by the provider | Throws `LimitError`                                                                            |
+| `deadlineMs`         | None                | Throws `LimitError`                                                                            |
+| `toolTimeoutMs`      | 30000               | The tool fails and the turn continues. The SDK stops waiting even if the tool ignores `signal` |
+| `maxToolOutputBytes` | 32768               | Output is truncated after `afterTool`, with a note that says so                                |
 
-`retry` mặc định thử lại 2 lần cho mỗi lần gọi model, chờ 500 ms rồi gấp đôi, tối đa 8 giây. Chỉ thử lại lỗi tạm thời và khi chưa phát gì của reply đó. `retry: false` để tắt.
+By default, `retry` allows 2 retries per model call, starting with a 500 ms delay that doubles up to 8 seconds. Only transient errors are retried, and only if nothing of that reply has been emitted. Set `retry: false` to disable retries.
 
-## Hội thoại dài
+## Long conversations
 
 ```ts
-createGateway({ model, provider, compaction: { maxInputTokens: 100_000 } }) // khoảng 80% cửa sổ ngữ cảnh của model
+createGateway({ model, provider, compaction: { maxInputTokens: 100_000 } }) // about 80% of the model's context window
 ```
 
-Mặc định tắt: lịch sử được gửi nguyên vẹn. Khi bật, trước mỗi lần gọi model mà yêu cầu vượt `maxInputTokens`, SDK:
+Compaction is off by default, and the history is sent unchanged. When it is on and a request exceeds `maxInputTokens`, the SDK does the following before calling the model:
 
-1. Thay kết quả dài của các tool call cũ bằng một ghi chú.
-2. Nếu vẫn còn hơn một nửa mức đó, nhờ model tóm tắt phần cũ.
+1. Replaces long results of earlier tool calls with a note.
+2. If the request is still above half of the limit, asks the model to summarize the older part.
 
-Câu hỏi đang trả lời và các bước mới nhất luôn giữ nguyên văn. Số token là ước lượng, và được chỉnh theo số provider báo.
+The current question and the latest steps are always kept verbatim. Token counts are estimates, calibrated with the numbers that the provider reports.
 
-- **`done.messages` là bản đã rút gọn.** Lưu nó cho lượt sau như thường. Muốn hiện đủ hội thoại cho người dùng thì tự lưu một bản riêng.
-- Sự kiện `compaction` có `summarized`, `beforeTokens`, `afterTokens`. Token của lần tóm tắt được cộng vào `done.usage`, nhưng không tính vào `maxRounds`.
-- Tóm tắt lỗi thì lượt chat vẫn đi tiếp, không thử tóm tắt lại trong lượt đó.
-- `maxInputTokens` nhận cả hàm `(context) => number | undefined`. `undefined` là tắt cho lượt đó.
+- **`done.messages` is the compacted conversation.** Save it for the next turn as usual. To show users the full conversation, store a separate copy.
+- The `compaction` event contains `summarized`, `beforeTokens`, and `afterTokens`. Tokens used for the summary are added to `done.usage` but do not count toward `maxRounds`.
+- If summarizing fails, the turn continues without another attempt.
+- `maxInputTokens` also accepts a function, `(context) => number | undefined`. Return `undefined` to turn compaction off for that turn.
 
-`await ai.compact({ messages, focus?, signal? })` tóm tắt ngay giữa hai lượt, không cần bật `compaction`. Nó trả `{ messages, summarized, beforeTokens, afterTokens, usage }`, và throw khi model lỗi.
+`await ai.compact({ messages, focus?, signal? })` summarizes the conversation between two turns, even when `compaction` is off. It returns `{ messages, summarized, beforeTokens, afterTokens, usage }` and throws if the model fails.
 
-`await ai.contextUsage({ messages, context, totalTokens? })` cho biết cái gì đang chiếm ngữ cảnh: `instructions`, `toolDefinitions` (kèm từng tool trong `tools`), `bytesPerToken` để tự tính một đoạn văn bản, `conversation`, `toolCalls`, `toolResults` và `total`. Hàm này không gọi model. Truyền `totalTokens` là input cộng output provider báo ở lần gọi gần nhất thì `total` đúng bằng số đó. Tỷ lệ giữa các phần luôn là ước lượng theo kích thước.
+`await ai.contextUsage({ messages, context, totalTokens? })` reports what fills the context window: `instructions`, `toolDefinitions` (with each tool in `tools`), `conversation`, `toolCalls`, `toolResults`, and `total`. It also returns `bytesPerToken`, so that you can estimate any other text. It does not call the model. If you pass the input plus output tokens that the provider last reported as `totalTokens`, `total` matches that number exactly. The split between the parts is always an estimate based on size.
 
-## Hành vi cần biết
+## Behavior to know about
 
-- **`messages` chỉ nhận `user`, `assistant` và `tool`.** System prompt đi qua `instructions`. Lịch sử thiếu cặp tool call và kết quả bị từ chối trước khi gọi model.
-- **`done.text`** là câu trả lời của lượt model cuối. Text trước một tool call vẫn được stream, phân biệt bằng `round`.
-- **`done.usage`** cộng mọi lượt model. Trường `inputTokens` hoặc `outputTokens` vắng mặt khi có lượt không báo số đó.
-- **Tool lỗi không làm hỏng lượt chat.** Tham số sai, tool không tồn tại và handler throw đều được báo cho model, và `tool-result` có `ok: false`. Nội dung exception chỉ tới `onToolError`. Nếu `onToolError` throw thì lượt chat dừng.
-- **Stream throw** khi provider lỗi, vượt giới hạn của lượt hoặc `signal` bị hủy.
-- **Model có suy nghĩ** (`reasoning_content`, như DeepSeek): phần suy nghĩ nằm trong `providerState` của `messages` và được gửi lại cho đúng endpoint đó. Lưu `messages` nguyên vẹn.
-- **Schema** nhận những gì Zod 4 xuất ra cho object thường. `$ref`, `allOf` và từ khóa lạ báo lỗi khi khởi tạo. `default` không được tự điền.
-- **Tool ghi phải khai `effect: 'write'`** và cần có `authorize`. Handler tự kiểm tra quyền trên từng bản ghi. SDK không kiểm được lời khai.
+- **`messages` accepts only `user`, `assistant`, and `tool`.** The system prompt goes in `instructions`. A history with unpaired tool calls and results is rejected before the model is called.
+- **`done.text`** is the answer from the last model round. Text that precedes a tool call is also streamed. Use `round` to tell them apart.
+- **`done.usage`** is the total of all rounds. `inputTokens` or `outputTokens` is omitted if any round did not report it.
+- **A failing tool does not break the turn.** Invalid arguments, unknown tools, and handlers that throw are all reported to the model, and `tool-result` has `ok: false`. Exception details go only to `onToolError`. If `onToolError` itself throws, the turn ends.
+- **The stream throws** when the provider fails, a turn limit is exceeded, or `signal` is aborted.
+- **Reasoning models** (`reasoning_content`, as in DeepSeek): the reasoning is kept in `providerState` within `messages` and sent back to the same endpoint only. Save `messages` unmodified.
+- **Schemas** may use what Zod 4 generates for plain objects. `$ref`, `allOf`, and unknown keywords are rejected at startup. `default` values are not filled in.
+- **Tools that write must declare `effect: 'write'`** and require `authorize`. Handlers must check permissions on each record. The SDK cannot verify the declaration.
 
-## API runtime
+## Runtime API
 
-- `boundedProvider(adapter, capabilities, firstMs, idleMs)` giới hạn thời gian chờ sự kiện đầu và giữa hai sự kiện. Thời gian bạn xử lý một sự kiện không bị tính. Adapter cần xử lý AbortSignal để giải phóng kết nối.
-- `RoundUsage` nhận snapshot qua `observe` và chuyển round bằng `nextRound`. Dùng usage của sự kiện done làm tổng cuối cùng.
-- `streamContinuations(ai, { messages, context, signal, state? }, decide)` đọc một lượt qua mọi lần tạm dừng, cho ứng dụng có người dùng ngồi sẵn như terminal. `decide(event)` nhận sự kiện `suspended` và trả danh sách quyết định. Trả mảng rỗng thì sự kiện tới tay bạn và lượt kết thúc. Truyền `state` để chạy tiếp lượt đã lưu.
-- `runSubagent` tạo lượt riêng với context do ứng dụng cấp. Caller quyết định quyền và ngân sách.
-- `promptImage` tạo metadata và base64 từ ảnh đã mã hóa bằng Web Crypto và Web APIs.
-
-Khi thiếu dữ liệu một round, `minimumInputTokens` và `minimumOutputTokens` lưu phần đã báo. Các trường inputTokens và outputTokens chỉ có giá trị khi đủ số liệu. `imageTokens` ước tính mỗi mảnh 32 × 32 pixel là một token, tối đa 4096 token mỗi ảnh. Đây là mức dự trù cho context và compaction. Provider vẫn quyết định tổng thực tế.
+- `boundedProvider(adapter, capabilities, firstMs, idleMs)` limits the wait for the first event and between events. The time you spend handling an event does not count. The adapter must honor its `AbortSignal` to release the connection.
+- `RoundUsage` takes snapshots through `observe` and moves to the next round with `nextRound`. Use the usage in the `done` event as the final total.
+- `streamContinuations(ai, { messages, context, signal, state? }, decide)` reads a turn through all of its pauses, for applications where the user is present, such as a terminal. `decide(event)` receives the `suspended` event and returns a list of decisions. If the list is empty, you receive the event and the turn ends. Pass `state` to resume a saved turn.
+- `runSubagent` runs a separate turn with a context you provide. The caller decides on its permissions and budget.
+- `promptImage` creates metadata and base64 data from an encoded image, using Web Crypto and other Web APIs.
+- `minimumInputTokens` and `minimumOutputTokens` hold what was reported when some rounds are missing. `inputTokens` and `outputTokens` are set only when the data is complete.
+- `imageTokens` estimates one token per 32 × 32 pixel patch, up to 4,096 tokens per image. It is used for context and compaction estimates. The provider determines the actual count.

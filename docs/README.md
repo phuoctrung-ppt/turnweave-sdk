@@ -1,18 +1,18 @@
-# Turnweave · Tài liệu
+# Turnweave documentation
 
-| Cần | Đọc |
+| Topic | Read |
 |---|---|
-| **Dùng SDK trong ứng dụng của bạn** | [Hướng dẫn sử dụng SDK](sdk-guide.html) |
-| Giao việc tích hợp cho coding agent | [Prompt để chép](agent-prompt.md) |
-| **Kế hoạch hiện hành và tiến độ** | [05 · SDK stateless](05-stateless-sdk-plan.md) |
+| **Using the SDK in your application** | [SDK guide](sdk-guide.html) |
+| Having a coding agent do the integration | [Prompt template](agent-prompt.md) |
 
-## Để tra cứu
+## Design notes
 
-Viết trước khi đổi hướng, một phần không còn đúng với code.
+Internal notes from development, in Vietnamese. Parts of them no longer match the code.
 
-| Nội dung | Đọc |
+| Topic | Read |
 |---|---|
-| Lựa chọn tên và kiến trúc ban đầu | [01 · Kiến trúc](01-architecture.md) |
-| Backlog cũ | [02 · Backlog](02-backlog.md) |
-| Hợp đồng 0.0.1, ví dụ hủy đơn có phê duyệt | [03 · Hợp đồng](03-contract.md) |
-| Kế hoạch chuyển CLI, đã dừng | [04 · Migration](04-migration.md) |
+| Plan and progress of the stateless SDK | [05 · Stateless SDK](05-stateless-sdk-plan.md) |
+| Naming and initial architecture | [01 · Architecture](01-architecture.md) |
+| Original backlog | [02 · Backlog](02-backlog.md) |
+| Contract of version 0.0.1 | [03 · Contract](03-contract.md) |
+| CLI migration plan, discontinued | [04 · Migration](04-migration.md) |

@@ -1,6 +1,6 @@
 # @turnweave/mcp
 
-Cho model dùng MCP server chạy qua stdio. Bản này là **0.1.0**.
+Gives a model access to MCP servers over stdio. Current version: **0.1.1**.
 
 ```ts
 import { mcpTool, parseServers, requestServer } from '@turnweave/mcp'
@@ -8,11 +8,11 @@ import { mcpTool, parseServers, requestServer } from '@turnweave/mcp'
 const servers = parseServers('{ "mcpServers": { "docs": { "command": "/usr/bin/node", "args": ["/opt/docs/server.mjs"] } } }')
 const ai = createGateway({ model, provider, tools: [mcpTool(servers)], authorize })
 
-await requestServer(servers.get('docs')!, signal) // liệt kê tool
-await requestServer(servers.get('docs')!, signal, 'search', { q: 'x' }) // gọi một tool
+await requestServer(servers.get('docs')!, signal) // list the tools
+await requestServer(servers.get('docs')!, signal, 'search', { q: 'x' }) // call a tool
 ```
 
-- **`command` phải là đường dẫn tuyệt đối.** Chỉ nhận cấu hình từ nguồn bạn tin.
-- **`mcpTool` là tool `write`**, nên `authorize` quyết định từng lần gọi. Chương trình chạy với quyền của người dùng hệ điều hành.
-- **Mỗi lần gọi mở một tiến trình mới** ở thư mục home, tối đa 30 giây, rồi đóng. Server cần giữ trạng thái giữa hai lần gọi thì không dùng được.
-- Kết quả là dữ liệu không đáng tin, và bị cắt ở 30.000 ký tự kèm ghi chú.
+- **`command` must be an absolute path.** Only load configuration from sources you trust.
+- **`mcpTool` is a `write` tool**, so `authorize` decides on every call. The server runs with the permissions of the operating system user.
+- **Each call starts a new process** in the home directory, with a 30-second time limit. Servers that need to keep state between calls are not supported.
+- Treat the output as untrusted data. It is truncated at 30,000 characters, with a note that says so.

@@ -113,7 +113,7 @@ describe('ChatCompletionsAdapter', () => {
     expect(events.at(-1)).toEqual({ type: 'end', truncated: true })
   })
 
-  it('bỏ qua chunk keepalive không có choice và không có usage, vẫn báo lỗi nếu thiếu finish_reason', async () => {
+  it('skips a keepalive chunk without choices and usage, and still fails without a finish_reason', async () => {
     fetchMock.mockResolvedValue(
       response(
         frame({ id: 'chatcmpl-keepalive', choices: [] }) +

@@ -1,12 +1,12 @@
 import { createGateway, type GatewayResult, type ModelMessage, type ProviderAdapter, type RunState, type Tool } from '@turnweave/gateway'
 import type { Principal } from './assistant.ts'
 
-/** Thay bằng bảng trong database của bạn. Khóa `chat` phải gồm tenant và user. */
+/** Replace this with a table in your database. The `chat` key must include the tenant and user. */
 export interface ChatStore {
   load(chat: string): Promise<ModelMessage[]>
-  /** Ghi đè cả hai, nên câu hỏi mới sẽ bỏ lượt đang chờ. */
+  /** Overwrites both, so a new question discards the turn that is waiting. */
   save(chat: string, messages: ModelMessage[], waiting?: RunState): Promise<void>
-  /** Đọc và xóa trong một lệnh, như `UPDATE ... RETURNING`: bấm duyệt hai lần thì chỉ một request nhận được. */
+  /** Reads and deletes in one statement, such as `UPDATE ... RETURNING`, so that only one request gets it if the user clicks twice. */
   takeWaiting(chat: string, runId: string): Promise<RunState | undefined>
 }
 
@@ -18,21 +18,21 @@ export function createOrderDesk(
 ) {
   const ordersCancel: Tool<Principal> = {
     name: 'orders_cancel',
-    description: 'Hủy một đơn hàng theo mã. Người dùng sẽ được hỏi trước khi hủy, nên cứ gọi khi họ yêu cầu',
+    description: 'Cancel an order by its number. The user is asked to confirm first, so call this whenever they request it',
     effect: 'write',
-    inputSchema: { type: 'object', properties: { code: { type: 'string', pattern: '^DH\\d+$' } }, required: ['code'], additionalProperties: false },
+    inputSchema: { type: 'object', properties: { code: { type: 'string', pattern: '^ORD\\d+$' } }, required: ['code'], additionalProperties: false },
     execute: ({ code }, user) => cancel(String(code), user),
   }
   const ai = createGateway<Principal>({
     model,
     provider,
-    instructions: 'Bạn là trợ lý bán hàng.',
+    instructions: 'You are a sales assistant.',
     tools: [ordersCancel],
     authorize: (_call, tool) => (tool.effect === 'write' ? 'ask' : 'allow'),
   })
   const keyOf = (user: Principal, conversationId: string) => JSON.stringify([user.tenantId, user.userId, conversationId])
 
-  /** Trả cho trình duyệt câu trả lời, hoặc những gì cần duyệt. `state` và `messages` ở lại server. */
+  /** Returns the answer or what needs approval to the browser. `state` and `messages` stay on the server. */
   async function finish(chat: string, result: GatewayResult) {
     const waiting = result.type === 'suspended' ? result : undefined
     await store.save(chat, result.messages, waiting?.state)
@@ -46,11 +46,11 @@ export function createOrderDesk(
       return finish(chat, await ai.run({ messages, context: user }))
     },
 
-    /** Khi người dùng bấm nút. `approved` có đủ mã của các tool call trong `pending`. */
+    /** Called when the user clicks a button. `approved` contains the ID of every tool call in `pending`. */
     async decide(user: Principal, conversationId: string, runId: string, approved: Record<string, boolean>) {
       const chat = keyOf(user, conversationId)
       const state = await store.takeWaiting(chat, runId)
-      if (!state) return undefined // Đã duyệt rồi, hoặc cuộc trò chuyện đã đi tiếp
+      if (!state) return undefined // Already decided, or the conversation has moved on
       const decisions = Object.entries(approved).map(([callId, yes]) => ({ callId, type: yes ? ('approve' as const) : ('reject' as const) }))
       return finish(chat, await ai.run({ state, decisions, context: user }))
     },
