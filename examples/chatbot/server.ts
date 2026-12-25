@@ -2,17 +2,17 @@ import { createServer, type IncomingMessage } from 'node:http'
 import type { ModelMessage } from '@turnweave/gateway'
 import { createAssistant, recentTurns, type OrderService, type Principal } from './assistant.ts'
 
-// ── Ba phần bạn thay bằng hệ thống của mình ──────────────────────────
+// ── Replace these three parts with your own systems ─────────────────
 const orders: OrderService = {
   async status(code, actor) {
-    return actor.tenantId === 'store_a' && code === 'DH001' ? 'DH001: Đang xử lý' : 'Không tìm thấy đơn'
+    return actor.tenantId === 'store_a' && code === 'ORD001' ? 'ORD001: Processing' : 'Order not found'
   },
 }
-/** Lấy danh tính từ phiên đăng nhập đã kiểm chứng, không lấy từ body. */
+/** Take the identity from a verified session, never from the request body. */
 async function authenticate(req: IncomingMessage): Promise<Principal | undefined> {
   return req.headers.authorization === 'Bearer demo' ? { tenantId: 'store_a', userId: 'u_1' } : undefined
 }
-/** Bản demo giữ lịch sử trong RAM. Khi chạy thật, dùng database của bạn. */
+/** The demo keeps the history in memory. Use your database in production. */
 const conversations = new Map<string, ModelMessage[]>()
 // ─────────────────────────────────────────────────────────────────────
 
@@ -32,7 +32,7 @@ async function readMessage(req: IncomingMessage): Promise<{ conversationId: stri
     const { conversationId, message } = JSON.parse(raw)
     if (typeof conversationId === 'string' && typeof message === 'string' && message.trim()) return { conversationId, message }
   } catch {
-    /* trả 400 ở dưới */
+    /* answered with 400 below */
   }
 }
 
@@ -43,20 +43,20 @@ export const server = createServer(async (req, res) => {
   const body = await readMessage(req)
   if (!body) return void res.writeHead(400).end()
 
-  // Người dùng đóng tab thì dừng cả model lẫn tool.
+  // Stop the model and the tools when the user closes the tab.
   const abort = new AbortController()
   res.on('close', () => abort.abort())
   res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache' })
   const send = (event: object) => res.write(`data: ${JSON.stringify(event)}\n\n`)
 
-  // Khóa có tenant và user, nên biết ID hội thoại của người khác cũng không đọc được.
+  // The key includes the tenant and user, so knowing the ID of another conversation does not give access to it.
   const key = JSON.stringify([principal.tenantId, principal.userId, body.conversationId])
   const history = recentTurns(conversations.get(key) ?? [], 20)
   const messages: ModelMessage[] = [...history, { role: 'user', content: body.message }]
   try {
     for await (const event of assistant.stream({ messages, context: principal, signal: abort.signal })) {
       if (event.type === 'done') {
-        // Chỉ lưu lượt đã hoàn tất. messages có kết quả tool, nên không gửi xuống trình duyệt.
+        // Only save completed turns. messages contains tool results, so it is not sent to the browser.
         conversations.set(key, event.messages)
         send({ type: 'done' })
       } else send(event)
@@ -64,7 +64,7 @@ export const server = createServer(async (req, res) => {
   } catch (error) {
     if (!abort.signal.aborted) {
       console.error(error)
-      send({ type: 'error', message: 'Trợ lý đang gặp sự cố, vui lòng thử lại.' })
+      send({ type: 'error', message: 'Something went wrong. Please try again.' })
     }
   }
   res.end()

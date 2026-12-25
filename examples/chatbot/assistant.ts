@@ -2,20 +2,20 @@ import { ChatCompletionsAdapter, createGateway, type ModelMessage, type ReadTool
 
 export type Principal = { tenantId: string; userId: string }
 
-/** Thay bằng service có sẵn của bạn. Service tự kiểm tra quyền trên từng bản ghi. */
+/** Replace this with your existing service. It must check permissions on each record. */
 export interface OrderService {
   status(code: string, actor: Principal, signal: AbortSignal): Promise<string>
 }
 
-/** Tạo một lần khi server khởi động, dùng chung cho mọi người dùng. */
+/** Create it once at startup and share it between all users. */
 export function createAssistant(orders: OrderService, config: { endpoint: string; apiKey?: string; model: string }) {
   const ordersFind: ReadTool<Principal> = {
     name: 'orders_find',
-    description: 'Tra trạng thái đơn hàng theo mã khách cung cấp, ví dụ DH001',
+    description: 'Look up the status of an order by the number the customer provides, such as ORD001',
     effect: 'read',
     inputSchema: {
       type: 'object',
-      properties: { code: { type: 'string', pattern: '^DH\\d+$', description: 'Mã đơn hàng' } },
+      properties: { code: { type: 'string', pattern: '^ORD\\d+$', description: 'Order number' } },
       required: ['code'],
       additionalProperties: false,
     },
@@ -28,14 +28,14 @@ export function createAssistant(orders: OrderService, config: { endpoint: string
       endpoint: config.endpoint,
       ...(config.apiKey && { apiKey: config.apiKey }),
     }),
-    instructions: 'Bạn là trợ lý bán hàng. Chỉ nói về đơn hàng khi đã tra bằng tool.',
+    instructions: 'You are a sales assistant. Only discuss an order after looking it up with the tool.',
     tools: [ordersFind],
     limits: { deadlineMs: 120_000 },
-    onToolError: (error, call) => console.error(`Tool ${call.name} lỗi`, error),
+    onToolError: (error, call) => console.error(`Tool ${call.name} failed`, error),
   })
 }
 
-/** Giữ các lượt hỏi gần nhất. Cắt ngay trước câu hỏi để không tách tool call khỏi kết quả của nó. */
+/** Keeps the most recent turns. Cuts right before a question, so that no tool call is separated from its result. */
 export function recentTurns(messages: readonly ModelMessage[], turns: number): ModelMessage[] {
   const questions = messages.flatMap((message, index) => (message.role === 'user' ? [index] : []))
   return messages.slice(questions.at(-turns) ?? 0)

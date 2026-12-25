@@ -58,13 +58,13 @@ describe('the chatbot of the guide', () => {
         res.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason }] })}\n\n`)
       res.writeHead(200, { 'Content-Type': 'text/event-stream' })
       const last = request.messages.at(-1)!
-      const code = last.role === 'user' && /DH\d+/.exec(last.content)?.[0]
+      const code = last.role === 'user' && /ORD\d+/.exec(last.content)?.[0]
       if (code)
         send(
           { tool_calls: [{ index: 0, id: 'c1', type: 'function', function: { name: 'orders_find', arguments: JSON.stringify({ code }) } }] },
           'tool_calls',
         )
-      else send({ content: `Trả lời: ${last.content}` }, 'stop')
+      else send({ content: `Answer: ${last.content}` }, 'stop')
       res.end('data: [DONE]\n\n')
     }).listen(0, '127.0.0.1')
     await new Promise(resolve => model.once('listening', resolve))
@@ -83,15 +83,15 @@ describe('the chatbot of the guide', () => {
 
   it('looks an order up, streams the answer and remembers the conversation', async () => {
     const events: Array<Parameters<Parameters<typeof chat>[3]>[0]> = []
-    await chat(url, 'demo', { conversationId: 'x', message: 'Đơn DH001?' }, event => events.push(event))
+    await chat(url, 'demo', { conversationId: 'x', message: 'Order ORD001?' }, event => events.push(event))
     expect(events).toEqual([
       { type: 'tool-call', id: 'c1', name: 'orders_find' },
       { type: 'tool-result', id: 'c1', name: 'orders_find', ok: true },
-      { type: 'text-delta', text: 'Trả lời: DH001: Đang xử lý', round: 2 },
+      { type: 'text-delta', text: 'Answer: ORD001: Processing', round: 2 },
       // Without messages, which hold the results of tools.
       { type: 'done' },
     ])
-    await chat(url, 'demo', { conversationId: 'x', message: 'cảm ơn' }, () => {})
+    await chat(url, 'demo', { conversationId: 'x', message: 'thanks' }, () => {})
     expect(requests.at(-1)!.messages.map(({ role }) => role)).toEqual(['system', 'user', 'assistant', 'tool', 'assistant', 'user'])
   })
 
@@ -134,32 +134,32 @@ describe('the approval of the guide', () => {
     const provider: ProviderAdapter = {
       async *stream({ messages }) {
         const { role, content } = messages.at(-1)!
-        const code = role === 'user' && /DH\d+/.exec(content)?.[0]
+        const code = role === 'user' && /ORD\d+/.exec(content)?.[0]
         if (code) yield { type: 'tool-call-delta', id: `c${++calls}`, name: 'orders_cancel', argumentsDelta: JSON.stringify({ code }) }
         else yield { type: 'text-delta', text: content }
         yield { type: 'end' }
       },
     }
-    const cancel = vi.fn(async (code: string) => `Đã hủy ${code}`)
+    const cancel = vi.fn(async (code: string) => `Canceled ${code}`)
     return { cancel, ...createOrderDesk(provider, 'm', store, cancel) }
   }
 
   it('cancels once, however often the button is pressed, and only for the user who was asked', async () => {
     const { ask, decide, cancel } = desk()
-    const { runId, pending } = await ask(user, 'x', 'Hủy DH001')
-    expect(pending).toMatchObject([{ name: 'orders_cancel', arguments: { code: 'DH001' } }])
+    const { runId, pending } = await ask(user, 'x', 'Cancel ORD001')
+    expect(pending).toMatchObject([{ name: 'orders_cancel', arguments: { code: 'ORD001' } }])
     expect(await decide({ ...user, tenantId: 'B' }, 'x', runId!, { c1: true })).toBeUndefined()
     const answers = await Promise.all([1, 2].map(() => decide(user, 'x', runId!, { c1: true })))
-    expect(answers).toEqual([{ text: 'Đã hủy DH001' }, undefined])
-    expect(cancel).toHaveBeenCalledExactlyOnceWith('DH001', user)
+    expect(answers).toEqual([{ text: 'Canceled ORD001' }, undefined])
+    expect(cancel).toHaveBeenCalledExactlyOnceWith('ORD001', user)
   })
 
   it('goes on without it when the user refuses or asks something else', async () => {
     const { ask, decide, cancel } = desk()
-    const first = await ask(user, 'x', 'Hủy DH001')
-    expect(await ask(user, 'x', 'Thôi, chào bạn')).toEqual({ text: 'Thôi, chào bạn' })
+    const first = await ask(user, 'x', 'Cancel ORD001')
+    expect(await ask(user, 'x', 'Never mind, goodbye')).toEqual({ text: 'Never mind, goodbye' })
     expect(await decide(user, 'x', first.runId!, { c1: true })).toBeUndefined()
-    const second = await ask(user, 'x', 'Hủy DH002')
+    const second = await ask(user, 'x', 'Cancel ORD002')
     expect((await decide(user, 'x', second.runId!, { c2: false }))?.text).toMatch(/refused/)
     expect(cancel).not.toHaveBeenCalled()
   })
@@ -184,14 +184,14 @@ describe('the recovery of the guide', () => {
     }
     const payments: Payments = {
       async refund(code, tenant, key) {
-        return refunds.get(tenant + key) ?? refunds.set(tenant + key, `Đã hoàn ${code}`).get(tenant + key)!
+        return refunds.get(tenant + key) ?? refunds.set(tenant + key, `Refunded ${code}`).get(tenant + key)!
       },
       find: async (tenant, key) => refunds.get(tenant + key),
     }
     const provider: ProviderAdapter = {
       async *stream({ messages }) {
         const { role, content } = messages.at(-1)!
-        if (role === 'user') yield { type: 'tool-call-delta', id: 'c1', name: 'orders_refund', argumentsDelta: '{"code":"DH001"}' }
+        if (role === 'user') yield { type: 'tool-call-delta', id: 'c1', name: 'orders_refund', argumentsDelta: '{"code":"ORD001"}' }
         else yield { type: 'text-delta', text: content }
         yield { type: 'end' }
       },
@@ -200,7 +200,7 @@ describe('the recovery of the guide', () => {
       if (crash === 'after the write') await payments.refund(...given)
       return never
     })
-    void createRefundDesk(provider, 'm', store, { ...payments, refund: running }).ask(turn, 'Hoàn DH001')
+    void createRefundDesk(provider, 'm', store, { ...payments, refund: running }).ask(turn, 'Refund ORD001')
     await vi.waitFor(() => expect(running).toHaveBeenCalled())
     const refund = vi.spyOn(payments, 'refund')
     return { ...createRefundDesk(provider, 'm', store, payments), refund, refunds, turns }
@@ -211,7 +211,7 @@ describe('the recovery of the guide', () => {
     ['after the write', 0],
   ] as const)('refunds once when the server stopped %s', async (crash, again) => {
     const { recover, refund, refunds, turns } = await crashed(crash)
-    expect(await recover(turn)).toBe('Đã hoàn DH001')
+    expect(await recover(turn)).toBe('Refunded ORD001')
     expect(refund).toHaveBeenCalledTimes(again)
     expect(refunds.size).toBe(1)
     expect(turns.size).toBe(0)

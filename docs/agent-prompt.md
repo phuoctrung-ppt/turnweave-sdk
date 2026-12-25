@@ -1,86 +1,86 @@
-# Prompt cho coding agent
+# Prompt template for coding agents
 
-Chép khối dưới vào agent đang mở ở repo của bạn (Claude Code, Codex, Cursor...), điền phần **Yêu cầu của tôi**, rồi gửi. Agent không cần đọc tài liệu SDK.
+Copy the block below into the agent you use in your repository (Claude Code, Codex, Cursor, and so on), fill in **My requirements**, and send it. The agent does not need to read the SDK documentation.
 
-Prompt này đúng với **`@turnweave/gateway` 0.1.0**.
+This prompt is written for **`@turnweave/gateway` 0.1.1**.
 
 ````text
-Bạn sẽ tích hợp @turnweave/gateway 0.1.0 vào dự án này để làm chatbot AI.
+Integrate @turnweave/gateway 0.1.1 into this project to build an AI chatbot.
 
-## Yêu cầu của tôi
-- Chatbot dùng để: <mô tả, ví dụ: khách hỏi trạng thái đơn hàng>
-- Dữ liệu hoặc service cần tra: <đường dẫn file hoặc tên hàm có sẵn>
-- Cách xác thực người dùng hiện tại: <middleware, session, JWT...>
-- Nơi lưu lịch sử chat: <bảng hoặc ORM đang dùng>
-- Đường dẫn tới gói .tgz: <đường dẫn>
+## My requirements
+- Purpose of the chatbot: <describe it, for example: customers ask for the status of their orders>
+- Data or services to look up: <file paths or names of existing functions>
+- Current user authentication: <middleware, session, JWT...>
+- Where to store the chat history: <the table or ORM in use>
+- Path to the .tgz package: <path>
 
-## Trước khi viết code
-1. Đọc cấu trúc dự án, framework, cách xác thực và cách test. Dùng lại những gì đang có.
-2. Cài gói: npm install <đường dẫn .tgz>. Cần Node.js 22 trở lên và ESM.
-3. Đọc các file .d.ts trong node_modules/@turnweave/gateway/dist: gateway, tools/tool, config/limits, providers/chat-completions. Nếu khác với prompt này, tin file .d.ts.
-4. Nếu phần yêu cầu còn chỗ <...> chưa điền mà dự án không cho câu trả lời, hỏi tôi. Không tự bịa service hay bảng dữ liệu.
+## Before you write code
+1. Study the project structure, framework, authentication, and tests. Reuse what is already there.
+2. Install the package: npm install <path to the .tgz>. It requires Node.js 22 or later and ESM.
+3. Read these .d.ts files in node_modules/@turnweave/gateway/dist: gateway, tools/tool, config/limits, providers/chat-completions. If they differ from this prompt, trust the .d.ts files.
+4. If a <...> placeholder above is still empty and the project does not answer it, ask me. Do not invent services or tables.
 
 ## API
 import { createGateway, ChatCompletionsAdapter, ProviderError, LimitError, ConfigError, type ModelMessage, type ReadTool } from '@turnweave/gateway'
 
 const ai = createGateway<Context>({
   model, provider,
-  instructions,   // system prompt: chuỗi, hoặc (context) => chuỗi
+  instructions,   // system prompt: a string, or (context) => string
   tools, overrides,
   beforeTool, authorize, afterTool, onToolError, onCheckpoint,
   limits, retry, compaction,
 })
 for await (const event of ai.stream({ messages, context, signal })) { ... }
-const { text, messages, usage } = await ai.run({ messages, context, signal })  // khi không cần stream
+const { text, messages, usage } = await ai.run({ messages, context, signal })  // when you do not need streaming
 
-- Tạo gateway một lần khi khởi động rồi dùng chung. SDK không giữ gì giữa hai lượt.
-- provider: new ChatCompletionsAdapter({ endpoint, apiKey?, headers?, baseUrl? }). endpoint là URL đầy đủ tới chat completions. Bỏ hẳn apiKey nếu không có khóa, vì chuỗi rỗng sẽ báo lỗi.
-- messages: ModelMessage[] kết thúc bằng câu hỏi mới { role: 'user', content }. Không được chứa message system.
-- Lịch sử: lưu nguyên event.messages của sự kiện done, gồm cả providerState, lượt sau truyền lại kèm câu hỏi mới. Khi cần cắt bớt, chỉ cắt ngay trước một message user, để không tách tool call khỏi kết quả của nó.
-- tool: { name, description, effect: 'read' | 'write', inputSchema, execute(input, context, signal) }. execute trả Promise của chuỗi, hoặc { content, data?, isError? }. Model chỉ đọc content. data đi kèm sự kiện tool-result cho giao diện.
-- inputSchema: JSON Schema, gồm type, properties, required, additionalProperties, items, enum, const, anyOf, oneOf, pattern và các giới hạn min/max. Không có $ref, allOf. SDK không tự điền default.
-- Sự kiện: text-delta { text, round } | tool-call { id, name } | tool-result { id, name, ok, data? } | usage { usage } | done { text, messages, usage } | suspended { text, messages, usage, state, pending }. Lượt chat kết thúc bằng done hoặc suspended. Lỗi thì iterator throw, không có sự kiện error.
-- Tool throw, quá giờ hoặc bị gọi sai tham số: SDK tự báo cho model và chat tiếp tục. Lý do thật chỉ tới onToolError(error, call, context).
-- authorize(call, tool, context, signal) trả 'allow', 'ask' hoặc { deny: 'lý do cho model' }.
-- 'ask' tạm dừng lượt chat: kết quả là suspended thay cho done. pending là danh sách { id, name, arguments, reason }. Lưu messages như bình thường và lưu state (JSON) ở server, gửi pending cho giao diện, rồi kết thúc request. Khi người dùng quyết định, request khác gọi ai.stream hoặc ai.run({ state, decisions, context, signal }), decisions gồm { callId, type: 'approve' } hoặc { callId, type: 'reject', reason? }. Người dùng hỏi chuyện khác thì đi tiếp với messages và xóa state.
-- Tool chạy ở trình duyệt: khai báo không có execute. Lượt chat dừng với reason 'client-tool', trả kết quả bằng { callId, type: 'result', output }.
-- Tool ghi: execute(input, context, signal, { callId, operationKey }). Lưu operationKey cùng bản ghi, có ràng buộc UNIQUE. onCheckpoint(state, context, signal) được đợi khi model gọi tool 'write', rồi ngay trước và sau khi tool đó chạy; lưu state đè lên bản cũ; nó throw thì tool không chạy và lượt chat dừng. Server sập thì gọi ai.run({ state, decisions: [], context }): tool chạy dở nằm trong pending với reason 'unknown-outcome' và operationKey. Tra key: đã ghi thì gửi { callId, type: 'result', output }, chưa ghi thì { callId, type: 'approve' } để chạy lại với cùng key. Lượt chat xong thì xóa state.
-- beforeTool trả { arguments } để đổi tham số, { output } để trả lời thay tool, hoặc không trả gì. afterTool(call, result, context, signal) trả kết quả thay thế.
-- overrides: { ten_tool: { execute } } thay một phần của tool có sẵn.
-- limits: maxRounds 5, maxToolCalls 20, toolTimeoutMs 30000, maxToolOutputBytes 32768. maxOutputTokens và deadlineMs mặc định không đặt. Vượt giới hạn của cả lượt thì throw LimitError có code.
-- compaction: { maxInputTokens } rút gọn hội thoại dài, mặc định tắt. Đặt khoảng 80% cửa sổ ngữ cảnh của model. Khi đó done.messages là bản đã rút gọn, và có thêm sự kiện compaction { summarized, beforeTokens, afterTokens }. Đừng tự viết hàm cắt hay tóm tắt lịch sử.
-- retry: mặc định thử lại 2 lần khi model quá tải và chưa có gì được phát. Đừng tự viết thêm retry.
+- Create the gateway once at startup and share it. The SDK keeps nothing between turns.
+- provider: new ChatCompletionsAdapter({ endpoint, apiKey?, headers?, baseUrl? }). endpoint is the full URL of the chat completions API. Omit apiKey entirely if there is no key, because an empty string is an error.
+- messages: ModelMessage[] that ends with the new question, { role: 'user', content }. It must not contain system messages.
+- History: save event.messages of the done event unmodified, including providerState, and pass it back with the new question on the next turn. If you need to shorten it, only cut right before a user message, so that no tool call is separated from its result.
+- tool: { name, description, effect: 'read' | 'write', inputSchema, execute(input, context, signal) }. execute returns a Promise of a string or { content, data?, isError? }. The model only reads content. data is passed to the UI in the tool-result event.
+- inputSchema: JSON Schema with type, properties, required, additionalProperties, items, enum, const, anyOf, oneOf, pattern, and min/max limits. $ref and allOf are not supported. The SDK does not fill in defaults.
+- Events: text-delta { text, round } | tool-call { id, name } | tool-result { id, name, ok, data? } | usage { usage } | done { text, messages, usage } | suspended { text, messages, usage, state, pending }. A turn ends with done or suspended. On failure the iterator throws. There is no error event.
+- If a tool throws, times out, or is called with invalid arguments, the SDK reports it to the model and the turn continues. The actual error only goes to onToolError(error, call, context).
+- authorize(call, tool, context, signal) returns 'allow', 'ask', or { deny: 'reason for the model' }.
+- 'ask' pauses the turn: the result is suspended instead of done. pending is a list of { id, name, arguments, reason }. Save messages as usual, save state (JSON) on the server, send pending to the UI, and end the request. When the user decides, another request calls ai.stream or ai.run({ state, decisions, context, signal }), where decisions contains { callId, type: 'approve' } or { callId, type: 'reject', reason? }. If the user asks something else, continue with messages and delete state.
+- Tools that run in the browser: declare them without execute. The turn pauses with reason 'client-tool'. Return the result with { callId, type: 'result', output }.
+- Tools that write: execute(input, context, signal, { callId, operationKey }). Store operationKey with the record, under a UNIQUE constraint. onCheckpoint(state, context, signal) is awaited when the model calls a 'write' tool, and again immediately before and after that tool runs. Overwrite the previous state each time. If it throws, the tool does not run and the turn ends. After a crash, call ai.run({ state, decisions: [], context }): an interrupted tool is in pending with reason 'unknown-outcome' and its operationKey. Look up the key: if it was written, send { callId, type: 'result', output }, otherwise send { callId, type: 'approve' } to run it again with the same key. Delete state when the turn is complete.
+- beforeTool returns { arguments } to change the arguments, { output } to answer in place of the tool, or nothing. afterTool(call, result, context, signal) returns a replacement result.
+- overrides: { tool_name: { execute } } replaces part of an existing tool.
+- limits: maxRounds 5, maxToolCalls 20, toolTimeoutMs 30000, maxToolOutputBytes 32768. maxOutputTokens and deadlineMs are not set by default. Exceeding a limit of the turn throws a LimitError with a code.
+- compaction: { maxInputTokens } shortens long conversations and is off by default. Set it to about 80% of the model's context window. done.messages is then the compacted conversation, and there is an additional event, compaction { summarized, beforeTokens, afterTokens }. Do not write your own code to cut or summarize the history.
+- retry: by default, 2 retries if the model is overloaded and nothing has been emitted. Do not add your own retries.
 
-## Bản này KHÔNG có
-Lưu hội thoại, và bảo đảm ghi đúng một lần khi backend không chống trùng. Đừng gọi API không có trong .d.ts, đừng tự viết vòng lặp gọi tool.
+## NOT included in this version
+Conversation storage, and exactly-once writes when the backend does not reject duplicates. Do not call APIs that are not in the .d.ts files, and do not write your own tool loop.
 
-## Quy tắc bắt buộc
-1. SDK chỉ chạy ở backend. Khóa model không xuống trình duyệt.
-2. Danh tính lấy từ phiên đã xác thực và truyền qua context. Không lấy tenantId hay userId từ body hoặc từ tham số do model tạo.
-3. Tool tự kiểm tra quyền trên từng bản ghi. Tool có thay đổi dữ liệu phải khai effect: 'write', và gateway chỉ nhận khi có authorize. Thao tác cần người dùng đồng ý thì authorize trả 'ask'.
-4. Chỉ đăng ký tool ghi, xóa, gửi hay thanh toán khi yêu cầu của tôi cần đến. Không bao giờ khai báo chúng là 'read'. Backend của tool ghi phải từ chối operationKey trùng, và gateway phải có onCheckpoint. Nếu dự án chưa có chỗ lưu key, báo tôi.
-   state chỉ nằm ở server. Đọc và xóa nó trong một lệnh, để bấm duyệt hai lần chỉ chạy một lần. Chỉ nhận từ trình duyệt mã lượt, callId và đồng ý hay không.
-5. Chỉ trả cho model các trường cần để trả lời. Đặt onToolError để ghi log.
-6. Đặt additionalProperties: false và khai báo required cho mọi inputSchema.
-7. Khi client ngắt kết nối, hủy AbortSignal đã truyền vào stream.
-8. Chỉ lưu lượt chat khi có sự kiện done hoặc suspended. Khóa hội thoại phải gồm tenant và user.
-9. Không gửi event.messages của done xuống trình duyệt, vì trong đó có kết quả tool. Gửi { type: 'done' } là đủ.
-10. Client chỉ gửi câu hỏi mới. Không nhận cả mảng messages từ client.
-11. Không đưa message của lỗi xuống người dùng. Ghi log ở server và trả câu thông báo chung.
-12. Chỉ import từ '@turnweave/gateway', không import đường dẫn con.
+## Mandatory rules
+1. Run the SDK on the backend only. The model key must never reach the browser.
+2. Take the identity from the authenticated session and pass it through context. Never take tenantId or userId from the request body or from arguments generated by the model.
+3. Every tool checks permissions on each record. A tool that changes data must declare effect: 'write', which the gateway only accepts together with authorize. For actions that need the user's consent, authorize returns 'ask'.
+4. Only register tools that write, delete, send, or pay if my requirements call for them. Never declare them as 'read'. The backend of a tool that writes must reject duplicate operationKeys, and the gateway must have onCheckpoint. If the project has nowhere to store the key, tell me.
+   state stays on the server. Read and delete it in a single operation, so that approving twice runs the tool only once. Accept only the turn ID, callId, and the decision from the browser.
+5. Return only the fields that the model needs for its answer. Set onToolError to log errors.
+6. Set additionalProperties: false and declare required for every inputSchema.
+7. When the client disconnects, abort the AbortSignal that you passed to stream.
+8. Only save a turn after a done or suspended event. The conversation key must include the tenant and user.
+9. Do not send event.messages of done to the browser, because it contains tool results. { type: 'done' } is enough.
+10. The client only sends the new question. Do not accept a messages array from the client.
+11. Do not show error messages to users. Log them on the server and return a generic message.
+12. Import only from '@turnweave/gateway', never from subpaths.
 
-## Kiểm tra trước khi báo xong
-Viết test với provider giả, là object có async *stream(request) phát sự kiện, không gọi model thật. Mỗi lượt kết thúc bằng { type: 'end' }. Tool call là { type: 'tool-call-delta', id, name, argumentsDelta }.
-- Câu hỏi cần tra cứu gọi đúng tool và stream được câu trả lời.
-- Người dùng tenant A không đọc được dữ liệu tenant B.
-- Lượt thứ hai gửi kèm system prompt và lịch sử lượt trước.
-- Tool throw thì chat vẫn trả lời, nội dung exception không tới model.
-- Sự kiện done gửi xuống client không có messages.
-- Hủy signal thì dừng, và lượt đó không được lưu.
-- Nếu có tool cần duyệt: chưa duyệt thì tool không chạy, duyệt hai lần chỉ chạy một lần, từ chối thì không chạy.
-- Nếu có tool ghi: đứt giữa lúc tool chạy rồi chạy tiếp từ state thì không ghi lần hai.
-Chạy typecheck, lint và test của dự án.
+## Verify before you finish
+Write tests with a fake provider, which is an object with async *stream(request) that yields events. Do not call a real model. Each round ends with { type: 'end' }. A tool call is { type: 'tool-call-delta', id, name, argumentsDelta }.
+- A question that needs a lookup calls the right tool and streams the answer.
+- A user of tenant A cannot read data of tenant B.
+- The second turn includes the system prompt and the history of the first.
+- If a tool throws, the chat still answers and the exception does not reach the model.
+- The done event sent to the client does not contain messages.
+- Aborting the signal stops the turn, and the turn is not saved.
+- If a tool needs approval: it does not run before approval, runs once if approved twice, and does not run if rejected.
+- If a tool writes: when the turn breaks off while the tool runs and is then resumed from state, nothing is written twice.
+Run the type check, linter, and tests of the project.
 
-## Khi xong, báo cho tôi
-File đã thêm hoặc sửa, biến môi trường cần đặt, lệnh chạy thử, kết quả test thật, và phần chưa làm được.
+## When you are done, report
+The files you added or changed, the environment variables to set, the command to try it, the actual test results, and anything that is not finished.
 ````
