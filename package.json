@@ -33,6 +33,7 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "check": "npm run format:check && npm run lint && npm run build && npm run typecheck && npm test && npm run check:pack"
+    "check": "npm run format:check && npm run lint && npm run build && npm run typecheck && npm test && npm run check:pack",
+    "pack": "npm run build && node -e \"fs.mkdirSync('artifacts', { recursive: true })\" && npm pack --workspaces --pack-destination artifacts"
   }
 }
