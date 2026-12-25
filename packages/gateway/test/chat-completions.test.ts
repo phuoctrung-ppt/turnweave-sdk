@@ -138,7 +138,7 @@ describe('ChatCompletionsAdapter', () => {
       'x-tenant': 'team-one', 'x-api-key': 'secret-header',
     })
     expect(JSON.parse(String(init?.body))).toEqual({
-      model: 'vendor/exact-model:revision', stream: true, temperature: 0.2,
+      model: 'vendor/exact-model:revision', stream: true, stream_options: { include_usage: true }, temperature: 0.2,
       messages: [
         { role: 'system', content: 'sys' },
         { role: 'assistant', content: '', tool_calls: [{ id: 'call-a', type: 'function', function: { name: 'read_file', arguments: '{"path":"a.ts"}' } }] },
@@ -357,6 +357,15 @@ describe('ChatCompletionsAdapter', () => {
       { role: 'user', content: [{ type: 'text', text: 'look' }, { type: 'image_url', image_url: { url: 'data:image/png;base64,QUJD' } }] },
       { role: 'user', content: 'no data' },
     ])
+  })
+
+  it('asks for token counts, unless told not to', async () => {
+    fetchMock.mockImplementation(async () => response(frame(delta({}, 'stop')) + frame({ choices: [], usage: { prompt_tokens: 3, completion_tokens: 2 } }) + 'data: [DONE]\n\n'))
+    expect(await collect(new ChatCompletionsAdapter({ endpoint }).stream(request, signal()))).toContainEqual({ type: 'usage', usage: { inputTokens: 3, outputTokens: 2 } })
+    await collect(new ChatCompletionsAdapter({ endpoint, includeUsage: false }).stream(request, signal()))
+    const [asked, silent] = fetchMock.mock.calls.map(([, init]) => JSON.parse(init!.body as string))
+    expect(asked.stream_options).toEqual({ include_usage: true })
+    expect(silent).not.toHaveProperty('stream_options')
   })
 
   it('sends the request output cap as max_tokens', async () => {

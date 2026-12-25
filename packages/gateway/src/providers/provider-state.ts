@@ -5,10 +5,6 @@ export function incompatibleHistory(): ProviderError {
   return new ProviderError('incompatible_history', MSG.incompatibleHistory, false)
 }
 
-export function rejectProviderState(request: ModelRequest): void {
-  if (request.messages.some(message => message.role === 'assistant' && message.providerState !== undefined)) throw incompatibleHistory()
-}
-
 export function validateHistory(request: ModelRequest, provider: string, endpoint: string): void {
   const pending = new Map<string, string>()
   const ids = new Set<string>()

@@ -9,7 +9,8 @@ import {
 } from "../contracts/model.js";
 import { ConfigError } from "../config/schema.js";
 import { redact } from "../config/secrets.js";
-import { rejectProviderState } from "./provider-state.js";
+import { appendToolDelta, toToolCall, type PendingToolCall } from "../agent/tool-call.js";
+import { incompatibleHistory, providerState } from "./provider-state.js";
 
 export interface ChatCompletionsAdapterOptions {
   /** Exact completion URL, or an explicit relative path resolved against baseUrl. No path is inferred. */
@@ -18,15 +19,22 @@ export interface ChatCompletionsAdapterOptions {
   apiKey?: string;
   /** Literal headers supplied by trusted application configuration. */
   headers?: Record<string, string>;
+  /**
+   * Asks for token counts with `stream_options`, without which OpenAI and Ollama report none. Turn it off for a server that refuses
+   * the field. Default: true.
+   */
+  includeUsage?: boolean;
 }
 
 export class ChatCompletionsAdapter implements ProviderAdapter {
   private readonly endpoint: string;
   private readonly apiKey?: string;
   private readonly headers: Record<string, string>;
+  private readonly includeUsage: boolean;
 
   constructor(options: ChatCompletionsAdapterOptions) {
     this.endpoint = resolveEndpoint(options);
+    this.includeUsage = options.includeUsage ?? true;
     if (options.apiKey !== undefined) {
       if (typeof options.apiKey !== "string" || !options.apiKey.trim())
         throw new ConfigError(MSG.emptyApiKey);
@@ -61,7 +69,6 @@ export class ChatCompletionsAdapter implements ProviderAdapter {
     const secrets: string[] = [];
     try {
       checkAbort(signal);
-      rejectProviderState(request);
       if (typeof request.model !== "string" || !request.model.trim())
         throw new ConfigError(MSG.emptyModel);
       const headers = new Headers({
@@ -93,7 +100,7 @@ export class ChatCompletionsAdapter implements ProviderAdapter {
           redirect: "manual",
           body: JSON.stringify({
             model: request.model,
-            messages: request.messages.map(toChatMessage),
+            messages: request.messages.map((message) => toChatMessage(message, this.endpoint)),
             ...(request.tools.length > 0 && {
               tools: request.tools.map((tool) => ({
                 type: "function",
@@ -105,6 +112,7 @@ export class ChatCompletionsAdapter implements ProviderAdapter {
               })),
             }),
             stream: true,
+            ...(this.includeUsage && { stream_options: { include_usage: true } }),
             ...(request.temperature !== undefined && {
               temperature: request.temperature,
             }),
@@ -137,11 +145,24 @@ export class ChatCompletionsAdapter implements ProviderAdapter {
       let truncated = false;
       // Read from the closing chunk: gateways put placeholder names on keep-alive chunks.
       let servedModel: string | undefined;
+      // Some services, such as DeepSeek, refuse later requests in which the thoughts of a reply are missing.
+      let reasoning = "";
+      let text = "";
+      const said = new Map<string, PendingToolCall>();
+      const end = (): ModelEvent => ({
+        type: "end",
+        ...(truncated && { truncated }),
+        ...(servedModel && { servedModel }),
+        ...(reasoning && {
+          providerState: providerState(PROVIDER, this.endpoint, request.model, { reasoning }, text,
+            truncated ? [] : [...said.values()].map((call) => toToolCall(call).call)),
+        }),
+      });
       for await (const data of readSse(response.body, signal)) {
         checkAbort(signal);
         if (data === "[DONE]") {
           if (!finished) throw invalidStream(MSG.missingFinishReason);
-          yield { type: "end", ...(truncated && { truncated }), ...(servedModel && { servedModel }) };
+          yield end();
           return;
         }
         let chunk: unknown;
@@ -158,7 +179,7 @@ export class ChatCompletionsAdapter implements ProviderAdapter {
           if (!isObject(chunk.usage)) throw invalidStream(MSG.invalidUsage);
           const usage = parseUsage(chunk.usage);
           if (Object.keys(usage).length > 0) yield { type: "usage", usage };
-          yield { type: "end", ...(truncated && { truncated }), ...(servedModel && { servedModel }) };
+          yield end();
           return;
         }
         const failure = streamError(chunk);
@@ -177,10 +198,12 @@ export class ChatCompletionsAdapter implements ProviderAdapter {
             throw invalidStream(MSG.invalidChoiceOrder);
           }
           const delta = choice.delta;
+          if (typeof delta.reasoning_content === "string") reasoning += delta.reasoning_content;
           if (delta.content !== undefined && delta.content !== null) {
             if (typeof delta.content !== "string")
               throw invalidStream(MSG.contentNotString);
             if (delta.content) {
+              text += delta.content;
               yield { type: "text-delta", text: delta.content };
               checkAbort(signal);
             }
@@ -189,7 +212,9 @@ export class ChatCompletionsAdapter implements ProviderAdapter {
             if (!Array.isArray(delta.tool_calls))
               throw invalidStream(MSG.toolCallsNotArray);
             for (const call of delta.tool_calls) {
-              yield toolDelta(call, calls);
+              const event = toolDelta(call, calls);
+              appendToolDelta(said, event);
+              yield event;
               checkAbort(signal);
             }
           }
@@ -227,7 +252,19 @@ export class ChatCompletionsAdapter implements ProviderAdapter {
   }
 }
 
-function toChatMessage(message: ModelMessage) {
+const PROVIDER = "chat-completions";
+
+/** The thoughts behind a message, for the service they came from. Others neither need them nor should see them. */
+function reasoningOf(message: ModelMessage, endpoint: string): string | undefined {
+  const state = message.role === "assistant" ? message.providerState : undefined;
+  if (!state) return undefined;
+  if (state.version !== 1 || state.provider !== PROVIDER || !isObject(state.data) || typeof state.data.reasoning !== "string")
+    throw incompatibleHistory();
+  return state.endpoint === endpoint ? state.data.reasoning : undefined;
+}
+
+function toChatMessage(message: ModelMessage, endpoint: string) {
+  const reasoning = reasoningOf(message, endpoint);
   if (message.role === "tool")
     return {
       role: "tool",
@@ -249,6 +286,7 @@ function toChatMessage(message: ModelMessage) {
   return {
     role: message.role,
     content: message.content,
+    ...(reasoning !== undefined && { reasoning_content: reasoning }),
     ...(message.role === "assistant" &&
       message.toolCalls?.length && {
         tool_calls: message.toolCalls.map((call) => ({
@@ -268,7 +306,7 @@ interface PendingCall {
   name: string;
 }
 
-function toolDelta(raw: unknown, calls: Map<number, PendingCall>): ModelEvent {
+function toolDelta(raw: unknown, calls: Map<number, PendingCall>): Extract<ModelEvent, { type: "tool-call-delta" }> {
   if (
     !isObject(raw) ||
     !Number.isSafeInteger(raw.index) ||
