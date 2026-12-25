@@ -1,0 +1,532 @@
+<page id="overview" group="Get started" title="Add an AI chatbot to your application" nav="Overview">
+<lead>Turnweave is a stateless SDK for chatbots and coding agents. You declare a model and tools. The SDK runs the agent loop, streaming, retries, and limits, while your application keeps the data, permissions, and chat history.</lead>
+<agent>
+Evaluate whether @turnweave/gateway fits this project. Do not change any files yet.
+
+1. Find the backend framework, the authentication, the database, and the services a chatbot could use.
+2. Check the requirements: Node.js 22 or later, ESM, and a Chat Completions-compatible endpoint.
+3. Propose the first use case: the tools it needs, whether each one reads or writes, and where the chat history would be stored.
+4. List anything that would block the integration, and the questions I have to answer.
+
+Package: https://www.npmjs.com/package/@turnweave/gateway (the unscoped "turnweave" package is unrelated).
+</agent>
+<h2 id="packages">Packages</h2>
+<table><thead><tr><th>Package</th><th>Use it to</th></tr></thead><tbody>
+<tr><td><code>@turnweave/gateway</code></td><td>Run chat turns with streaming, tools, approvals, and recovery. No dependencies</td></tr>
+<tr><td><code>@turnweave/coding</code></td><td>Let an agent read, search, and edit a codebase and run commands. See <a href="#coding">Coding agents</a></td></tr>
+<tr><td><code>@turnweave/mcp</code></td><td>Give the model access to MCP servers. See <a href="#mcp">MCP servers</a></td></tr>
+</tbody></table>
+<h2 id="agent-prompts">Working with a coding agent</h2>
+<p>Every page of this guide starts with an <strong>agent prompt</strong> for that topic. Copy it into Claude Code, Codex, or Cursor in your own repository. To hand over the whole integration at once, use the <a href="#prompt">full prompt</a>.</p>
+<h2 id="limits">Not included in this version</h2>
+<table><thead><tr><th>Feature</th><th>Status</th></tr></thead><tbody>
+<tr><td>Dedicated adapters for Anthropic, Gemini, and OpenAI Responses</td><td>Not scheduled. Use a Chat Completions-compatible endpoint</td></tr>
+<tr><td>Conversation storage</td><td>Not planned. This belongs in your application</td></tr>
+</tbody></table>
+</page>
+
+<page id="install" group="Get started" title="Installation and quickstart" nav="Installation and quickstart">
+<lead>Install the package and stream your first answer. This takes a few minutes and one file.</lead>
+<agent>
+Install @turnweave/gateway in this project and prove that it works.
+
+1. Check that the project uses Node.js 22 or later and ESM. If it does not, stop and tell me.
+2. Run: npm install @turnweave/gateway (or the equivalent for our package manager). Keep the @turnweave/ scope.
+3. Read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+4. Create a small script on the backend that streams one answer to the terminal. Read CHAT_COMPLETIONS_URL, MODEL, and MODEL_KEY from the environment, and never hard-code a key.
+5. Add the variables to our example environment file, without values.
+
+Run the script if the variables are set. Otherwise give me the exact command.
+</agent>
+<steps>
+<step title="Install the package">
+<p>You need Node.js 22 or later and a project that uses ESM (<code>"type": "module"</code>).</p>
+<pre><code>npm install @turnweave/gateway</code></pre>
+<p>Always include <code>@turnweave/</code>. The unscoped <code>turnweave</code> package on npm is an unrelated project.</p>
+</step>
+<step title="Create a script" id="quickstart">
+<pre><code>{{file:chatbot/quickstart.mjs}}</code></pre>
+</step>
+<step title="Run it with your model">
+<p>For example, with a local Ollama server:</p>
+<pre><code>CHAT_COMPLETIONS_URL=http://localhost:11434/v1/chat/completions \
+MODEL=qwen3 MODEL_KEY=ollama node quickstart.mjs</code></pre>
+<p>The answer appears in your terminal as it is generated.</p>
+</step>
+</steps>
+<div class="warn"><p><strong>Run the SDK on your backend.</strong> Never call it from a browser, because that would expose your model key.</p></div>
+</page>
+
+<page id="how" group="Get started" title="How a turn works" nav="How a turn works">
+<lead>A turn starts with a question from the user and ends when the model has answered it. In between, the model may call tools several times.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+
+Then explain how a chat turn would run in this project. Do not change any files.
+
+- Trace one realistic question from the HTTP request to the final answer: authentication, loading the history, the model, each tool, saving, and the response.
+- For every step, name the existing file or function that would be involved, or say that it is missing.
+- Mark where identity comes from, and where a user could reach data of another user.
+</agent>
+<h2>Steps</h2>
+<ol class="steps">
+<li><p>The SDK sends the system prompt, conversation, and tool descriptions to the model, and retries if the model is overloaded.</p></li>
+<li><p>It passes each piece of text to you as soon as it arrives.</p></li>
+<li><p>If the model calls a tool, the SDK assembles the arguments, validates them against the schema, checks permissions, calls your function, and returns the result to the model. If the tool fails, the model is told so that it can correct itself.</p></li>
+<li><p>This repeats until the model finishes its answer. The SDK then emits <code>done</code> with the updated conversation.</p></li>
+</ol>
+<h2>What stays in your application</h2>
+<p>The SDK does not store conversations and does not read configuration files or environment variables. Create the gateway once and share it between all users.</p>
+</page>
+
+<page id="chatbot" group="Get started" title="Complete chatbot" nav="Complete chatbot">
+<lead>Look up orders, remember the conversation, stream to the browser, and stop the model when the user closes the tab.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md. Then read the example in node_modules/@turnweave/gateway/examples/chatbot (assistant.ts, server.ts, client.ts).
+
+Build a chatbot like it in this project:
+- Purpose: <what users should be able to ask>
+- Data to look up: <existing service or function>
+
+Requirements:
+- Use our framework, authentication, and database instead of the demo parts at the top of server.ts.
+- The conversation key includes the tenant and the user. Save messages only after done.
+- Stream events to the UI, but never send messages or error details to the browser.
+- Abort the turn when the client disconnects.
+- Test with a fake provider: a lookup, a second turn with history, and a user who must not see data of another tenant.
+</agent>
+<steps>
+<step title="Assistant and tool">
+<pre><code>{{file:chatbot/assistant.ts}}</code></pre>
+</step>
+<step title="Streaming endpoint">
+<p>Replace the three parts at the top with your own service, authentication, and database.</p>
+<pre><code>{{file:chatbot/server.ts}}</code></pre>
+<p>Run <code>node server.ts</code> with Node.js 22.18 or later, or <code>npx tsx server.ts</code>. Set <code>CHAT_COMPLETIONS_URL</code> and <code>MODEL</code> as in the quickstart.</p>
+</step>
+<step title="Calling it from the UI">
+<p>This file runs in the browser:</p>
+<pre><code>{{file:chatbot/client.ts}}</code></pre>
+</step>
+</steps>
+<div class="warn"><p><strong>Your service enforces permissions.</strong> The model can send any order number. The lookup function must check that the user in <code>context</code> is allowed to see the record.</p></div>
+</page>
+
+<page id="tools" group="Build" title="Defining tools" nav="Defining tools">
+<lead>A tool is a function of your backend that the model may call. You describe it, and the SDK validates the arguments and runs it.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+
+Then turn this existing function into a tool: <file and function>
+
+- Write a description that tells the model when to use the tool, with an example of the input.
+- Declare effect: 'write' if it changes anything at all. Otherwise use 'read'.
+- Set additionalProperties: false and required in the inputSchema. Do not use $ref or allOf.
+- Take the user from context, never from the arguments, and check permissions on every record.
+- Return only the fields that the model needs. Put data for the UI in data.
+- Pass signal on to database and network calls.
+
+Test valid input, invalid input, no result, and a record that belongs to someone else.
+</agent>
+<table><thead><tr><th>Field</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>A unique name, such as <code>orders_find</code></td></tr>
+<tr><td><code>description</code></td><td>Tells the model when to use the tool. A clear description leads to better choices</td></tr>
+<tr><td><code>effect</code></td><td><code>'read'</code>, or <code>'write'</code> if the tool changes anything. <code>write</code> tools require <code>authorize</code></td></tr>
+<tr><td><code>inputSchema</code></td><td>JSON Schema of the arguments</td></tr>
+<tr><td><code>execute</code></td><td><code>(input, context, signal)</code>, returning a Promise of a string or <code>{ content, data, isError }</code>. Omit it for tools that <a href="#approval">run in the browser</a></td></tr>
+</tbody></table>
+<p>The model only reads <code>content</code>. <code>data</code> is included in the <code>tool-result</code> event, so that you can render a table or card. Use <code>isError: true</code> to report a business error in your own words.</p>
+<div class="warn"><p><code>effect</code> is your declaration. The SDK cannot verify what your function does. If a turn breaks off after a tool has written, the write is not rolled back, so make sure that tools that write are safe to call again.</p></div>
+<h2 id="schema">Schema</h2>
+<p>Supported keywords are <code>type</code>, <code>properties</code>, <code>required</code>, <code>additionalProperties</code>, <code>propertyNames</code>, <code>items</code>, <code>enum</code>, <code>const</code>, <code>anyOf</code>, <code>oneOf</code>, <code>pattern</code>, and limits on numbers, lengths, and item counts. <code>format</code> is only a hint for the model. Other keywords, such as <code>$ref</code>, cause an error at startup.</p>
+<p>With Zod 4, generate the schema from Zod and let Zod fill in the defaults:</p>
+<pre><code>const Input = z.object({ code: z.string().regex(/^ORD\d+$/), limit: z.number().int().max(50).default(10) })
+
+const tool: ReadTool&lt;Principal&gt; = {
+  name: 'orders_find', description: 'Look up orders', effect: 'read',
+  inputSchema: z.toJSONSchema(Input, { io: 'input' }),
+  execute: (input, principal, signal) =&gt; orders.find(Input.parse(input), principal, signal),
+}</code></pre>
+</page>
+
+<page id="override" group="Build" title="Controlling tool calls" nav="Controlling tool calls">
+<lead>Hooks let you change arguments, check permissions, mask results, and log errors, without writing your own loop.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+
+Then add control over tool calls to our gateway:
+- authorize: connect it to our existing permission check. Deny with a reason that the model can explain to the user.
+- afterTool: mask <card numbers, emails, or other personal data> before results reach the model.
+- onToolError: send the actual error to our logger with the tool name.
+
+Do not modify the shared tool definitions. Use overrides if one deployment needs a different implementation. Test that a denied call never runs the tool, and that masked values do not reach the fake provider.
+</agent>
+<pre><code>const ai = createGateway&lt;Principal&gt;({
+  model, provider,
+  tools: sharedTools,
+  overrides: { read_file: { execute: ({ path }, user) =&gt; s3.read(user, String(path)) } },
+  beforeTool: async call =&gt; ({ arguments: { ...call.arguments, limit: 20 } }),
+  authorize: async (call, tool, user) =&gt; await mayUse(user, call) ? 'allow' : { deny: 'You can only view your own orders.' },
+  afterTool: async (call, result) =&gt; ({ ...result, content: maskCards(result.content) }),
+  onToolError: (error, call) =&gt; logger.error({ tool: call.name, error }),
+})</code></pre>
+<h2>Hooks</h2>
+<table><thead><tr><th>Option</th><th>Use</th></tr></thead><tbody>
+<tr><td><code>overrides</code></td><td>Replaces <code>execute</code>, <code>description</code>, or <code>inputSchema</code> of a tool. The original is not modified. An unknown name causes an error at startup</td></tr>
+<tr><td><code>beforeTool</code></td><td>Returns <code>{ arguments }</code> to change the arguments, <code>{ output }</code> to answer in place of the tool, or nothing</td></tr>
+<tr><td><code>authorize</code></td><td>Returns <code>'allow'</code>, <code>'ask'</code> to <a href="#approval">ask the user</a>, or <code>{ deny: reason }</code>. The reason is sent to the model</td></tr>
+<tr><td><code>afterTool</code></td><td>Shortens or masks the result before it is sent to the model</td></tr>
+<tr><td><code>onToolError</code></td><td>Receives the actual error when a tool or hook fails. The model only learns that the tool failed</td></tr>
+</tbody></table>
+<h2>Order of execution</h2>
+<p>The order is <code>beforeTool</code>, <code>authorize</code>, the tool, <code>afterTool</code>. <code>authorize</code> always sees the final arguments, so changing them cannot bypass permissions. If a hook throws, the tool does not run or its result does not reach the model.</p>
+</page>
+
+<page id="approval" group="Build" title="Waiting for user approval" nav="Waiting for user approval">
+<lead>Pause the turn before a sensitive action, ask the user, and resume it later, in any process.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md. Then read node_modules/@turnweave/gateway/examples/chatbot/approval.ts.
+
+Require approval from the user before these tools run: <tool names>
+
+- authorize returns 'ask' for them.
+- Store state (JSON) on the server with the conversation. Send only the run ID and pending to the browser.
+- Add an endpoint that accepts the run ID and a decision for each callId. Read and delete state in a single database operation, so that a double click runs the tool once.
+- Build the UI that shows what will happen, using the arguments in pending.
+- If the user asks something else, continue with the messages of suspended and discard state.
+
+Test approve, reject, approving twice, and a decision by a different user.
+</agent>
+<p>When <code>authorize</code> returns <code>'ask'</code>, the turn pauses and ends with <code>suspended</code>. Save <code>state</code>, show <code>pending</code> to the user, and close the request. Once the user decides, another request resumes the turn, even on a different server or after a restart.</p>
+<h2>Example</h2>
+<pre><code>{{file:chatbot/approval.ts}}</code></pre>
+<h2>Decisions</h2>
+<table><thead><tr><th>Decision</th><th>Effect</th></tr></thead><tbody>
+<tr><td><code>{ callId, type: 'approve' }</code></td><td>The tool runs with exactly the arguments shown in <code>pending</code></td></tr>
+<tr><td><code>{ callId, type: 'reject', reason }</code></td><td>The tool does not run, and the model is told. <code>reason</code> is optional</td></tr>
+<tr><td><code>{ callId, type: 'result', output }</code></td><td>The result of a tool that ran in the browser, or what you found out when it was <a href="#checkpoint">unclear whether a tool had written</a></td></tr>
+</tbody></table>
+<h2>Behavior to know about</h2>
+<ul>
+<li><strong>If the user asks something else instead of deciding,</strong> continue with the <code>messages</code> of <code>suspended</code> and discard <code>state</code>. The model knows that the action was not performed.</li>
+<li><strong><code>authorize</code> is called again on resume.</strong> If a permission was revoked in the meantime, <code>deny</code> takes precedence. <code>beforeTool</code> does not run again.</li>
+<li><strong>Several tool calls in one turn</strong> run in the order given by the model. Calls that follow a pending call also wait. If a decision is missing, the turn pauses again and keeps the decisions already made in the new <code>state</code>.</li>
+<li><strong>Tools that run in the browser</strong> are declared without <code>execute</code>. The turn pauses with <code>reason: 'client-tool'</code>.</li>
+<li><code>maxRounds</code>, <code>maxToolCalls</code>, and <code>usage</code> apply to the whole turn. <code>deadlineMs</code> applies to each request and does not include the time spent waiting.</li>
+</ul>
+<div class="warn"><p><strong>Keep <code>state</code> on the server.</strong> Anyone who can change it decides which tools run. Accept only the turn ID, <code>callId</code>, and the decision from the browser.</p><p><strong>A server can crash while a tool is writing.</strong> See <a href="#checkpoint">Preventing duplicate writes</a>.</p></div>
+</page>
+
+<page id="checkpoint" group="Build" title="Preventing duplicate writes" nav="Preventing duplicate writes">
+<lead>A server can crash while a tool is writing. Checkpoints tell you what completed, so that a refund is never paid twice.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md. Then read node_modules/@turnweave/gateway/examples/chatbot/checkpoint.ts.
+
+Make this tool safe against crashes and repeated calls: <tool name>
+
+- Store operationKey with the record it creates, under a UNIQUE constraint. For an existing key, return the earlier result.
+- Save state in onCheckpoint, overwriting the previous one. Remove it when the turn is complete.
+- Add a recovery job for turns whose process has died. Only one worker may take each turn.
+- For calls with reason 'unknown-outcome', look up operationKey. Send result if it was written, and approve if it was not.
+- Give the tool a toolTimeoutMs that is long enough.
+
+Test a crash before the write and a crash after it. In both cases exactly one record must exist. If we have nowhere to store the key, stop and tell me.
+</agent>
+<p>If a server crashes while a tool is writing, nobody knows whether the write went through. Running the tool again could refund a customer twice. Set <code>onCheckpoint</code> to save the turn around every <code>write</code> tool. The SDK then asks you what happened instead of running the tool again.</p>
+<h2>Example</h2>
+<pre><code>{{file:chatbot/checkpoint.ts}}</code></pre>
+<h2>Recovering after a crash</h2>
+<ol>
+<li><strong>Before a tool runs</strong>, the SDK waits for <code>onCheckpoint</code>. If it throws, the turn ends and the tool does not run. The SDK also saves as soon as the model calls a tool that writes, so a crash while <code>authorize</code> waits for the user does not require another model request.</li>
+<li><strong>After a crash</strong>, call <code>ai.run({ state, decisions: [], context })</code> with the last saved <code>state</code>. The interrupted tool is in <code>pending</code> with <code>reason: 'unknown-outcome'</code>.</li>
+<li><strong>Look up <code>operationKey</code></strong> in your system. If the write went through, send <code>result</code>. If it did not, send <code>approve</code>, and the tool runs again with the same key. If you cannot find out, send <code>reject</code>, and the model tells the user that the outcome is unknown.</li>
+</ol>
+<h2>Behavior to know about</h2>
+<ul>
+<li><strong><code>operationKey</code></strong> is in the fourth argument of the tool: <code>execute(input, context, signal, { callId, operationKey })</code>. It is 64 characters long and stays the same when the same call runs again, so you can use it as an <code>Idempotency-Key</code>.</li>
+<li><strong>If the user asks something else instead of resuming,</strong> get the conversation from <code>conversationOf(state)</code>, append the new question, and discard <code>state</code>. The model knows which tools completed and which outcomes are unknown.</li>
+<li><strong>If the model fails after a tool has written,</strong> resume from <code>state</code> in the same way. The result of the tool is already there, so it does not run again.</li>
+<li>A tool that exceeds <code>toolTimeoutMs</code> counts as failed, not as <code>unknown-outcome</code>, although it may still complete the write. Give tools that write enough time.</li>
+</ul>
+<div class="warn"><p><strong>The SDK alone does not guarantee exactly-once writes.</strong> Your backend must reject duplicate <code>operationKey</code> values, and only one request may resume a given <code>state</code>.</p></div>
+</page>
+
+<page id="long" group="Build" title="Long conversations" nav="Long conversations">
+<lead>Compaction keeps a conversation within the context window of the model, without losing the current question.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+
+Then turn on compaction for our chatbot.
+
+- Find the context window of the model we use, and set maxInputTokens to about 80% of it.
+- Save done.messages for the next turn as before. It is then the compacted conversation.
+- If the UI shows old messages, store a separate full copy for display.
+- Remove any code of ours that cuts or summarizes the history.
+- Optional: add a button that calls ai.compact between two turns.
+
+Test with a low maxInputTokens and a fake provider: the turn completes, and the current question reaches the model unchanged.
+</agent>
+<pre><code>createGateway({
+  model, provider,
+  compaction: { maxInputTokens: 100_000 }, // about 80% of the model's context window
+})</code></pre>
+<h2>What the SDK does</h2>
+<p>By default, the SDK sends the full history, so a long enough conversation exceeds the limit of the model. With <code>compaction</code>, whenever a request would exceed <code>maxInputTokens</code>, the SDK replaces long results of earlier tool calls with a note. If the request is still above half of the limit, the SDK asks the model to summarize the older part. The current question and the latest steps are always kept verbatim.</p>
+<div class="warn"><p><strong><code>done.messages</code> is then the compacted conversation.</strong> Save it for the next turn as usual. To show users the full conversation, store a separate copy.</p></div>
+<p>Token counts are estimates, calibrated with the numbers that the provider reports. A summary requires an additional model call, which is added to <code>done.usage</code> but does not count toward <code>maxRounds</code>. If summarizing fails, the turn continues. <code>maxInputTokens</code> also accepts a function, <code>(context) =&gt; number | undefined</code>, where <code>undefined</code> turns compaction off for that turn.</p>
+<h2>Compacting on demand</h2>
+<p>To summarize on demand, for example when the user clicks a button, call this between two turns:</p>
+<pre><code>const { messages, summarized } = await ai.compact({ messages: history, focus: 'order ORD001', signal })</code></pre>
+<p><code>focus</code> is optional. <code>compact</code> keeps the last message unchanged, works even if <code>compaction</code> is off, and throws if the model fails.</p>
+<h2>Showing context usage</h2>
+<p>To display context usage, call <code>await ai.contextUsage({ messages, context, totalTokens })</code>. It returns the tokens used by the prompt, each tool, the conversation, tool calls, and tool results, without calling the model. <code>totalTokens</code> is optional and is the number that the provider last reported. The split between the parts is an estimate.</p>
+</page>
+
+<page id="create-gateway" group="Reference" title="<code>createGateway</code>" nav="createGateway">
+<lead>Creates the gateway. Call it once at startup and share it between all users.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md. Then compare it with the options table for createGateway in node_modules/@turnweave/gateway/dist/gateway.d.ts.
+
+Review how this project calls createGateway. Report first, and wait for my OK before changing anything:
+- Is it created once, instead of on every request?
+- Do all write tools have authorize, and is onCheckpoint set?
+- Is onToolError connected to our logging?
+- Do the limits fit our use case, and is a deadline set?
+- Is the model key read from the environment on the server only?
+</agent>
+<h2>Options</h2>
+<table><thead><tr><th>Option</th><th>Default</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>model</code></td><td>Required</td><td>Model name, passed to the provider unchanged</td></tr>
+<tr><td><code>provider</code></td><td>Required</td><td><code>ChatCompletionsAdapter</code>, or an object with a <code>stream(request, signal)</code> function</td></tr>
+<tr><td><code>instructions</code></td><td>None</td><td>System prompt: a string, or a function that receives <code>context</code> and returns a string. It is not part of <code>messages</code></td></tr>
+<tr><td><code>tools</code></td><td><code>[]</code></td><td>Tools that the model may call. Invalid definitions are reported immediately</td></tr>
+<tr><td><code>overrides</code></td><td><code>{}</code></td><td>Replaces parts of a tool by name. See <a href="#override">Controlling tool calls</a></td></tr>
+<tr><td><code>authorize</code>, <code>beforeTool</code>, <code>afterTool</code>, <code>onToolError</code></td><td>None</td><td>See <a href="#override">Controlling tool calls</a></td></tr>
+<tr><td><code>onCheckpoint</code></td><td>None. Recommended with <code>write</code> tools</td><td>Saves the turn before and after each tool that writes. See <a href="#checkpoint">Preventing duplicate writes</a></td></tr>
+<tr><td><code>compaction</code></td><td>Off</td><td>Shortens long conversations. See <a href="#long">Long conversations</a></td></tr>
+<tr><td><code>limits</code></td><td>See <a href="#bounds">Limits and retries</a></td><td>Number of rounds and tool calls, time, and output size</td></tr>
+<tr><td><code>retry</code></td><td>2 retries</td><td>Retries when the model is overloaded. Set <code>false</code> to disable</td></tr>
+</tbody></table>
+</page>
+
+<page id="stream" group="Reference" title="<code>ai.stream</code> and <code>ai.run</code>" nav="stream and run">
+<lead>Run one turn. <code>stream</code> yields events as they happen, and <code>run</code> returns only the final one.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+
+Then connect the event stream to our UI:
+- Append text-delta to the answer. Show a status while a tool runs, between tool-call and tool-result.
+- Handle both endings, done and suspended. A failure makes the iterator throw, and there is no error event.
+- Send { type: 'done' } to the browser without messages, because messages contains tool results.
+- Save done.messages unmodified, including providerState.
+- Let the user stop an answer by aborting the signal.
+
+Test with a fake provider that streams text, calls a tool, and then fails in the middle of an answer.
+</agent>
+<pre><code>for await (const event of ai.stream({ messages, context, signal })) { /* ... */ }
+
+const { text, messages: next, usage } = await ai.run({ messages, context, signal })</code></pre>
+<p><code>run</code> takes the same arguments and returns the final event directly, either <code>done</code> or <code>suspended</code>. Use it when you do not need streaming. For a single question without history, call <code>ai.stream('question', context, signal)</code>.</p>
+<table><thead><tr><th>Argument</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>messages</code></td><td>The conversation, ending with the new question <code>{ role: 'user', content }</code>. <code>system</code> messages are not accepted</td></tr>
+<tr><td><code>context</code></td><td>Data for your tools, usually the authenticated user. It is not sent to the model. Pass <code>undefined</code> if you do not need it</td></tr>
+<tr><td><code>signal</code></td><td>Optional <code>AbortSignal</code> that stops the model and the tools</td></tr>
+</tbody></table>
+<h2 id="events">Events</h2>
+<table><thead><tr><th>Event</th><th>Fields</th><th>Use</th></tr></thead><tbody>
+<tr><td><code>text-delta</code></td><td><code>text</code>, <code>round</code></td><td>Append it to the answer on screen. <code>round</code> increases after each round of tool calls, so you can tell introductory text from the answer</td></tr>
+<tr><td><code>tool-call</code></td><td><code>id</code>, <code>name</code></td><td>Show a “looking up” status. The SDK calls the tool, so do not call it yourself. Arguments are omitted because events often go straight to the browser. To display them, pass a callback in <code>context</code> and call it from <code>beforeTool</code></td></tr>
+<tr><td><code>tool-result</code></td><td><code>id</code>, <code>name</code>, <code>ok</code>, <code>data</code></td><td>Clear the status. <code>data</code> is what the tool returned for the UI</td></tr>
+<tr><td><code>usage</code></td><td><code>usage</code></td><td>Tokens reported by the provider. May be emitted several times. The total is in <code>done</code></td></tr>
+<tr><td><code>compaction</code></td><td><code>summarized</code>, <code>beforeTokens</code>, <code>afterTokens</code></td><td>The history has been compacted. Only emitted if <code>compaction</code> is on</td></tr>
+<tr><td><code>done</code></td><td><code>text</code>, <code>messages</code>, <code>usage</code></td><td>The turn is complete. Save <code>messages</code> for the next turn</td></tr>
+<tr><td><code>suspended</code></td><td><code>text</code>, <code>messages</code>, <code>usage</code>, <code>state</code>, <code>pending</code></td><td>Emitted instead of <code>done</code> when the turn waits for the user. See <a href="#approval">Waiting for user approval</a></td></tr>
+</tbody></table>
+<p>On failure, the <code>for await</code> loop throws, and neither <code>done</code> nor <code>suspended</code> is emitted.</p>
+<h2 id="history">History</h2>
+<p>Save <code>done.messages</code> unmodified. On the next turn, append the new question and pass it back. If you need to shorten the history, cut right before a <code>user</code> message, as <code>recentTurns</code> does above. The SDK rejects a history in which a tool call is separated from its result.</p>
+<div class="warn"><p><strong>Keep <code>messages</code> on the server.</strong> It contains tool results. Do not send it to the browser, and do not accept the array from the browser.</p></div>
+</page>
+
+<page id="bounds" group="Reference" title="Limits and retries" nav="Limits and retries">
+<lead>Every turn has limits on rounds, tool calls, time, and output, so that a confused model cannot run forever.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+
+Then choose limits and retries for our chatbot.
+
+- Look at our tools: how many rounds does a realistic question need, and how long does the slowest tool take?
+- Set maxRounds, maxToolCalls, toolTimeoutMs, and deadlineMs accordingly. Keep deadlineMs below the timeout of our server or proxy.
+- Handle LimitError with a friendly message, and log its code.
+- Remove our own retries around the gateway, because the SDK already retries.
+
+Explain each value in one sentence.
+</agent>
+<pre><code>createGateway({
+  model, provider,
+  limits: { maxRounds: 8, toolTimeoutMs: 10_000, deadlineMs: 120_000 },
+  retry: { maxRetries: 3 },
+})</code></pre>
+<h2>Limits</h2>
+<table><thead><tr><th><code>limits</code></th><th>Default</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>maxRounds</code></td><td>5</td><td>Number of model calls, including the final answer. Throws <code>LimitError</code> when exceeded</td></tr>
+<tr><td><code>maxToolCalls</code></td><td>20</td><td>Total number of tool calls in the turn. Throws <code>LimitError</code> when exceeded</td></tr>
+<tr><td><code>maxOutputTokens</code></td><td>Set by the provider</td><td>Length of each model reply. Throws <code>LimitError</code> when exceeded</td></tr>
+<tr><td><code>deadlineMs</code></td><td>None</td><td>Duration of the whole turn, including the time you spend reading the stream. Throws <code>LimitError</code> when exceeded</td></tr>
+<tr><td><code>toolTimeoutMs</code></td><td>30000</td><td>Duration of each tool call. When exceeded, the model is told that the tool failed and the turn continues</td></tr>
+<tr><td><code>maxToolOutputBytes</code></td><td>32768</td><td>Size of a tool result. The excess is cut off, and the model is told</td></tr>
+</tbody></table>
+<p>The adapter sends <code>maxOutputTokens</code> as <code>max_tokens</code>. If your model does not accept that name, do not set this limit.</p>
+<h2>Retries</h2>
+<table><thead><tr><th><code>retry</code></th><th>Default</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>maxRetries</code></td><td>2</td><td>Number of retries for each model call</td></tr>
+<tr><td><code>baseDelayMs</code></td><td>500</td><td>First delay, which doubles after each attempt. A delay requested by the provider takes precedence</td></tr>
+<tr><td><code>maxDelayMs</code></td><td>8000</td><td>Longest delay. If the provider requests more, the SDK reports the error immediately</td></tr>
+</tbody></table>
+<p>The SDK only retries errors that are likely to be temporary, and only if nothing of that reply has been emitted. Users never see repeated text.</p>
+</page>
+
+<page id="config" group="Reference" title="Model configuration" nav="Model configuration">
+<lead>Connect any endpoint that is compatible with Chat Completions and supports streaming and tool calls.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+
+Then connect our gateway to this model: <provider and model name>
+
+- Read the endpoint, model, and key from our existing configuration. Validate them at startup.
+- endpoint is the full URL, including /chat/completions. Omit apiKey if there is none.
+- If the server rejects stream_options, set includeUsage: false.
+- To set temperature or reasoningEffort, wrap the provider instead of changing the SDK.
+
+Verify with one real request that streams text, and one that calls a tool. Tell me before you use a paid model.
+</agent>
+<p>The SDK does not read environment variables. Read them yourself and pass them to <code>ChatCompletionsAdapter</code>:</p>
+<h2>Options</h2>
+<table><thead><tr><th>Option</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>endpoint</code></td><td>The full URL. The SDK does not append <code>/chat/completions</code></td></tr>
+<tr><td><code>apiKey</code></td><td>Sent as a <code>Bearer</code> token. Omit it if there is no key, because an empty string is an error</td></tr>
+<tr><td><code>headers</code></td><td>Additional headers. <code>Authorization</code>, <code>Cookie</code>, <code>Host</code>, and headers managed by the adapter cannot be set</td></tr>
+<tr><td><code>includeUsage</code></td><td><code>true</code> by default: requests token counts through <code>stream_options</code>. Set <code>false</code> if your server rejects this field</td></tr>
+<tr><td><code>baseUrl</code></td><td>Used if <code>endpoint</code> is a relative path</td></tr>
+</tbody></table>
+<h2>Endpoints</h2>
+<table><thead><tr><th>Provider</th><th><code>endpoint</code></th></tr></thead><tbody>
+<tr><td>OpenAI</td><td><code>https://api.openai.com/v1/chat/completions</code></td></tr>
+<tr><td>DeepSeek</td><td><code>https://api.deepseek.com/chat/completions</code></td></tr>
+<tr><td>Ollama</td><td><code>http://localhost:11434/v1/chat/completions</code></td></tr>
+<tr><td>LiteLLM, vLLM, OpenRouter</td><td>The Chat Completions URL of the service</td></tr>
+</tbody></table>
+<h2>Reasoning and other settings</h2>
+<p>For reasoning models such as DeepSeek, the SDK keeps <code>reasoning_content</code> in <code>messages</code> and sends it back when the model needs it, but does not stream it. Save <code>messages</code> unmodified, including <code>providerState</code>.</p>
+<p>The endpoint must support streaming and tool calling. To set <code>temperature</code> or <code>reasoningEffort</code>, wrap the provider:</p>
+<pre><code>const provider: ProviderAdapter = {
+  stream: (request, signal) =&gt; base.stream({ ...request, temperature: 0.2 }, signal),
+}</code></pre>
+</page>
+
+<page id="errors" group="Reference" title="Error handling" nav="Error handling">
+<lead>Configuration mistakes are reported at startup. Failures during a turn make the stream throw a typed error.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+
+Then add error handling to our chat endpoint.
+
+- Distinguish ProviderError, LimitError, TypeError, and an aborted signal.
+- Log code, status, and our request ID. Never log the model key or the full conversation.
+- Show users a generic message, never the text of the error.
+- Do not save a turn that failed. If it has a checkpoint, make it possible to resume.
+- For context_exceeded, turn on compaction or lower its limit.
+
+Test every case with a fake provider that throws.
+</agent>
+<h2>Error types</h2>
+<table><thead><tr><th>Error</th><th>Cause</th><th>What to do</th></tr></thead><tbody>
+<tr><td><code>ConfigError</code></td><td>Invalid endpoint, key, header, or limit</td><td>Correct the configuration</td></tr>
+<tr><td><code>ToolConfigError</code></td><td>Invalid tool or <code>overrides</code>, reported at startup</td><td>Check <code>code</code> and <code>tool</code></td></tr>
+<tr><td><code>TypeError</code></td><td><code>messages</code> is empty, contains a <code>system</code> message, or has unpaired tool calls and results</td><td>Check how you save and shorten the history</td></tr>
+<tr><td><code>ProviderError</code></td><td>The model refused, is still overloaded after the retries, or the stream is corrupt</td><td>Check <code>code</code>, <code>status</code>, and <code>retryAfterMs</code>. <code>context_exceeded</code> means that the conversation is too long: turn on <a href="#long"><code>compaction</code></a> or lower its limit</td></tr>
+<tr><td><code>LimitError</code></td><td>A limit of the turn was exceeded, or the model keeps repeating itself</td><td>Check <code>code</code>: <code>max_rounds</code>, <code>max_tool_calls</code>, <code>max_output_tokens</code>, <code>deadline</code>, or <code>repetition</code></td></tr>
+<tr><td><code>AbortError</code></td><td>You aborted <code>signal</code></td><td>Ignore it</td></tr>
+</tbody></table>
+<p>Tool failures are not in this table: the turn continues, and the error goes to <code>onToolError</code>.</p>
+</page>
+
+<page id="coding" group="Agents" title="Coding agents" nav="Coding agents">
+<lead>Build an agent that reads, searches, and edits a codebase and runs commands, with approval, rules, and undo.</lead>
+<agent>
+Install @turnweave/gateway and @turnweave/coding, then read node_modules/@turnweave/coding/README.md and the example in its examples/coding directory.
+
+Build a coding agent for: <what it should do, and for which repositories>
+
+- Start with codingAgent in read-only mode. Add approve only if the agent has to change files or run commands.
+- Only the value true permits a change. Show the user the diff or the command, and escape it before you display it.
+- Deny what must never happen, such as 'run_command:git push *'. Never approve automatically when danger is set.
+- This is not a sandbox. If users we do not trust can reach it, run it in a container without credentials.
+
+Test in a temporary repository: a question, an approved edit, a rejected edit, and a denied command.
+</agent>
+<h2>Setup</h2>
+<p>Install both packages:</p>
+<pre><code>npm install @turnweave/gateway @turnweave/coding</code></pre>
+<p><code>ask.mjs</code> answers questions about the project in the current directory:</p>
+<pre><code>{{file:coding/ask.mjs}}</code></pre>
+<p>The tools cannot read outside <code>workspaceRoot</code>, and they block secret files such as <code>.env</code> and private keys by default. Everything they read is sent to the model provider.</p>
+<h2 id="coding-edit">Editing files and running commands</h2>
+<p>To let the agent edit files and run commands, add <code>approve</code>. Only the answer <code>true</code> gives permission:</p>
+<pre><code>...codingAgent({
+  workspaceRoot: process.cwd(),
+  approve: async (request, context, signal) =&gt; request.kind === 'change'
+    ? askUser(request.change.path, request.change.diff, signal)
+    : askUser(request.command.command, request.command.danger, signal),
+  permissions: { allow: ['run_command:npm test'], deny: ['run_command:git push *'] },
+})</code></pre>
+<p><code>codingAgent</code> combines the tools, prompt, limits, rules, and the <code>AGENTS.md</code> file of the repository. Set <code>mode</code> to <code>ask</code>, <code>auto</code>, <code>read-only</code>, or <code>plan</code>. If a file changes while a change waits for approval, nothing is written.</p>
+<h2 id="skills">Skills</h2>
+<p>A <strong>skill</strong> is a set of instructions for one kind of task, stored in a directory with a <code>SKILL.md</code> file. The prompt contains only its name and description. The model loads the instructions with the <code>load_skill</code> tool when needed. The package includes <code>code-review</code>, <code>frontend-design</code>, <code>problem-solving</code>, <code>repository-discovery</code>, and <code>skill-creator</code>. Add your own directories with <code>skills: [{ source: 'project', path }, builtinSkills]</code>. If names collide, the directory listed first wins. Pass <code>[]</code> to disable skills.</p>
+<div class="warn"><p><strong>This is not a sandbox.</strong> A command can do anything that your process can do.</p></div>
+<p>The README of the coding package describes all options, the rule syntax, and how to use individual tools.</p>
+</page>
+
+<page id="mcp" group="Agents" title="MCP servers" nav="MCP servers">
+<lead>Let the model use the tools of any MCP server that runs over stdio.</lead>
+<agent>
+Install @turnweave/mcp and read node_modules/@turnweave/mcp/README.md. Also read the "Mandatory rules" section of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+
+Then connect this MCP server to our gateway: <name, absolute command path, and arguments>
+
+- Load the configuration from a file that only we control, never from user input.
+- mcpTool is a write tool, so add it to authorize. Ask the user before each call, unless I tell you that the server is safe.
+- Treat the output as untrusted data. It must not change permissions or instructions.
+- Each call starts a new process with a 30-second limit. If the server needs to keep state, stop and tell me.
+
+List the tools of the server first and show them to me.
+</agent>
+<h2>Setup</h2>
+<pre><code>npm install @turnweave/gateway @turnweave/mcp</code></pre>
+<p>Parse the configuration, register <code>mcpTool</code>, and decide on every call in <code>authorize</code>:</p>
+<pre><code>import { createGateway } from '@turnweave/gateway'
+import { mcpTool, parseServers, requestServer } from '@turnweave/mcp'
+
+const servers = parseServers('{ "mcpServers": { "docs": { "command": "/usr/bin/node", "args": ["/opt/docs/server.mjs"] } } }')
+
+const ai = createGateway({
+  model, provider,
+  tools: [mcpTool(servers)],
+  authorize: (call, tool) =&gt; (tool.effect === 'write' ? 'ask' : 'allow'),
+})</code></pre>
+<p>You can also call a server yourself, for example to show its tools to the user:</p>
+<pre><code>await requestServer(servers.get('docs')!, signal) // list the tools
+await requestServer(servers.get('docs')!, signal, 'search', { q: 'x' }) // call a tool</code></pre>
+<h2>Behavior to know about</h2>
+<ul>
+<li><strong><code>command</code> must be an absolute path.</strong> Only load configuration from sources you trust.</li>
+<li><strong>The server runs with the permissions of the operating system user.</strong> <code>mcpTool</code> is a <code>write</code> tool, so <code>authorize</code> decides on every call.</li>
+<li><strong>Each call starts a new process</strong> with a 30-second limit. Servers that need to keep state between calls are not supported.</li>
+<li>The output is untrusted data. It is truncated at 30,000 characters, with a note that says so.</li>
+</ul>
+</page>
+
+<page id="prompt" group="Agents" title="Full integration prompt" nav="Full prompt">
+<lead>Hand over the whole integration at once. Fill in “My requirements” and paste the prompt into the coding agent in your repository. The agent does not need to read this guide.</lead>
+<fullprompt></fullprompt>
+</page>

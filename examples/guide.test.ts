@@ -9,14 +9,30 @@ import { recentTurns } from './chatbot/assistant.ts'
 import { createOrderDesk, type ChatStore } from './chatbot/approval.ts'
 import { createRefundDesk, type Payments, type TurnStore } from './chatbot/checkpoint.ts'
 import { chat } from './chatbot/client.ts'
+import { buildGuide } from '../scripts/build-guide.mjs'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 describe('the guide', () => {
+  const guide = read('../docs/sdk-guide.html')
   const entities: Record<string, string> = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&amp;': '&' }
-  const blocks = [...read('../docs/sdk-guide.html').matchAll(/<pre[^>]*><code>([\s\S]*?)<\/code><\/pre>/g)].map(([, code]) =>
-    code.replace(/&(?:lt|gt|quot|amp);/g, entity => entities[entity]).trim(),
+  const blocks = [...guide.matchAll(/<pre[^>]*><code>([\s\S]*?)<\/code><\/pre>/g)].map(([, code]) =>
+    code
+      .replace(/<\/?span[^>]*>/g, '')
+      .replace(/&(?:lt|gt|quot|amp);/g, entity => entities[entity])
+      .trim(),
   )
+
+  it('is up to date. If not, run `npm run docs`', () => {
+    expect(guide === buildGuide()).toBe(true)
+  })
+
+  it('has a prompt for agents on every page, and no broken links', () => {
+    for (const page of guide.split('<article ').slice(1)) expect(page).toMatch(/<figcaption>(Agent|Full agent) prompt</)
+    const ids = [...guide.matchAll(/\bid="([^"]+)"/g)].map(([, id]) => id)
+    expect(new Set(ids).size).toBe(ids.length)
+    for (const [, target] of guide.matchAll(/href="#([^"]+)"/g)) expect(ids).toContain(target)
+  })
 
   it.each([
     'chatbot/quickstart.mjs',
@@ -37,7 +53,7 @@ describe('the guide', () => {
 
   it('and the prompt name the version of the package', () => {
     const { version } = JSON.parse(read('../packages/gateway/package.json'))
-    expect(read('../docs/sdk-guide.html')).toContain(`version <strong>${version}</strong>`)
+    expect(guide).toContain(`>v${version}<`)
     expect(read('../docs/agent-prompt.md')).toContain(`@turnweave/gateway ${version}`)
   })
 })

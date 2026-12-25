@@ -2,6 +2,10 @@
 
 All packages share one version number. Before 1.0, a minor release (such as 0.2.0) may change the API.
 
+## Unreleased
+
+- New SDK guide with one page per topic, search, a dark theme, and a prompt for coding agents on every page.
+
 ## 0.1.2
 
 - First release on npm.

@@ -17,6 +17,10 @@ export default tseslint.config(
     },
   },
   {
+    files: ['docs/guide/*.js'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     files: ['packages/*/src/**/*.ts'],
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: import.meta.dirname } },
     // A forgotten promise is an error that nobody sees.

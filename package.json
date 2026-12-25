@@ -33,6 +33,7 @@
     "typecheck": "tsc -p packages/gateway/tsconfig.json && tsc -p packages/coding/tsconfig.json && tsc -p packages/mcp/tsconfig.json && tsc -p examples/tsconfig.json",
     "test": "vitest run",
     "test:live": "vitest run --config vitest.live.config.ts",
+    "docs": "node scripts/build-guide.mjs",
     "check:pack": "node scripts/check-pack.mjs",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
