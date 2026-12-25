@@ -1,7 +1,13 @@
 type ChatEvent =
   | { type: 'text-delta'; text: string; round: number }
   | { type: 'tool-call'; id: string; name: string }
-  | { type: 'tool-result'; id: string; name: string; ok: boolean; data?: unknown }
+  | {
+      type: 'tool-result'
+      id: string
+      name: string
+      ok: boolean
+      data?: unknown
+    }
   | { type: 'usage'; usage: object }
   | { type: 'done' }
   | { type: 'error'; message: string }
@@ -17,7 +23,10 @@ export async function chat(
     method: 'POST',
     signal,
     body: JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
   })
   if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`)
   const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()

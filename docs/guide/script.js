@@ -4,9 +4,16 @@ const links = [...document.querySelectorAll('.side a')]
 let spots = []
 
 /** Opens the page that holds the target of the address. */
-function open() {
-  const target = document.getElementById(decodeURIComponent(location.hash.slice(1))) ?? pages[0]
-  if (target.id === 'content') return target.focus()
+function open(event) {
+  let target = pages[0]
+  try {
+    target = document.getElementById(decodeURIComponent(location.hash.slice(1))) ?? target
+  } catch { /* not a valid address */ }
+  if (target.id === 'content') {
+    target.focus()
+    if ($('article.open')) return
+    target = pages[0]
+  }
   const page = target.closest('article') ?? pages[0]
   for (const other of pages) other.classList.toggle('open', other === page)
   for (const link of links) {
@@ -26,7 +33,14 @@ function open() {
   closeMenu()
   if (target === page) scrollTo(0, 0)
   else target.scrollIntoView()
+  if (event) {
+    // Keyboards and screen readers go on from here.
+    const place = target === page ? page.querySelector('h1') : target
+    place.tabIndex = -1
+    place.focus({ preventScroll: true })
+  }
   mark()
+  document.dispatchEvent(new Event('pagechange'))
 }
 function mark() {
   const reach = innerHeight * 0.6
@@ -82,6 +96,9 @@ document.addEventListener('click', async event => {
     button.classList.add('done')
     say('Copied')
   } catch {
+    // On phones the prompt is closed, and hidden text cannot be selected.
+    const more = button.closest('.agent:not(.all)')?.querySelector('.more')
+    more?.click()
     getSelection().selectAllChildren(code)
     say('Press Ctrl+C')
   }

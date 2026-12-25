@@ -7,10 +7,15 @@ const ai = createGateway({
     endpoint: process.env.CHAT_COMPLETIONS_URL,
     ...(process.env.MODEL_KEY && { apiKey: process.env.MODEL_KEY }),
   }),
-  ...codingAgent({ workspaceRoot: process.cwd() }), // read-only, because there is no approve
+  // Read-only, because there is no `approve`.
+  ...codingAgent({ workspaceRoot: process.cwd() }),
 })
 
-for await (const event of ai.stream(process.argv[2] ?? 'What does this project do?', undefined)) {
+for await (const event of ai.stream(
+  process.argv[2] ?? 'What does this project do?',
+  undefined,
+)) {
   if (event.type === 'text-delta') process.stdout.write(event.text)
-  if (event.type === 'tool-result') console.error(`· ${event.name}`, event.data ?? 'failed')
+  if (event.type === 'tool-result')
+    console.error(`· ${event.name}`, event.data ?? 'failed')
 }

@@ -4,7 +4,7 @@ const TURN = [
   { at: 'call out model', say: 'Turnweave sends the conversation and the tool descriptions to the model.' },
   { at: 'model back', say: 'The model does not know the order, so it asks for a tool.' },
   { at: 'validate events', say: 'Turnweave reports the call and validates the arguments against the schema of the tool.', log: [['tool-call', 'orders_find']] },
-  { at: 'allow', say: 'It checks permissions. authorize can allow the call, deny it, or ask the user first.' },
+  { at: 'allow', say: 'It checks permissions. `authorize` can allow the call, deny it, or ask the user first.' },
   { at: 'run out tool', say: 'It runs your function, with a time limit.' },
   { at: 'tool back events', say: 'The result goes into the conversation. If the tool fails, the model is told.', log: [['tool-result', 'ok: true']] },
   { at: 'repeat call out model', say: 'The loop repeats: the model is called again, now with the result.' },
@@ -26,8 +26,15 @@ function player(figure) {
     const { at, say: text } = TURN[step]
     const lit = at.split(' ')
     for (const part of parts) part.classList.toggle('lit', lit.includes(part.dataset.at))
-    say.textContent = text
-    count.textContent = `${step + 1} / ${TURN.length}`
+    say.replaceChildren(
+      ...text.split('`').map((part, index) => {
+        if (index % 2 === 0) return part
+        const code = document.createElement('code')
+        code.textContent = part
+        return code
+      }),
+    )
+    count.textContent = `Step ${step + 1} of ${TURN.length}`
     line.style.transform = `scaleX(${(step + 1) / TURN.length})`
     back.disabled = step === 0
     next.disabled = step === TURN.length - 1
@@ -82,6 +89,8 @@ function player(figure) {
   play.addEventListener('click', () => run(!playing))
   back.addEventListener('click', () => go(-1))
   next.addEventListener('click', () => go(1))
+  document.addEventListener('pagechange', () => playing && !figure.offsetParent && run(false))
+  still.addEventListener('change', () => playing && still.matches && run(false))
   show(0)
   const start = new IntersectionObserver(
     ([entry]) => {
