@@ -1,6 +1,6 @@
 import { readFile, readdir } from 'node:fs/promises'
 import { join } from 'node:path'
-import { isSecret } from '../workspace/workspace-paths.js'
+import { isSecretFile } from '../workspace/workspace-paths.js'
 
 const SECRET_NAME = /key|token|secret|passw|passphrase|credential|cookie|auth|_(pass|pwd|dsn)$/i
 const URL_WITH_PASSWORD = /:\/\/[^/\s:@]*:[^/\s@]+@/
@@ -15,7 +15,7 @@ export async function valuesOfEnvFiles(...directories: string[]): Promise<string
   const values: string[] = []
   for (const directory of new Set(directories)) {
     const names = await readdir(directory).catch(() => [])
-    for (const name of names.filter(name => /^\.env/i.test(name) && isSecret(name))) {
+    for (const name of names.filter(name => /^\.env/i.test(name) && isSecretFile(name))) {
       const text = await readFile(join(directory, name), 'utf8').catch(() => '')
       for (const [, value] of text.matchAll(/^\s*(?:export\s+)?[\w.-]+\s*=\s*(.*?)\s*$/gm)) values.push(value.replace(/^(["'`])(.*)\1.*$/, '$2').replace(/\s+#.*$/, ''))
     }

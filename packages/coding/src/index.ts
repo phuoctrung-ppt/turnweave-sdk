@@ -3,5 +3,6 @@ export { editingTools, type EditingTools, type EditingToolsOptions, type FileCha
 export { commandTools, type CommandTools, type CommandToolsOptions, type CommandRequest } from './tools/shell.js'
 export { codingAgent, type CodingAgent, type CodingAgentOptions, type ApprovalRequest } from './profile.js'
 export type { PermissionRules } from './policy/permissions.js'
-export { initPrompt, type CodingMode } from './prompts/prompt.js'
+export { initPrompt, reviewPrompt, type CodingMode, type ReviewRequest } from './prompts/prompt.js'
 export { loadProjectInstructions, type ProjectInstructions } from './prompts/project-instructions.js'
+export { isSecretFile } from './workspace/workspace-paths.js'

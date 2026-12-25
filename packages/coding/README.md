@@ -58,6 +58,8 @@ Luật là `tool` hoặc `tool:mẫu`. `*` là mọi tool của gói này.
 
 `initPrompt(focus?)` trả câu yêu cầu viết `AGENTS.md`, để làm lệnh như `/init`. `loadProjectInstructions(root)` cho biết file nào đang được dùng.
 
+`reviewPrompt({ diff, leftOut?, focus? })` trả câu yêu cầu review một thay đổi, để làm lệnh như `/review`. Nên chạy ở mode `read-only`. Bạn tự lấy diff, và nội dung đó được gửi cho model, nên hãy bỏ các file mà `isSecretFile(path)` trả `true`: đó là cùng danh sách mà các tool đang giấu.
+
 `AGENTS.md` đến từ repo, nên repo lạ có thể viết vào đó điều bạn không muốn. Prompt nói rõ file này không cho thêm quyền, nhưng đừng dùng `auto` trên repo bạn không tin.
 
 ## Dùng riêng từng tool

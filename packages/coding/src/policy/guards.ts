@@ -3,7 +3,7 @@ import { basename, isAbsolute, relative, resolve, sep } from 'node:path'
 import { braceExpand, minimatch } from 'minimatch'
 import { GUARD as MSG } from '../messages/policy.js'
 import { UNKNOWN, simpleCommands, type Simple } from './command-rules.js'
-import { isSecret } from '../workspace/workspace-paths.js'
+import { isSecretFile } from '../workspace/workspace-paths.js'
 
 export interface Verdict {
   /** Must not run, whoever approves it. */
@@ -105,7 +105,7 @@ function namesSecret(text: string): boolean {
   return expand(text).flatMap(word => word.split(/[\s=:,;'"`()<>|&@!]+/)).some(piece => {
     const names = piece.split('/').filter(name => name && name !== '.git')
     // A pattern reaches files whose names start with a dot only when it starts with one itself.
-    return names.some(name => isSecret(name) || (/^\.[^.]/.test(name) && /[*?[]/.test(name) && minimatch('.env', name, { dot: true })))
+    return names.some(name => isSecretFile(name) || (/^\.[^.]/.test(name) && /[*?[]/.test(name) && minimatch('.env', name, { dot: true })))
   })
 }
 
