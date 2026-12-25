@@ -1,13 +1,12 @@
 <page id="overview" group="Get started" title="Add an AI chatbot to your application" nav="Overview">
+<hero>
 <lead>Turnweave is a stateless SDK for chatbots and coding agents. You declare a model and tools. The SDK runs the agent loop, streaming, retries, and limits, while your application keeps the data, permissions, and chat history.</lead>
-<div class="strip"><code>npm install @turnweave/gateway</code><a href="#install">Get started{{icon:arrow}}</a></div>
+<div class="strip"><code>npm install @turnweave/gateway</code>{{copy}}<a href="#install">Get started{{icon:arrow}}</a></div>
+</hero>
 <figure class="flow" aria-label="How Turnweave fits into an application">
-<div class="app"><h3>Your application</h3><ul><li>Sign-in and permissions</li><li>Chat history</li><li>User interface</li></ul></div>
-<div class="wire"><span>question, history</span>{{icon:arrow}}{{icon:arrow}}<span>event stream</span></div>
-<div class="loop"><h3>Turnweave</h3><ol><li>Call the model</li><li>Validate arguments</li><li>Check permissions</li><li>Run the tool</li></ol><p>{{icon:repeat}}Repeats until the answer is complete</p></div>
-<div class="wire"><span>messages, tools</span>{{icon:arrow}}{{icon:arrow}}<span>text, tool calls</span></div>
-<div class="ends"><div><h3>Your model</h3><p>Any Chat Completions endpoint</p></div><div><h3>Your tools</h3><p>Functions, services, MCP</p></div></div>
+{{flow}}
 </figure>
+<p class="under"><a href="#how">Play a turn step by step</a> to see what happens between the question and the answer.</p>
 <agent>
 Evaluate whether @turnweave/gateway fits this project. Do not change any files yet.
 
@@ -76,6 +75,19 @@ Then explain how a chat turn would run in this project. Do not change any files.
 - For every step, name the existing file or function that would be involved, or say that it is missing.
 - Mark where identity comes from, and where a user could reach data of another user.
 </agent>
+<h2>Play a turn</h2>
+<figure class="player" aria-label="A turn, step by step">
+<div class="flow">
+{{flow}}
+</div>
+<div class="line"></div>
+<div class="desk">
+<div class="tell"><p class="say"></p>
+<div class="keys"><button class="play button dark" type="button">{{icon:play}}{{icon:pause}}<span>Play</span></button><button class="back button" type="button" aria-label="Previous step">{{icon:left}}</button><button class="next button" type="button" aria-label="Next step">{{icon:right}}</button><span class="count"></span></div></div>
+<ol class="log" aria-label="What your application receives"></ol>
+</div>
+</figure>
+<h2>What the SDK does</h2>
 <steps>
 <step title="Call the model">
 <p>The SDK sends the system prompt, conversation, and tool descriptions to the model, and retries if the model is overloaded.</p>

@@ -154,7 +154,64 @@ pre code { font: inherit; }
 .loop .icon { margin-top: 0.1rem; color: #c5f58a; }
 .wire { display: grid; justify-items: center; gap: 0.1rem; padding: 0 0.4rem; color: var(--muted); font-size: 0.6875rem; line-height: 1.35; text-align: center; }
 .wire .icon { width: 1.4rem; height: 1.4rem; color: var(--ink); }
-.wire .icon:nth-of-type(2) { transform: rotate(180deg); }
+.wire i { position: relative; display: block; line-height: 0; }
+.wire i + i { transform: rotate(180deg); }
+.wire i::after { content: ''; position: absolute; left: -0.55rem; top: calc(50% - 3px); width: 6px; height: 6px; border-radius: 50%; background: var(--link); opacity: 0; }
+.home .wire i::after { animation: run 2.6s ease-in-out infinite; }
+.home .wire i + i::after { animation-delay: 1.3s; }
+.hero:has(.paused) + .body .wire i::after { animation: none; }
+
+.home { max-width: none; padding: 0; }
+.home > .body { max-width: 47.5rem; margin: 0 auto; padding: 3rem 1.5rem 5rem; }
+.hero { position: relative; overflow: hidden; background: radial-gradient(60rem 34rem at 82% 40%, #164a3a, #0b2a21 62%, #092019); color: #cfe0d7; }
+.hero canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.hero > div { position: relative; max-width: 60rem; min-height: 33rem; margin: 0 auto; padding: 3.25rem 2.5rem 3rem; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; pointer-events: none; }
+.hero > div > * { pointer-events: auto; }
+.hero .crumbs { position: absolute; top: 2.25rem; color: #a5bfb3; }
+.hero .crumbs b, .hero h1 { color: #fbfdf9; }
+.hero h1 { max-width: 25rem; margin-top: 2rem; font-size: clamp(2.25rem, 4.2vw, 3.25rem); line-height: 1.04; letter-spacing: -0.03em; }
+.hero .lead { max-width: 25rem; font-size: 0.9375rem; line-height: 1.75; }
+.hero .strip { margin: 0; background: #fbfdf9; border-color: transparent; box-shadow: 0 10px 34px rgb(0 0 0 / 30%); }
+.hero .strip > code { color: #1d1d1b; }
+.hero .copy { align-self: center; margin-right: 0.6rem; color: #55605a; }
+.hero .copy:hover { background: #e6ebe6; color: #1d1d1b; }
+.hero :focus-visible { outline-color: #c5f58a; }
+.pause { position: absolute; right: 1.25rem; bottom: 1.25rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; background: rgb(6 24 18 / 55%); border: 1px solid rgb(255 255 255 / 22%); border-radius: 3px; color: #fbfdf9; }
+.pause[hidden] { display: none; }
+.pause:hover { background: rgb(6 24 18 / 85%); }
+.pause .icon:nth-of-type(1), .pause.paused .icon:nth-of-type(2), .play .icon:nth-of-type(2), .play.on .icon:nth-of-type(1) { display: none; }
+.pause.paused .icon:nth-of-type(1), .play.on .icon:nth-of-type(2) { display: block; }
+.under { margin-bottom: 2.5rem; color: var(--muted); font-size: 0.875rem; }
+
+.player { margin: 1.25rem 0 1.75rem; background: var(--raised); border: 1px solid var(--line); border-radius: 3px; box-shadow: var(--shadow); }
+.player .flow { margin: 0; border: 0; border-radius: 0; background-color: var(--bg); }
+.player [data-at] { transition: transform 0.35s cubic-bezier(0.3, 1.4, 0.5, 1), box-shadow 0.3s, background 0.3s, border-color 0.3s, color 0.3s, opacity 0.3s; }
+.player .app.lit, .player .ends > .lit { border-color: var(--link); box-shadow: 0 0 0 3px color-mix(in srgb, var(--link) 22%, transparent), var(--shadow); transform: translateY(-3px); }
+.player .loop li.lit { background: #c5f58a; color: #12392d; transform: translateX(5px); font-weight: 600; }
+.player .loop li.lit::before { color: #12392d; }
+.player .wire i { opacity: 0.28; }
+.player .wire i.lit { opacity: 1; }
+.player .wire i.lit .icon { color: var(--link); }
+.player .wire i.lit::after { animation: run 0.9s ease-in-out infinite; }
+.player .lit .icon { stroke-width: 2.4; }
+.loop p.lit { color: #c5f58a; }
+.loop p.lit .icon { animation: spin 1.1s ease-in-out; }
+.line { height: 2px; background: var(--link); transform: scaleX(0); transform-origin: left; transition: transform 0.45s ease-out; }
+.desk { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); border-top: 1px solid var(--line); }
+.tell { display: flex; flex-direction: column; justify-content: space-between; gap: 1.25rem; min-height: 13.5rem; padding: 1.4rem 1.25rem 1.25rem; }
+.tell .say { margin: 0; color: var(--ink); font-size: 1rem; line-height: 1.65; }
+.keys { display: flex; align-items: center; gap: 0.5rem; }
+.keys .button { min-width: 2.25rem; height: 2.25rem; }
+.keys .play { min-width: 6rem; }
+.keys .button:disabled { opacity: 0.4; cursor: default; box-shadow: none; }
+.count { margin-left: auto; color: var(--muted); font: 0.75rem var(--mono); }
+article .log { margin: 0; padding: 1.25rem; background: var(--code); border-left: 1px solid var(--line); list-style: none; font: 0.75rem/1.6 var(--mono); }
+article .log li { display: grid; grid-template-columns: 5.8rem minmax(0, 1fr); gap: 0.6rem; margin: 0 0 0.55rem; }
+.log b { color: var(--keyword); font-weight: 500; }
+.log .you b, .log .done b { color: var(--link); }
+.log span { color: var(--ink); }
+.log .fresh { animation: enter 0.35s ease-out both; }
+.word { animation: enter 0.3s ease-out both; }
 
 .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin: 1.25rem 0 1.75rem; }
 .cards a { display: flex; flex-direction: column; align-items: flex-start; padding: 1.1rem; background: var(--raised); border: 1px solid var(--line); border-radius: 3px; box-shadow: var(--shadow); color: var(--text); font-size: 0.8125rem; line-height: 1.6; text-decoration: none; }
@@ -186,6 +243,13 @@ td:first-child code { overflow-wrap: normal; }
 .turn a:last-child { text-align: right; }
 .turn small { display: block; color: var(--muted); font-size: 0.8125rem; font-weight: 400; }
 
+.js article.open:not(.home) > *, .js .home.open > .body { animation: enter 0.32s ease-out both; }
+.copy.done .icon { animation: pop 0.3s cubic-bezier(0.3, 1.7, 0.5, 1); }
+@keyframes enter { from { opacity: 0; transform: translateY(7px); } }
+@keyframes pop { from { transform: scale(0.3); } }
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes run { 0% { opacity: 0; translate: 0; } 25%, 75% { opacity: 1; } 100% { opacity: 0; translate: 2.1rem; } }
+
 @media (max-width: 78rem) {
   .grid { grid-template-columns: 16rem minmax(0, 1fr); }
   .top { grid-template-columns: 16rem minmax(0, 1fr) auto; }
@@ -215,8 +279,17 @@ td:first-child code { overflow-wrap: normal; }
   .wire { grid-template-columns: 1fr auto auto 1fr; align-items: center; gap: 0.6rem; padding: 0.6rem 0; font-size: 0.75rem; }
   .wire span:first-child { text-align: right; }
   .wire span:last-child { text-align: left; }
-  .wire .icon { transform: rotate(90deg); }
-  .wire .icon:nth-of-type(2) { transform: rotate(-90deg); }
+  .wire i { transform: rotate(90deg); }
+  .wire i + i { transform: rotate(-90deg); }
+  .home > .body { padding: 2rem 1.25rem 4rem; }
+  .hero > div { min-height: 0; padding: 1.75rem 1.25rem 19rem; }
+  .hero .crumbs { position: static; }
+  .hero h1 { margin-top: 0; }
+  .hero .strip { align-self: stretch; display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .hero .strip a { grid-column: 1 / -1; }
+  .desk { grid-template-columns: minmax(0, 1fr); }
+  .tell { min-height: 11.5rem; }
+  article .log { min-height: 11rem; border: 0; border-top: 1px solid var(--line); }
   .walk > li { padding-left: 0; }
   .walk > li::before { display: none; }
   .walk h2 { padding-left: 2.75rem; }
@@ -224,11 +297,12 @@ td:first-child code { overflow-wrap: normal; }
   .strip > code { align-self: flex-start; }
   .strip a { justify-content: space-between; border: 0; border-top: 1px solid var(--line); }
 }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }
 @media print {
   .top, .side, .toc, .turn, .copy, .js .more { display: none; }
   .grid { display: block; }
   .js article { display: block; break-before: page; }
+  .hero canvas, .pause, .keys { display: none; }
   .js .agent:not(.all) pre { max-height: none; mask: none; }
 }
 </style>
@@ -239,6 +313,9 @@ td:first-child code { overflow-wrap: normal; }
 <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.500L19 7.5"/></symbol>
 <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
 <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+<symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+<symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentcolor"/></symbol>
+<symbol id="i-pause" viewBox="0 0 24 24"><path d="M9 5.5v13M15 5.5v13" stroke-width="2.6"/></symbol>
 <symbol id="i-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></symbol>
 <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7zm0 0v4h4"/></symbol>
 <symbol id="i-terminal" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9 0h7"/></symbol>
@@ -260,15 +337,18 @@ td:first-child code { overflow-wrap: normal; }
 <div class="grid">
 <nav id="nav" class="side" aria-label="Documentation"><section><h2>Get started</h2><a href="#overview">Overview</a><a href="#install">Installation and quickstart</a><a href="#how">How a turn works</a><a href="#chatbot">Complete chatbot</a></section><section><h2>Build</h2><a href="#tools">Defining tools</a><a href="#override">Controlling tool calls</a><a href="#approval">Waiting for user approval</a><a href="#checkpoint">Preventing duplicate writes</a><a href="#long">Long conversations</a></section><section><h2>Reference</h2><a href="#create-gateway">createGateway</a><a href="#stream">stream and run</a><a href="#bounds">Limits and retries</a><a href="#config">Model configuration</a><a href="#errors">Error handling</a></section><section><h2>Agents</h2><a href="#coding">Coding agents</a><a href="#mcp">MCP servers</a><a href="#prompt">Full prompt</a></section><button id="theme" type="button" aria-label="Switch between light and dark"><span><svg class="icon" aria-hidden="true"><use href="#i-sun"/></svg></span><span><svg class="icon" aria-hidden="true"><use href="#i-moon"/></svg></span></button></nav>
 <main id="content" tabindex="-1">
-<article id="overview"><p class="crumbs"><span>Docs</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Get started</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><b>Overview</b></p><h1>Add an AI chatbot to your application</h1><p class="lead">Turnweave is a stateless SDK for chatbots and coding agents. You declare a model and tools. The SDK runs the agent loop, streaming, retries, and limits, while your application keeps the data, permissions, and chat history.</p>
-<div class="strip"><code>npm install @turnweave/gateway</code><a href="#install">Get started<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+<article id="overview" class="home"><header class="hero"><canvas aria-hidden="true"></canvas><div><p class="crumbs"><span>Docs</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Get started</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><b>Overview</b></p><h1>Add an AI chatbot to your application</h1>
+<p class="lead">Turnweave is a stateless SDK for chatbots and coding agents. You declare a model and tools. The SDK runs the agent loop, streaming, retries, and limits, while your application keeps the data, permissions, and chat history.</p>
+<div class="strip"><code>npm install @turnweave/gateway</code><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button><a href="#install">Get started<svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></a></div>
+</div><button class="pause" type="button" hidden><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg></button></header><div class="body">
 <figure class="flow" aria-label="How Turnweave fits into an application">
-<div class="app"><h3>Your application</h3><ul><li>Sign-in and permissions</li><li>Chat history</li><li>User interface</li></ul></div>
-<div class="wire"><span>question, history</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span>event stream</span></div>
-<div class="loop"><h3>Turnweave</h3><ol><li>Call the model</li><li>Validate arguments</li><li>Check permissions</li><li>Run the tool</li></ol><p><svg class="icon" aria-hidden="true"><use href="#i-repeat"/></svg>Repeats until the answer is complete</p></div>
-<div class="wire"><span>messages, tools</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg><span>text, tool calls</span></div>
-<div class="ends"><div><h3>Your model</h3><p>Any Chat Completions endpoint</p></div><div><h3>Your tools</h3><p>Functions, services, MCP</p></div></div>
+<div class="app" data-at="app"><h3>Your application</h3><ul><li>Sign-in and permissions</li><li>Chat history</li><li>User interface</li></ul></div>
+<div class="wire"><span>question, history</span><i data-at="ask"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></i><i data-at="events"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></i><span>event stream</span></div>
+<div class="loop"><h3>Turnweave</h3><ol><li data-at="call">Call the model</li><li data-at="validate">Validate arguments</li><li data-at="allow">Check permissions</li><li data-at="run">Run the tool</li></ol><p data-at="repeat"><svg class="icon" aria-hidden="true"><use href="#i-repeat"/></svg>Repeats until the answer is complete</p></div>
+<div class="wire"><span>messages, arguments</span><i data-at="out"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></i><i data-at="back"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></i><span>text, results</span></div>
+<div class="ends"><div data-at="model"><h3>Your model</h3><p>Any Chat Completions endpoint</p></div><div data-at="tool"><h3>Your tools</h3><p>Functions, services, MCP</p></div></div>
 </figure>
+<p class="under"><a href="#how">Play a turn step by step</a> to see what happens between the question and the answer.</p>
 <section class="agent" aria-label="Agent prompt"><h2 class="plain">Ask your coding agent</h2><p>Paste this prompt into Claude Code, Codex, or Cursor.</p><figure class="code prompt"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Agent prompt</span><button class="copy button dark" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy prompt</span></button></figcaption><pre tabindex="0"><code>Evaluate whether @turnweave/gateway fits this project. Do not change any files yet.
 
 1. Find the backend framework, the authentication, the database, and the services a chatbot could use.
@@ -290,7 +370,7 @@ Package: https://www.npmjs.com/package/@turnweave/gateway (the unscoped "turnwea
 <tr><td>Dedicated adapters for Anthropic, Gemini, and OpenAI Responses</td><td>Not scheduled. Use a Chat Completions-compatible endpoint</td></tr>
 <tr><td>Conversation storage</td><td>Not planned. This belongs in your application</td></tr>
 </tbody></table></div>
-<nav class="turn" aria-label="Previous and next page"><span></span><a href="#install"><small>Next</small>Installation and quickstart</a></nav></article>
+<nav class="turn" aria-label="Previous and next page"><span></span><a href="#install"><small>Next</small>Installation and quickstart</a></nav></div></article>
 <article id="install"><p class="crumbs"><span>Docs</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Get started</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><b>Installation and quickstart</b></p><h1>Installation and quickstart</h1><p class="lead">Install the package and stream your first answer. This takes a few minutes and one file.</p>
 <section class="agent" aria-label="Agent prompt"><h2 class="plain">Ask your coding agent</h2><p>Paste this prompt into Claude Code, Codex, or Cursor.</p><figure class="code prompt"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Agent prompt</span><button class="copy button dark" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy prompt</span></button></figcaption><pre tabindex="0"><code>Install @turnweave/gateway in this project and prove that it works.
 
@@ -340,6 +420,23 @@ Then explain how a chat turn would run in this project. Do not change any files.
 - Trace one realistic question from the HTTP request to the final answer: authentication, loading the history, the model, each tool, saving, and the response.
 - For every step, name the existing file or function that would be involved, or say that it is missing.
 - Mark where identity comes from, and where a user could reach data of another user.</code></pre></figure><button class="more button" type="button" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span>Show full prompt</span></button></section>
+<h2 id="how-play-a-turn">Play a turn</h2>
+<figure class="player" aria-label="A turn, step by step">
+<div class="flow">
+<div class="app" data-at="app"><h3>Your application</h3><ul><li>Sign-in and permissions</li><li>Chat history</li><li>User interface</li></ul></div>
+<div class="wire"><span>question, history</span><i data-at="ask"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></i><i data-at="events"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></i><span>event stream</span></div>
+<div class="loop"><h3>Turnweave</h3><ol><li data-at="call">Call the model</li><li data-at="validate">Validate arguments</li><li data-at="allow">Check permissions</li><li data-at="run">Run the tool</li></ol><p data-at="repeat"><svg class="icon" aria-hidden="true"><use href="#i-repeat"/></svg>Repeats until the answer is complete</p></div>
+<div class="wire"><span>messages, arguments</span><i data-at="out"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></i><i data-at="back"><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></i><span>text, results</span></div>
+<div class="ends"><div data-at="model"><h3>Your model</h3><p>Any Chat Completions endpoint</p></div><div data-at="tool"><h3>Your tools</h3><p>Functions, services, MCP</p></div></div>
+</div>
+<div class="line"></div>
+<div class="desk">
+<div class="tell"><p class="say"></p>
+<div class="keys"><button class="play button dark" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span>Play</span></button><button class="back button" type="button" aria-label="Previous step"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button><button class="next button" type="button" aria-label="Next step"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button><span class="count"></span></div></div>
+<ol class="log" aria-label="What your application receives"></ol>
+</div>
+</figure>
+<h2 id="how-what-the-sdk-does">What the SDK does</h2>
 <ol class="walk">
 <li><h2 id="step-how-1"><span class="number">1</span>Call the model</h2>
 <p>The SDK sends the system prompt, conversation, and tool descriptions to the model, and retries if the model is overloaded.</p>
@@ -1179,7 +1276,7 @@ for (const button of document.querySelectorAll('.more')) {
 document.addEventListener('click', async event => {
   const button = event.target.closest('.copy')
   if (!button) return
-  const code = button.closest('figure').querySelector('code')
+  const code = button.closest('figure, .strip').querySelector('code')
   const label = button.querySelector('span')
   const say = text => {
     if (label) label.textContent = text
@@ -1246,6 +1343,312 @@ document.addEventListener('keydown', event => {
   }
 })
 open()
+/** The cloth on the first page: 26 threads in 3D, drawn with WebGL. Without it, the page shows only its background. */
+function weave(canvas) {
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: true, premultipliedAlpha: true })
+  if (!gl) return
+  const THREADS = 26
+  const LENGTH = 260
+  const ROUND = 10
+  const vertex = `
+    attribute vec3 a;
+    uniform float time, grow;
+    uniform vec2 turn, shift, zoom;
+    varying vec3 normal, eye;
+    varying float along, thread, around;
+    const float GAP = .52;
+    vec3 path(float t, float n) {
+      float across = step(13., n);
+      float lane = mod(n, 13.) - 6.;
+      float s = mix(-7.5, 7.5, t);
+      float loose = smoothstep(3.4, 7., abs(s));
+      float side = mod(n, 2.) * 2. - 1.;
+      float lift = cos(3.14159 * s / GAP) * side * .178 * (1. - loose);
+      lift *= across * 2. - 1.;
+      float wave = sin(s * 1.1 + n * 1.7 + time * .7) * loose;
+      float lay = lane * GAP * (1. + loose * .5) + wave * .3;
+      vec3 p = across > .5 ? vec3(lay, lift, s) : vec3(s, lift, lay);
+      p.y += .26 * sin(p.x * .75 + time * .55) + .2 * sin(p.z * .9 - time * .43 + p.x * .3);
+      p.y += loose * (cos(s * .9 + n * 2.3 + time * .6) * .4 - .25);
+      return p;
+    }
+    vec3 look(vec3 p) {
+      float c = cos(turn.x), s = sin(turn.x);
+      p = vec3(c * p.x + s * p.z, p.y, c * p.z - s * p.x);
+      c = cos(turn.y); s = sin(turn.y);
+      return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z);
+    }
+    void main() {
+      vec3 p = path(a.x, a.z);
+      vec3 ahead = normalize(path(a.x + .002, a.z) - p);
+      vec3 right = normalize(cross(ahead, vec3(0., 1., .01)));
+      vec3 up = cross(right, ahead);
+      vec3 out_ = right * cos(a.y) + up * sin(a.y);
+      vec3 q = look(p + out_ * .165);
+      normal = look(out_);
+      eye = q; along = a.x; around = a.y; thread = a.z;
+      float depth = 13. - q.z;
+      gl_Position = vec4(q.xy * zoom * 2.6 + shift * depth, (depth - 13.) * .1 * depth, depth);
+    }`
+  const fragment = `
+    precision highp float;
+    uniform float time, grow;
+    uniform vec2 size;
+    uniform float tall, edge;
+    varying vec3 normal, eye;
+    varying float along, thread, around;
+    float hash(float n) { return fract(sin(n * 91.7) * 4375.5); }
+    void main() {
+      float id = floor(thread + .5);
+      float start = hash(id) * .45;
+      float end = clamp((grow - start) / .55, 0., 1.);
+      if (along > end) discard;
+      float pick = hash(id + 3.);
+      vec3 color = pick < .3 ? vec3(.09, .43, .33) : pick < .55 ? vec3(.17, .60, .45) : pick < .8 ? vec3(.93, .92, .84) : vec3(.70, .90, .42);
+      vec3 n = normalize(normal);
+      float ply = sin(around * 2. + along * 330.);
+      n = normalize(n + vec3(ply * .16, ply * .1, 0.));
+      vec3 light = normalize(vec3(-.45, .85, .6));
+      float lit = max(dot(n, light), 0.);
+      float shine = pow(max(dot(reflect(-light, n), vec3(0., 0., 1.)), 0.), 22.);
+      color *= .3 + .85 * lit + .1 * ply;
+      color += shine * .16;
+      color *= smoothstep(-6.5, 1.5, eye.z) * .6 + .4;
+      if (hash(id + 9.) > .45) {
+        float d = along - fract(time * .1 + hash(id + 5.)) * 1.3 + .15;
+        float tail = d < 0. ? exp(d * 26.) : exp(-d * 260.);
+        color += vec3(.72, 1., .42) * tail * .95;
+      }
+      vec2 at = gl_FragCoord.xy / size;
+      float fade = tall > .5 ? smoothstep(.62, .42, at.y) : smoothstep(edge, edge + .2, at.x);
+      fade *= smoothstep(0., .06, along) * smoothstep(1., .94, along);
+      gl_FragColor = vec4(color * fade, fade);
+    }`
+  const program = gl.createProgram()
+  for (const [kind, source] of [
+    [gl.VERTEX_SHADER, vertex],
+    [gl.FRAGMENT_SHADER, fragment],
+  ]) {
+    const shader = gl.createShader(kind)
+    gl.shaderSource(shader, source)
+    gl.compileShader(shader)
+    gl.attachShader(program, shader)
+  }
+  gl.linkProgram(program)
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return console.warn(gl.getProgramInfoLog(program))
+  gl.useProgram(program)
+
+  // One thread at a time, because the indices have 16 bits.
+  const points = []
+  const faces = []
+  for (let thread = 0; thread < THREADS; thread++)
+    for (let i = 0; i <= LENGTH; i++) for (let j = 0; j <= ROUND; j++) points.push(i / LENGTH, (j / ROUND) * Math.PI * 2, thread)
+  for (let i = 0; i < LENGTH; i++)
+    for (let j = 0; j < ROUND; j++) {
+      const at = i * (ROUND + 1) + j
+      faces.push(at, at + 1, at + ROUND + 1, at + 1, at + ROUND + 2, at + ROUND + 1)
+    }
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer())
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(points), gl.STATIC_DRAW)
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer())
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(faces), gl.STATIC_DRAW)
+  const place = gl.getAttribLocation(program, 'a')
+  gl.enableVertexAttribArray(place)
+  gl.enable(gl.DEPTH_TEST)
+  const uniform = Object.fromEntries(['time', 'grow', 'turn', 'shift', 'zoom', 'size', 'tall', 'edge'].map(name => [name, gl.getUniformLocation(program, name)]))
+
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  const button = canvas.parentElement.querySelector('.pause')
+  const text = canvas.parentElement.querySelector('.lead')
+  const goal = [0, 0]
+  const lean = [0, 0]
+  let time = still.matches ? 6 : 0
+  let paused = still.matches
+  let seen = false
+  let frame = 0
+  let last = 0
+  let quality = 1
+  let slow = 0
+
+  function draw() {
+    const { clientWidth: width, clientHeight: height } = canvas
+    if (!width) return
+    const ratio = Math.min(devicePixelRatio, 2) * quality
+    if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
+      canvas.width = Math.round(width * ratio)
+      canvas.height = Math.round(height * ratio)
+    }
+    const tall = width < 700
+    const scale = tall ? (width / height) * 0.95 : 1.06
+    gl.viewport(0, 0, canvas.width, canvas.height)
+    gl.clearColor(0, 0, 0, 0)
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT)
+    gl.uniform1f(uniform.time, time)
+    gl.uniform1f(uniform.grow, Math.min(1, time / 3.2))
+    gl.uniform2f(uniform.turn, 0.62 + Math.sin(time * 0.12) * 0.12 + lean[0] * 0.22, 0.98 + lean[1] * 0.14)
+    gl.uniform2f(uniform.shift, tall ? 0 : width < 860 ? 0.62 : 0.48, tall ? -0.55 : 0)
+    gl.uniform2f(uniform.zoom, (scale * height) / width, scale)
+    gl.uniform2f(uniform.size, canvas.width, canvas.height)
+    gl.uniform1f(uniform.tall, tall ? 1 : 0)
+    gl.uniform1f(uniform.edge, (text.offsetLeft + text.offsetWidth + text.parentElement.offsetLeft) / width)
+    for (let thread = 0; thread < THREADS; thread++) {
+      gl.vertexAttribPointer(place, 3, gl.FLOAT, false, 0, thread * (LENGTH + 1) * (ROUND + 1) * 12)
+      gl.drawElements(gl.TRIANGLES, faces.length, gl.UNSIGNED_SHORT, 0)
+    }
+  }
+  function tick(now) {
+    const passed = now - last
+    time += Math.min(0.1, passed / 1000)
+    // Without a graphics card: fewer pixels first, and then a still picture.
+    slow = Math.max(0, slow + (passed > 45 ? 1 : -1))
+    if (slow > 25) {
+      slow = 0
+      if (quality === 1) quality = 0.5
+      else {
+        time = Math.max(time, 6)
+        quality = 1
+        paused = true
+        return update()
+      }
+    }
+    last = now
+    for (const axis of [0, 1]) lean[axis] += (goal[axis] - lean[axis]) * 0.05
+    draw()
+    frame = requestAnimationFrame(tick)
+  }
+  function update() {
+    cancelAnimationFrame(frame)
+    button.classList.toggle('paused', paused)
+    button.setAttribute('aria-label', paused ? 'Play the animation' : 'Pause the animation')
+    if (!seen) return
+    if (paused) return draw()
+    last = performance.now()
+    frame = requestAnimationFrame(tick)
+  }
+  button.hidden = false
+  button.addEventListener('click', () => {
+    paused = !paused
+    update()
+  })
+  still.addEventListener('change', () => {
+    paused = still.matches
+    if (paused) time = Math.max(time, 6)
+    update()
+  })
+  canvas.parentElement.addEventListener('pointermove', event => {
+    const box = canvas.getBoundingClientRect()
+    goal[0] = ((event.clientX - box.left) / box.width) * 2 - 1
+    goal[1] = ((event.clientY - box.top) / box.height) * 2 - 1
+  })
+  canvas.parentElement.addEventListener('pointerleave', () => goal.fill(0))
+  canvas.addEventListener('webglcontextlost', () => {
+    cancelAnimationFrame(frame)
+    canvas.hidden = true
+    button.hidden = true
+  })
+  new IntersectionObserver(entries => {
+    seen = entries.at(-1).isIntersecting
+    update()
+  }).observe(canvas)
+  new ResizeObserver(() => seen && draw()).observe(canvas)
+}
+for (const canvas of document.querySelectorAll('.hero canvas')) weave(canvas)
+/** The turn that can be played step by step. Each step names the parts of the picture that light up, and the lines it adds to the log. */
+const TURN = [
+  { at: 'app ask', say: 'Your application sends the question, with the history it has saved.', log: [['you', 'Where is order ORD001?']] },
+  { at: 'call out model', say: 'Turnweave sends the conversation and the tool descriptions to the model.' },
+  { at: 'model back', say: 'The model does not know the order, so it asks for a tool.' },
+  { at: 'validate events', say: 'Turnweave reports the call and validates the arguments against the schema of the tool.', log: [['tool-call', 'orders_find']] },
+  { at: 'allow', say: 'It checks permissions. authorize can allow the call, deny it, or ask the user first.' },
+  { at: 'run out tool', say: 'It runs your function, with a time limit.' },
+  { at: 'tool back events', say: 'The result goes into the conversation. If the tool fails, the model is told.', log: [['tool-result', 'ok: true']] },
+  { at: 'repeat call out model', say: 'The loop repeats: the model is called again, now with the result.' },
+  { at: 'model back events app', say: 'Your user sees the answer while the model is still writing it.', log: [['text-delta', 'Order ORD001 is being processed.']] },
+  { at: 'events app', say: 'The turn is complete. Save the messages for the next question.', log: [['done', 'messages, usage']] },
+]
+function player(figure) {
+  const parts = [...figure.querySelectorAll('[data-at]')]
+  const find = name => figure.querySelector(name)
+  const [say, log, play, back, next, count, line] = ['.say', '.log', '.play', '.back', '.next', '.count', '.line'].map(find)
+  const still = matchMedia('(prefers-reduced-motion: reduce)')
+  let step = 0
+  let timer = 0
+  let playing = false
+
+  function show(to) {
+    const forward = to === step + 1
+    step = to
+    const { at, say: text } = TURN[step]
+    const lit = at.split(' ')
+    for (const part of parts) part.classList.toggle('lit', lit.includes(part.dataset.at))
+    say.textContent = text
+    count.textContent = `${step + 1} / ${TURN.length}`
+    line.style.transform = `scaleX(${(step + 1) / TURN.length})`
+    back.disabled = step === 0
+    next.disabled = step === TURN.length - 1
+    const rows = TURN.slice(0, step + 1).flatMap(({ log = [] }, index) => log.map(row => [...row, index === step && forward]))
+    log.replaceChildren(
+      ...rows.map(([kind, detail, fresh]) => {
+        const row = document.createElement('li')
+        const name = document.createElement('b')
+        const words = document.createElement('span')
+        name.textContent = kind
+        if (kind === 'text-delta' && fresh && !still.matches)
+          words.append(
+            ...detail.split(/(?<= )/).map((word, index) => {
+              const piece = document.createElement('span')
+              piece.textContent = word
+              piece.className = 'word'
+              piece.style.animationDelay = `${index * 0.22}s`
+              return piece
+            }),
+          )
+        else words.textContent = detail
+        row.className = `${kind} ${fresh ? 'fresh' : ''}`
+        row.append(name, words)
+        return row
+      }),
+    )
+  }
+  function run(on) {
+    clearTimeout(timer)
+    playing = on
+    if (on && step === TURN.length - 1) show(0)
+    const label = on ? 'Pause' : step === TURN.length - 1 ? 'Replay' : 'Play'
+    play.querySelector('span').textContent = label
+    play.classList.toggle('on', on)
+    // Text that changes by itself is not read out.
+    say.setAttribute('aria-live', on ? 'off' : 'polite')
+    if (on) wait()
+  }
+  function wait() {
+    timer = setTimeout(() => {
+      if (!figure.offsetParent) return run(false)
+      show(step + 1)
+      if (step === TURN.length - 1) run(false)
+      else wait()
+    }, 2600)
+  }
+  const go = by => {
+    run(false)
+    show(Math.min(TURN.length - 1, Math.max(0, step + by)))
+    run(false)
+  }
+  play.addEventListener('click', () => run(!playing))
+  back.addEventListener('click', () => go(-1))
+  next.addEventListener('click', () => go(1))
+  show(0)
+  const start = new IntersectionObserver(
+    ([entry]) => {
+      if (!entry.isIntersecting) return
+      start.disconnect()
+      if (!still.matches) run(true)
+    },
+    { threshold: 0.5 },
+  )
+  start.observe(figure)
+}
+for (const figure of document.querySelectorAll('.player')) player(figure)
 </script>
 </body>
 </html>

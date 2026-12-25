@@ -63,7 +63,7 @@ for (const button of document.querySelectorAll('.more')) {
 document.addEventListener('click', async event => {
   const button = event.target.closest('.copy')
   if (!button) return
-  const code = button.closest('figure').querySelector('code')
+  const code = button.closest('figure, .strip').querySelector('code')
   const label = button.querySelector('span')
   const say = text => {
     if (label) label.textContent = text
