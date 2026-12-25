@@ -12,20 +12,22 @@ const provider = {
       yield { type: 'text-delta', text: last.content }
     }
     yield { type: 'end' }
-  }
+  },
 }
 const gateway = createGateway({
   provider,
   model: 'fixture',
-  tools: [{
-    name: 'orders_find',
-    effect: 'read',
-    description: 'Tra trạng thái đơn',
-    inputSchema: {type:'object', properties:{code:{type:'string'}}, required:['code'], additionalProperties:false},
-    async execute({code}, principal) {
-      return orders.get(principal.tenant + '/' + code) ?? 'Không tìm thấy'
-    }
-  }]
+  tools: [
+    {
+      name: 'orders_find',
+      effect: 'read',
+      description: 'Tra trạng thái đơn',
+      inputSchema: { type: 'object', properties: { code: { type: 'string' } }, required: ['code'], additionalProperties: false },
+      async execute({ code }, principal) {
+        return orders.get(principal.tenant + '/' + code) ?? 'Không tìm thấy'
+      },
+    },
+  ],
 })
 for await (const event of gateway.stream('Đơn DH001 thế nào?', { tenant: 'store_a' })) {
   if (event.type === 'text-delta') process.stdout.write(event.text)

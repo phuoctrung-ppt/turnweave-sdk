@@ -7,18 +7,34 @@ vi.setConfig({ testTimeout: 1_000 })
 
 const never = () => new Promise<never>(() => {})
 
-function setup(rounds: readonly Round[], options: Partial<GatewayOptions<undefined>> = {}, execute: ReadTool<undefined>['execute'] = async () => 'fine') {
+function setup(
+  rounds: readonly Round[],
+  options: Partial<GatewayOptions<undefined>> = {},
+  execute: ReadTool<undefined>['execute'] = async () => 'fine',
+) {
   const run = vi.fn(execute)
   const provider = new ScriptedProvider(rounds)
   const tool: ReadTool<undefined> = { name: 't', description: '', effect: 'read', inputSchema: { type: 'object' }, execute: run }
   const onToolError = vi.fn()
   const ai = createGateway({ model: 'm', provider, tools: [tool], onToolError, ...options })
-  return { run, provider, onToolError, stream: (signal?: AbortSignal) => ai.stream('?', undefined, signal), told: () => provider.requests[1].messages.at(-1)! }
+  return {
+    run,
+    provider,
+    onToolError,
+    stream: (signal?: AbortSignal) => ai.stream('?', undefined, signal),
+    told: () => provider.requests[1].messages.at(-1)!,
+  }
 }
 
 describe('rounds and tool calls', () => {
   it('stops at maxRounds with an error that says so', async () => {
-    const { stream, provider } = setup([[...call('a', 't', '{}'), end], [...call('b', 't', '{}'), end]], { limits: { maxRounds: 2 } })
+    const { stream, provider } = setup(
+      [
+        [...call('a', 't', '{}'), end],
+        [...call('b', 't', '{}'), end],
+      ],
+      { limits: { maxRounds: 2 } },
+    )
     const { error } = await failure(stream())
     expect(error).toBeInstanceOf(LimitError)
     expect(error).toMatchObject({ code: 'max_rounds' })
@@ -26,7 +42,13 @@ describe('rounds and tool calls', () => {
   })
 
   it('runs none of the calls of a reply that goes over maxToolCalls', async () => {
-    const { stream, run } = setup([[...call('a', 't', '{}'), end], [...call('b', 't', '{}'), ...call('c', 't', '{}'), end]], { limits: { maxToolCalls: 2 } })
+    const { stream, run } = setup(
+      [
+        [...call('a', 't', '{}'), end],
+        [...call('b', 't', '{}'), ...call('c', 't', '{}'), end],
+      ],
+      { limits: { maxToolCalls: 2 } },
+    )
     expect((await failure(stream())).error).toMatchObject({ code: 'max_tool_calls' })
     expect(run).toHaveBeenCalledTimes(1)
   })
@@ -47,7 +69,10 @@ describe('the length of a reply', () => {
     expect((await failure(stream())).error).toMatchObject({ code: 'max_output_tokens' })
   })
 
-  it.each([['text', text('abcdefgh'.repeat(10))], ['arguments', call('a', 't', `"${'x'.repeat(80)}"`)[0]]])('stops a provider that ignores the limit: %s', async (_name, event) => {
+  it.each([
+    ['text', text('abcdefgh'.repeat(10))],
+    ['arguments', call('a', 't', `"${'x'.repeat(80)}"`)[0]],
+  ])('stops a provider that ignores the limit: %s', async (_name, event) => {
     const { stream, provider } = setup([[event, end]], { limits: { maxOutputTokens: 10 } })
     expect((await failure(stream())).error).toMatchObject({ code: 'max_output_tokens' })
     expect(provider.closed).toBe(1)
@@ -55,7 +80,14 @@ describe('the length of a reply', () => {
 
   it('stops a model that repeats itself without end', async () => {
     let sent = 0
-    const { stream } = setup([async function* () { while (sent < 5_000) { sent++; yield text('the same again. ') } }])
+    const { stream } = setup([
+      async function* () {
+        while (sent < 5_000) {
+          sent++
+          yield text('the same again. ')
+        }
+      },
+    ])
     expect((await failure(stream())).error).toMatchObject({ code: 'repetition' })
     expect(sent).toBeLessThan(500)
   })
@@ -82,7 +114,9 @@ describe('the length of a tool result', () => {
 
   it('is measured after afterTool, which sees all of it', async () => {
     const afterTool = vi.fn(async () => 'short')
-    const { stream, told } = setup([[...call('a', 't', '{}'), end], [end]], { afterTool, limits: { maxToolOutputBytes: 10 } }, async () => 'x'.repeat(50))
+    const { stream, told } = setup([[...call('a', 't', '{}'), end], [end]], { afterTool, limits: { maxToolOutputBytes: 10 } }, async () =>
+      'x'.repeat(50),
+    )
     await collect(stream())
     expect(afterTool.mock.calls[0]).toEqual(expect.arrayContaining([{ content: 'x'.repeat(50) }]))
     expect(told().content).toBe('short')
@@ -91,10 +125,20 @@ describe('the length of a tool result', () => {
 
 describe('toolTimeoutMs', () => {
   it.each<[string, ReadTool<undefined>['execute']]>([
-    ['listens to its signal', (_input, _ctx, signal) => new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new Error('stopped'))))],
+    [
+      'listens to its signal',
+      (_input, _ctx, signal) => new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new Error('stopped')))),
+    ],
     ['ignores its signal', never],
   ])('tells the model about a tool that takes too long and %s', async (_name, execute) => {
-    const { stream, told, run, onToolError } = setup([[...call('a', 't', '{}'), end], [text('sorry'), end]], { limits: { toolTimeoutMs: 10 } }, execute)
+    const { stream, told, run, onToolError } = setup(
+      [
+        [...call('a', 't', '{}'), end],
+        [text('sorry'), end],
+      ],
+      { limits: { toolTimeoutMs: 10 } },
+      execute,
+    )
     const events = await collect(stream())
     expect(events).toContainEqual({ type: 'tool-result', id: 'a', name: 't', ok: false })
     expect(events.at(-1)).toMatchObject({ type: 'done', text: 'sorry' })
@@ -106,7 +150,16 @@ describe('toolTimeoutMs', () => {
 
 describe('deadlineMs', () => {
   const slow: Array<[string, readonly Round[], Partial<GatewayOptions<undefined>>, ReadTool<undefined>['execute']?]> = [
-    ['the provider', [async function* () { await never(); yield end }], {}],
+    [
+      'the provider',
+      [
+        async function* () {
+          await never()
+          yield end
+        },
+      ],
+      {},
+    ],
     ['a tool', [[...call('a', 't', '{}'), end]], {}, never],
     ['a hook', [[...call('a', 't', '{}'), end]], { authorize: never }],
     ['the instructions', [], { instructions: never }],
@@ -126,7 +179,15 @@ describe('deadlineMs', () => {
   })
 
   it('starts anew for every turn', async () => {
-    const ai = createGateway({ model: 'm', provider: { async *stream() { yield end } }, limits: { deadlineMs: 40 } })
+    const ai = createGateway({
+      model: 'm',
+      provider: {
+        async *stream() {
+          yield end
+        },
+      },
+      limits: { deadlineMs: 40 },
+    })
     for (let turn = 0; turn < 3; turn++) {
       await collect(ai.stream('?', undefined))
       await new Promise(resolve => setTimeout(resolve, 20))
@@ -135,9 +196,15 @@ describe('deadlineMs', () => {
 })
 
 it.each([
-  { limits: { maxRounds: 0 } }, { limits: { maxToolCalls: 1.5 } }, { limits: { maxOutputTokens: -1 } }, { limits: { maxToolOutputBytes: NaN } },
-  { limits: { toolTimeoutMs: 2 ** 31 } }, { limits: { deadlineMs: '5' as never } },
-  { retry: { maxRetries: -1 } }, { retry: { baseDelayMs: NaN } }, { retry: { maxDelayMs: 2 ** 31 } },
+  { limits: { maxRounds: 0 } },
+  { limits: { maxToolCalls: 1.5 } },
+  { limits: { maxOutputTokens: -1 } },
+  { limits: { maxToolOutputBytes: NaN } },
+  { limits: { toolTimeoutMs: 2 ** 31 } },
+  { limits: { deadlineMs: '5' as never } },
+  { retry: { maxRetries: -1 } },
+  { retry: { baseDelayMs: NaN } },
+  { retry: { maxDelayMs: 2 ** 31 } },
 ])('refuses a setting that cannot work: %j', options => {
   expect(() => setup([], options)).toThrow(ConfigError)
 })

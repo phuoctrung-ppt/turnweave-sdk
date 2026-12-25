@@ -8,10 +8,16 @@ const context = { tenant: 'A' }
 function setup(options: Partial<GatewayOptions<Principal>> = {}, execute: ReadTool<Principal>['execute'] = async ({ code }) => `status of ${code}`) {
   const run = vi.fn(execute)
   const tool: ReadTool<Principal> = {
-    name: 'orders_find', description: 'Order status', effect: 'read', execute: run,
+    name: 'orders_find',
+    description: 'Order status',
+    effect: 'read',
+    execute: run,
     inputSchema: { type: 'object', properties: { code: { type: 'string' } }, required: ['code'], additionalProperties: false },
   }
-  const provider = new ScriptedProvider([[...call('a', 'orders_find', '{"code":"A1"}'), end], [text('ok'), end]])
+  const provider = new ScriptedProvider([
+    [...call('a', 'orders_find', '{"code":"A1"}'), end],
+    [text('ok'), end],
+  ])
   const onToolError = vi.fn()
   const ai = createGateway<Principal>({ model: 'm', provider, tools: [tool], onToolError, ...options })
   return { run, onToolError, provider, events: () => collect(ai.stream('?', context)), told: () => provider.requests[1].messages.at(-1)! }
@@ -22,7 +28,15 @@ describe('authorize', () => {
 
   it('decides on a tool that writes, and can wait for the user', async () => {
     let answer!: (verdict: Verdict) => void
-    const { run, events } = setup({ ...writes, authorize: (_call, { effect }) => effect === 'write' ? new Promise(resolve => { answer = resolve }) : 'allow' })
+    const { run, events } = setup({
+      ...writes,
+      authorize: (_call, { effect }) =>
+        effect === 'write'
+          ? new Promise(resolve => {
+              answer = resolve
+            })
+          : 'allow',
+    })
     const all = events()
     await vi.waitFor(() => expect(answer).toBeDefined())
     expect(run).not.toHaveBeenCalled()
@@ -36,9 +50,13 @@ describe('authorize', () => {
     const stop = new AbortController()
     const run = vi.fn(async () => 'written')
     const ai = createGateway<undefined>({
-      model: 'm', provider: new ScriptedProvider([[...call('a', 'save', '{}'), end]]),
+      model: 'm',
+      provider: new ScriptedProvider([[...call('a', 'save', '{}'), end]]),
       tools: [{ name: 'save', description: '', effect: 'write', inputSchema: { type: 'object' }, execute: run }],
-      authorize: () => new Promise(resolve => { answer = resolve }),
+      authorize: () =>
+        new Promise(resolve => {
+          answer = resolve
+        }),
     })
     const all = collect(ai.stream('?', undefined, stop.signal))
     await vi.waitFor(() => expect(answer).toBeDefined())
@@ -53,8 +71,12 @@ describe('authorize', () => {
     const authorize = vi.fn(() => 'allow' as const)
     const { run, events } = setup({ authorize })
     await events()
-    expect(authorize).toHaveBeenCalledExactlyOnceWith({ id: 'a', name: 'orders_find', arguments: { code: 'A1' } },
-      expect.objectContaining({ name: 'orders_find', effect: 'read' }), context, expect.any(AbortSignal))
+    expect(authorize).toHaveBeenCalledExactlyOnceWith(
+      { id: 'a', name: 'orders_find', arguments: { code: 'A1' } },
+      expect.objectContaining({ name: 'orders_find', effect: 'read' }),
+      context,
+      expect.any(AbortSignal),
+    )
     expect(run).toHaveBeenCalledTimes(1)
   })
 
@@ -67,7 +89,12 @@ describe('authorize', () => {
   })
 
   it.each<[string, () => never]>([
-    ['throws', () => { throw new Error('no database at 10.0.0.1') }],
+    [
+      'throws',
+      () => {
+        throw new Error('no database at 10.0.0.1')
+      },
+    ],
     ['gives no answer', () => undefined as never],
     ['answers true', () => true as never],
     ['denies without a reason', () => ({}) as never],
@@ -98,15 +125,23 @@ describe('beforeTool', () => {
   it('cannot get round authorize, which sees the changed arguments', async () => {
     const { run, events } = setup({
       beforeTool: async () => ({ arguments: { code: 'B1' } }),
-      authorize: ({ arguments: { code } }) => String(code).startsWith('A') ? 'allow' : { deny: 'no' },
+      authorize: ({ arguments: { code } }) => (String(code).startsWith('A') ? 'allow' : { deny: 'no' }),
     })
     await events()
     expect(run).not.toHaveBeenCalled()
   })
 
   it('changes nothing by writing to the call it was given, and neither does authorize', async () => {
-    const write = (given: { arguments: Record<string, unknown> }) => { given.arguments.code = 'B1' }
-    const { run, events } = setup({ beforeTool: async given => write(given), authorize: given => { write(given); return 'allow' } })
+    const write = (given: { arguments: Record<string, unknown> }) => {
+      given.arguments.code = 'B1'
+    }
+    const { run, events } = setup({
+      beforeTool: async given => write(given),
+      authorize: given => {
+        write(given)
+        return 'allow'
+      },
+    })
     await events()
     expect(run.mock.calls[0][0]).toEqual({ code: 'A1' })
   })
@@ -132,7 +167,11 @@ describe('beforeTool', () => {
   })
 
   it('keeps the tool from running when it throws', async () => {
-    const { run, events, onToolError } = setup({ beforeTool: async () => { throw new Error('x') } })
+    const { run, events, onToolError } = setup({
+      beforeTool: async () => {
+        throw new Error('x')
+      },
+    })
     expect((await events()).at(-1)?.type).toBe('done')
     expect(run).not.toHaveBeenCalled()
     expect(onToolError).toHaveBeenCalledOnce()
@@ -162,11 +201,23 @@ describe('results', () => {
     const cached = setup({ afterTool, beforeTool: async () => ({ output: 'card 5222' }) })
     await cached.events()
     expect(cached.told().content).toBe('card ***')
-    expect(afterTool.mock.calls[0]).toEqual([{ id: 'a', name: 'orders_find', arguments: { code: 'A1' } }, { content: 'card 4111' }, context, expect.any(AbortSignal)])
+    expect(afterTool.mock.calls[0]).toEqual([
+      { id: 'a', name: 'orders_find', arguments: { code: 'A1' } },
+      { content: 'card 4111' },
+      context,
+      expect.any(AbortSignal),
+    ])
   })
 
   it('never sends a result on that afterTool failed to rewrite', async () => {
-    const { events, provider, onToolError } = setup({ afterTool: async () => { throw new Error('x') } }, async () => ({ content: 'card 4111', data: 'card 4111' }))
+    const { events, provider, onToolError } = setup(
+      {
+        afterTool: async () => {
+          throw new Error('x')
+        },
+      },
+      async () => ({ content: 'card 4111', data: 'card 4111' }),
+    )
     expect(JSON.stringify([await events(), provider.requests])).not.toContain('4111')
     expect(onToolError).toHaveBeenCalledOnce()
   })
@@ -176,8 +227,15 @@ it('stops when the turn is cancelled inside a hook', async () => {
   const abort = new AbortController()
   const execute = vi.fn(async () => '')
   const provider = new ScriptedProvider([[...call('a', 't', '{}'), end], [end]])
-  const ai = createGateway({ model: 'm', provider, tools: [{ name: 't', description: '', effect: 'read', inputSchema: { type: 'object' }, execute }],
-    authorize: () => { abort.abort(); return 'allow' } })
+  const ai = createGateway({
+    model: 'm',
+    provider,
+    tools: [{ name: 't', description: '', effect: 'read', inputSchema: { type: 'object' }, execute }],
+    authorize: () => {
+      abort.abort()
+      return 'allow'
+    },
+  })
   await expect(collect(ai.stream('?', undefined, abort.signal))).rejects.toThrow()
   expect(execute).not.toHaveBeenCalled()
 })

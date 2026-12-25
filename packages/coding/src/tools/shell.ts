@@ -54,32 +54,59 @@ const QUIET = { NO_COLOR: '1', TERM: 'dumb', PAGER: 'cat', GIT_PAGER: 'cat', GIT
  * A tool that runs shell commands. This is no sandbox: a command can do whatever the user of this process can, also outside the workspace,
  * and a program that it starts can read files that the other tools keep closed. On Linux it cannot get more rights, such as with sudo.
  */
-export function commandTools<C = unknown>({ workspaceRoot, allowSecretFiles = false, approve, env = {}, secrets = [], maxOutputBytes = 30_000 }: CommandToolsOptions<C>): CommandTools<C> {
+export function commandTools<C = unknown>({
+  workspaceRoot,
+  allowSecretFiles = false,
+  approve,
+  env = {},
+  secrets = [],
+  maxOutputBytes = 30_000,
+}: CommandToolsOptions<C>): CommandTools<C> {
   if (process.platform === 'win32') throw new ConfigError(CONFIG.noShell)
   checkOutputBytes(maxOutputBytes)
   const open = openWorkspace<C>({ workspaceRoot, allowSecretFiles })
 
-  const run = toolMaker<C, 'write'>('write', open)('run_command', MSG.commandDescription, {
-    command: { type: 'string', pattern: '\\S', description: MSG.command },
-    cwd: { type: 'string', description: MSG.cwd },
-    timeout_seconds: { type: 'integer', minimum: 1, maximum: MAX_SECONDS, description: MSG.timeoutSeconds(DEFAULT_SECONDS, MAX_SECONDS) },
-  }, ['command'], async (input, workspace, signal) => {
-    const { command, cwd, timeoutMs } = await request(input, workspace)
-    const { full } = await workspace.locate(cwd)
-    const { exitCode, timedOut, output: raw } = await runShell(command, {
-      cwd: full, timeoutMs, signal, maxBytes: maxOutputBytes - NOTE_BYTES, env: { ...withoutSecrets(process.env), ...QUIET, ...env },
-    })
-    const output = redact(raw, [...secrets, ...allowSecretFiles ? [] : await valuesOfSecretFiles(workspace.root, full)])
-    const status = timedOut ? MSG.commandTimedOut(timeoutMs / 1000) : exitCode === null ? MSG.commandKilled : MSG.exitCode(exitCode)
-    return { content: `${status}\n${output.trim() || MSG.noOutput}`, data: { command, exitCode, timedOut }, ...((timedOut || exitCode !== 0) && { isError: true }) }
-  })
+  const run = toolMaker<C, 'write'>('write', open)(
+    'run_command',
+    MSG.commandDescription,
+    {
+      command: { type: 'string', pattern: '\\S', description: MSG.command },
+      cwd: { type: 'string', description: MSG.cwd },
+      timeout_seconds: { type: 'integer', minimum: 1, maximum: MAX_SECONDS, description: MSG.timeoutSeconds(DEFAULT_SECONDS, MAX_SECONDS) },
+    },
+    ['command'],
+    async (input, workspace, signal) => {
+      const { command, cwd, timeoutMs } = await request(input, workspace)
+      const { full } = await workspace.locate(cwd)
+      const {
+        exitCode,
+        timedOut,
+        output: raw,
+      } = await runShell(command, {
+        cwd: full,
+        timeoutMs,
+        signal,
+        maxBytes: maxOutputBytes - NOTE_BYTES,
+        env: { ...withoutSecrets(process.env), ...QUIET, ...env },
+      })
+      const output = redact(raw, [...secrets, ...(allowSecretFiles ? [] : await valuesOfSecretFiles(workspace.root, full))])
+      const status = timedOut ? MSG.commandTimedOut(timeoutMs / 1000) : exitCode === null ? MSG.commandKilled : MSG.exitCode(exitCode)
+      return {
+        content: `${status}\n${output.trim() || MSG.noOutput}`,
+        data: { command, exitCode, timedOut },
+        ...((timedOut || exitCode !== 0) && { isError: true }),
+      }
+    },
+  )
 
   return {
     tools: [run],
     async authorize({ name, arguments: input }, { effect }, context, signal) {
       if (name !== run.name) return effect === 'read' ? 'allow' : { deny: MSG.needsUser }
       let asked: CommandRequest
-      try { asked = await request(input, await open(context)) } catch (error) {
+      try {
+        asked = await request(input, await open(context))
+      } catch (error) {
         if (error instanceof ToolFailure) return { deny: error.message }
         throw error
       }
@@ -88,8 +115,11 @@ export function commandTools<C = unknown>({ workspaceRoot, allowSecretFiles = fa
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the schema has checked it
-async function request({ command, cwd = '.', timeout_seconds: seconds = DEFAULT_SECONDS }: Record<string, any>, workspace: Workspace): Promise<CommandRequest> {
+async function request(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the schema has checked it
+  { command, cwd = '.', timeout_seconds: seconds = DEFAULT_SECONDS }: Record<string, any>,
+  workspace: Workspace,
+): Promise<CommandRequest> {
   if (command.includes('\0')) throw new ToolFailure(MSG.commandNul)
   const { full, path } = await workspace.locate(cwd)
   if (!(await stat(full)).isDirectory()) throw new ToolFailure(MSG.notADirectory(cwd))

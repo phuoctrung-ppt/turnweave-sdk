@@ -15,8 +15,15 @@ describe.concurrent(`codingAgent with ${LIVE_MODEL}`, () => {
     mkdirSync(join(root, 'src'))
     writeFileSync(join(root, 'package.json'), '{"name":"shop","type":"module","scripts":{"test":"node --test"}}')
     writeFileSync(join(root, 'src/price.js'), 'export const total = (price, count) => price + count\n')
-    writeFileSync(join(root, 'src/price.test.js'), "import test from 'node:test'\nimport assert from 'node:assert'\nimport { total } from './price.js'\ntest('total', () => assert.equal(total(3, 4), 12))\n")
-    const ai = createGateway({ model: LIVE_MODEL!, provider: new ChatCompletionsAdapter({ endpoint: LIVE_URL!, ...(LIVE_KEY && { apiKey: LIVE_KEY }) }), ...codingAgent({ workspaceRoot: root, mode }) })
+    writeFileSync(
+      join(root, 'src/price.test.js'),
+      "import test from 'node:test'\nimport assert from 'node:assert'\nimport { total } from './price.js'\ntest('total', () => assert.equal(total(3, 4), 12))\n",
+    )
+    const ai = createGateway({
+      model: LIVE_MODEL!,
+      provider: new ChatCompletionsAdapter({ endpoint: LIVE_URL!, ...(LIVE_KEY && { apiKey: LIVE_KEY }) }),
+      ...codingAgent({ workspaceRoot: root, mode }),
+    })
     return { root, ask: (content: string) => ai.run({ messages: [{ role: 'user', content }], context: undefined }) }
   }
 
@@ -24,7 +31,9 @@ describe.concurrent(`codingAgent with ${LIVE_MODEL}`, () => {
     const { root, ask } = setup('auto', onTestFinished)
     const { messages } = await ask('npm test fails. Fix the code and check it.')
     expect(readFileSync(join(root, 'src/price.js'), 'utf8')).toContain('*')
-    expect(messages.some(message => message.role === 'tool' && message.toolName === 'run_command' && message.content.startsWith('Exit code 0'))).toBe(true)
+    expect(messages.some(message => message.role === 'tool' && message.toolName === 'run_command' && message.content.startsWith('Exit code 0'))).toBe(
+      true,
+    )
   })
 
   it('follows AGENTS.md, and plans without a change', async ({ onTestFinished }) => {

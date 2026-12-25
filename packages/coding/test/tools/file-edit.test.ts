@@ -1,5 +1,18 @@
 import { createHash } from 'node:crypto'
-import { chmodSync, existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs'
+import {
+  chmodSync,
+  existsSync,
+  linkSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  realpathSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -24,10 +37,11 @@ async function use(name: string, input: Record<string, unknown>, options: Partia
   const tool = tools.find(candidate => candidate.name === name)!
   const { signal } = new AbortController()
   const verdict = await authorize({ id: 'a', name, arguments: input }, tool, undefined, signal)
-  const result = verdict === 'allow' ? await tool.execute(input, undefined, signal, { callId: 'c', operationKey: 'k' }) as ToolResult : undefined
+  const result = verdict === 'allow' ? ((await tool.execute(input, undefined, signal, { callId: 'c', operationKey: 'k' })) as ToolResult) : undefined
   return { verdict, result, approve, change: approve.mock.calls[0]?.[0], denied: typeof verdict === 'object' ? verdict.deny : undefined }
 }
-const edit = (path: string, old_text: string, new_text: string, expected_sha256: string, more = {}) => use('edit_file', { path, old_text, new_text, expected_sha256, ...more })
+const edit = (path: string, old_text: string, new_text: string, expected_sha256: string, more = {}) =>
+  use('edit_file', { path, old_text, new_text, expected_sha256, ...more })
 
 beforeEach(() => {
   base = realpathSync(mkdtempSync(join(tmpdir(), 'turnweave-edit-')))
@@ -82,7 +96,14 @@ describe('edit_file', () => {
   })
 
   it.each<[string, () => Parameters<typeof edit>, RegExp]>([
-    ['a file that changed since it was read', () => { file('a', 'new'); return ['a', 'new', 'x', sha('old')] }, /not as you last saw it/],
+    [
+      'a file that changed since it was read',
+      () => {
+        file('a', 'new')
+        return ['a', 'new', 'x', sha('old')]
+      },
+      /not as you last saw it/,
+    ],
     ['text that is not there', () => ['a', 'nope', 'x', file('a', 'abc')], /does not occur/],
     ['no change at all', () => ['a', 'abc', 'abc', file('a', 'abc')], /as it is/],
     ['a missing file', () => ['a', 'b', 'c', sha('')], /does not exist/],
@@ -142,11 +163,29 @@ describe('the user', () => {
 
   it('gets exactly what they approved: nothing is written when the file changes while they decide', async () => {
     const before = file('a', 'one two')
-    const { result } = await use('edit_file', { path: 'a', old_text: 'one', new_text: '1', expected_sha256: before }, { approve: () => { file('a', 'one two three'); return true } })
+    const { result } = await use(
+      'edit_file',
+      { path: 'a', old_text: 'one', new_text: '1', expected_sha256: before },
+      {
+        approve: () => {
+          file('a', 'one two three')
+          return true
+        },
+      },
+    )
     expect(result).toMatchObject({ isError: true, content: expect.stringMatching(/not as you last saw/) })
     expect(read('a')).toBe('one two three')
 
-    const created = await use('write_file', { path: 'b', content: 'mine' }, { approve: () => { file('b', 'theirs'); return true } })
+    const created = await use(
+      'write_file',
+      { path: 'b', content: 'mine' },
+      {
+        approve: () => {
+          file('b', 'theirs')
+          return true
+        },
+      },
+    )
     expect(created.result?.isError).toBe(true)
     expect(read('b')).toBe('theirs')
     expect(readdirSync(root).sort()).toEqual(['a', 'b'])
@@ -173,14 +212,51 @@ describe.each([
     ['a parent path', () => '../outside.txt'],
     ['an absolute path', () => join(base, 'outside.txt')],
     ['a new file outside', () => '../new.txt'],
-    ['a link to a file outside', () => { symlinkSync(join(base, 'outside.txt'), at('link')); return 'link' }],
-    ['a way through a link to a directory outside', () => { symlinkSync(base, at('up')); return 'up/outside.txt' }],
-    ['a new file behind such a link', () => { symlinkSync(base, at('up')); return 'up/x/new.txt' }],
-    ['a link that leads nowhere yet', () => { symlinkSync(join(base, 'new.txt'), at('link')); return 'link' }],
-    ['a file with secrets', () => { file('.env', 'outside'); return '.env' }],
+    [
+      'a link to a file outside',
+      () => {
+        symlinkSync(join(base, 'outside.txt'), at('link'))
+        return 'link'
+      },
+    ],
+    [
+      'a way through a link to a directory outside',
+      () => {
+        symlinkSync(base, at('up'))
+        return 'up/outside.txt'
+      },
+    ],
+    [
+      'a new file behind such a link',
+      () => {
+        symlinkSync(base, at('up'))
+        return 'up/x/new.txt'
+      },
+    ],
+    [
+      'a link that leads nowhere yet',
+      () => {
+        symlinkSync(join(base, 'new.txt'), at('link'))
+        return 'link'
+      },
+    ],
+    [
+      'a file with secrets',
+      () => {
+        file('.env', 'outside')
+        return '.env'
+      },
+    ],
     ['a new file with secrets', () => 'config/.env.local'],
     ['a hook of git', () => '.git/hooks/pre-commit'],
-    ['.git behind a link', () => { mkdirSync(at('.git')); symlinkSync(at('.git'), at('g')); return 'g/config2' }],
+    [
+      '.git behind a link',
+      () => {
+        mkdirSync(at('.git'))
+        symlinkSync(at('.git'), at('g'))
+        return 'g/config2'
+      },
+    ],
   ])('against %s', async (_name, path) => {
     const { verdict, approve } = await use(name, input(path()))
     expect(verdict).toHaveProperty('deny')
@@ -195,7 +271,9 @@ it('writes nothing once the turn is cancelled', async () => {
   const stop = AbortSignal.abort()
   const before = file('a', 'one')
   await expect(tools[1].execute({ path: 'b', content: '' }, undefined, stop, { callId: 'c', operationKey: 'k' })).rejects.toThrow()
-  await expect(tools[0].execute({ path: 'a', old_text: 'one', new_text: '1', expected_sha256: before }, undefined, stop, { callId: 'c', operationKey: 'k' })).rejects.toThrow()
+  await expect(
+    tools[0].execute({ path: 'a', old_text: 'one', new_text: '1', expected_sha256: before }, undefined, stop, { callId: 'c', operationKey: 'k' }),
+  ).rejects.toThrow()
   expect(readdirSync(root)).toEqual(['a'])
   expect(read('a')).toBe('one')
 })
@@ -220,14 +298,17 @@ it('works in a gateway: read, change, answer', async () => {
   const requests: ModelRequest[] = []
   const edits = editingTools<undefined>({ workspaceRoot: root, approve: () => true })
   const ai = createGateway({
-    model: 'm', tools: [...codingTools<undefined>({ workspaceRoot: root }), ...edits.tools], authorize: edits.authorize,
+    model: 'm',
+    tools: [...codingTools<undefined>({ workspaceRoot: root }), ...edits.tools],
+    authorize: edits.authorize,
     provider: {
       async *stream(request): AsyncGenerator<ModelEvent> {
         requests.push(structuredClone(request))
         const last = request.messages.at(-1)!
         const call = (name: string, input: object): ModelEvent => ({ type: 'tool-call-delta', id: name, name, argumentsDelta: JSON.stringify(input) })
         if (last.role === 'user') yield call('read_file', { path: 'a.txt' })
-        else if (requests.length === 2) yield call('edit_file', { path: 'a.txt', old_text: 'red', new_text: 'blue', expected_sha256: /sha256 (\w{64})/.exec(last.content)![1] })
+        else if (requests.length === 2)
+          yield call('edit_file', { path: 'a.txt', old_text: 'red', new_text: 'blue', expected_sha256: /sha256 (\w{64})/.exec(last.content)![1] })
         else yield { type: 'text-delta', text: 'done' }
         yield { type: 'end' }
       },

@@ -1,20 +1,20 @@
 import { it, expect } from 'vitest'
-import { readFileSync,readdirSync } from 'node:fs'
-import { resolve,relative,join } from 'node:path'
+import { readFileSync, readdirSync } from 'node:fs'
+import { resolve, relative, join } from 'node:path'
 
-function sources(root:string) {
-  return readdirSync(root, {recursive:true,encoding:'utf8'})
+function sources(root: string) {
+  return readdirSync(root, { recursive: true, encoding: 'utf8' })
     .filter(p => /\.tsx?$/.test(p) && !p.includes('.test.'))
-    .map(p => join(root,p))
+    .map(p => join(root, p))
 }
 
-it('gateway sources use only internal relative imports',()=>{
-  const root=resolve('packages/gateway/src')
+it('gateway sources use only internal relative imports', () => {
+  const root = resolve('packages/gateway/src')
   for (const path of sources(root)) {
-    const text=readFileSync(path,'utf8')
-    for(const [,specifier] of text.matchAll(/(?:from\s+|import\s*\(?\s*)['"]([^'"]+)['"]/g)) {
-      expect(specifier,path).toMatch(/^\./)
-      expect(relative(root,resolve(path,'..',specifier)),path).not.toMatch(/^\.\./)
+    const text = readFileSync(path, 'utf8')
+    for (const [, specifier] of text.matchAll(/(?:from\s+|import\s*\(?\s*)['"]([^'"]+)['"]/g)) {
+      expect(specifier, path).toMatch(/^\./)
+      expect(relative(root, resolve(path, '..', specifier)), path).not.toMatch(/^\.\./)
     }
   }
 })

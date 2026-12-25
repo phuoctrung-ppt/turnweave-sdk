@@ -7,12 +7,27 @@ import { ToolFailure, type Target, type Workspace } from '../workspace/workspace
 const MAX_BUFFER = 8 * 1024 * 1024
 
 /** Runs ripgrep below a place in the workspace. It obeys .gitignore and does not follow links. */
-export async function ripgrep(args: readonly string[], { path }: Target, { root }: Workspace, signal: AbortSignal): Promise<{ lines: string[]; complete: boolean }> {
+export async function ripgrep(
+  args: readonly string[],
+  { path }: Target,
+  { root }: Workspace,
+  signal: AbortSignal,
+): Promise<{ lines: string[]; complete: boolean }> {
   signal.throwIfAborted()
   const all = [
     // Settings of the user of this machine must not change what a tool does.
-    '--no-config', '--color', 'never', '--hidden', '--no-require-git', '--glob', '!.git', '--glob', '!node_modules',
-    ...args, '--', `./${path}`,
+    '--no-config',
+    '--color',
+    'never',
+    '--hidden',
+    '--no-require-git',
+    '--glob',
+    '!.git',
+    '--glob',
+    '!node_modules',
+    ...args,
+    '--',
+    `./${path}`,
   ]
   return new Promise((resolve, reject) => {
     execFile(rgPath, all, { cwd: root, signal, maxBuffer: MAX_BUFFER, encoding: 'utf8' }, (error, stdout) => {

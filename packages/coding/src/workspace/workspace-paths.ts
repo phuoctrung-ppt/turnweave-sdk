@@ -14,7 +14,9 @@ export interface Target {
 
 /** Files and directories whose content must not reach a model provider, by any part of the path. */
 const SECRET_NAMES = [
-  /^\.env(\..+)?$/, /\.(pem|key|p12|pfx|jks|keystore)$/, /^id_(rsa|dsa|ecdsa|ed25519)$/,
+  /^\.env(\..+)?$/,
+  /\.(pem|key|p12|pfx|jks|keystore)$/,
+  /^id_(rsa|dsa|ecdsa|ed25519)$/,
   /^\.(npmrc|netrc|pgpass|git-credentials|pypirc)$/,
   // .git/config may hold a token in the address of a remote.
   /^\.(git|ssh|aws|gnupg|kube)$/,
@@ -26,11 +28,17 @@ const TEMPLATE = /^\.env\.(example|sample|template|dist)$/
  * `path`: relative to the workspace, with `/`.
  */
 export function isSecretFile(path: string): boolean {
-  return path.toLowerCase().split('/').some(name => !TEMPLATE.test(name) && SECRET_NAMES.some(pattern => pattern.test(name)))
+  return path
+    .toLowerCase()
+    .split('/')
+    .some(name => !TEMPLATE.test(name) && SECRET_NAMES.some(pattern => pattern.test(name)))
 }
 
 export class Workspace {
-  private constructor(readonly root: string, private readonly allowSecretFiles: boolean) {}
+  private constructor(
+    readonly root: string,
+    private readonly allowSecretFiles: boolean,
+  ) {}
 
   static async open(root: string, allowSecretFiles: boolean): Promise<Workspace> {
     return new Workspace(await realpath(root), allowSecretFiles)
@@ -48,7 +56,9 @@ export class Workspace {
     if (askedPath === undefined) throw new ToolFailure(MSG.outside(input))
     if (this.hides(askedPath)) throw new ToolFailure(MSG.protectedFile(input))
     let full: string
-    try { full = await realpath(asked) } catch (error) {
+    try {
+      full = await realpath(asked)
+    } catch (error) {
       const { code } = error as NodeJS.ErrnoException
       throw new ToolFailure(code === 'ENOENT' || code === 'ENOTDIR' ? MSG.missing(input) : MSG.unreadable(input))
     }
@@ -65,20 +75,24 @@ export class Workspace {
     if (askedPath === undefined) throw new ToolFailure(MSG.outside(input))
     if (this.hides(askedPath)) throw new ToolFailure(MSG.protectedFile(input))
     // A link that leads nowhere counts as existing, or writing would create its target, wherever that is.
-    const there = (path: string) => lstat(path).then(() => true, (error: NodeJS.ErrnoException) => {
-      if (error.code === 'ENOENT') return false
-      throw new ToolFailure(MSG.unreadable(input))
-    })
-    if (await there(asked)) return { ...await this.locate(input), exists: true }
+    const there = (path: string) =>
+      lstat(path).then(
+        () => true,
+        (error: NodeJS.ErrnoException) => {
+          if (error.code === 'ENOENT') return false
+          throw new ToolFailure(MSG.unreadable(input))
+        },
+      )
+    if (await there(asked)) return { ...(await this.locate(input)), exists: true }
     const missing = [basename(asked)]
     let parent = dirname(asked)
     // The root exists, so this ends there at the latest.
-    while (!await there(parent)) {
+    while (!(await there(parent))) {
       missing.unshift(basename(parent))
       parent = dirname(parent)
     }
     const { full, path } = await this.locate(parent)
-    const target = [...path ? [path] : [], ...missing].join('/')
+    const target = [...(path ? [path] : []), ...missing].join('/')
     if (this.hides(target)) throw new ToolFailure(MSG.protectedFile(input))
     return { full: join(full, ...missing), path: target, exists: false }
   }

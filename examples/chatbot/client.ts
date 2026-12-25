@@ -6,10 +6,17 @@ type ChatEvent =
   | { type: 'done' }
   | { type: 'error'; message: string }
 
-export async function chat(url: string, token: string, body: { conversationId: string; message: string },
-  onEvent: (event: ChatEvent) => void, signal?: AbortSignal): Promise<void> {
+export async function chat(
+  url: string,
+  token: string,
+  body: { conversationId: string; message: string },
+  onEvent: (event: ChatEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
   const response = await fetch(url, {
-    method: 'POST', signal, body: JSON.stringify(body),
+    method: 'POST',
+    signal,
+    body: JSON.stringify(body),
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
   })
   if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`)

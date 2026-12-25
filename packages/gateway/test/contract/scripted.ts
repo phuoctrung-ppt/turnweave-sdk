@@ -17,7 +17,9 @@ export class ScriptedProvider implements ProviderAdapter {
     try {
       if (typeof round === 'function') yield* round(request, signal)
       else for (const event of round) yield structuredClone(event)
-    } finally { this.closed++ }
+    } finally {
+      this.closed++
+    }
   }
 }
 
@@ -38,6 +40,10 @@ export async function collect<T>(events: AsyncIterable<T>): Promise<T[]> {
 /** What arrived before the stream failed, and why it did. */
 export async function failure<T>(events: AsyncIterable<T>): Promise<{ seen: T[]; error: Error }> {
   const seen: T[] = []
-  try { for await (const event of events) seen.push(event) } catch (error) { return { seen, error: error as Error } }
+  try {
+    for await (const event of events) seen.push(event)
+  } catch (error) {
+    return { seen, error: error as Error }
+  }
   throw new Error('Expected the stream to fail')
 }

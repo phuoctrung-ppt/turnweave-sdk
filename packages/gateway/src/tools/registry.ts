@@ -7,15 +7,22 @@ export type ToolConfigErrorCode = 'invalid_tool' | 'duplicate_tool' | 'unknown_t
 
 /** The tools or overrides that a gateway was given cannot work. */
 export class ToolConfigError extends ConfigError {
-  constructor(readonly code: ToolConfigErrorCode, readonly tool: string, message: string) {
+  constructor(
+    readonly code: ToolConfigErrorCode,
+    readonly tool: string,
+    message: string,
+  ) {
     super(message)
     this.name = 'ToolConfigError'
   }
 }
 
 /** Copies the tools, so that neither an override nor a later change of the host reaches a tool that others share. */
-export function createRegistry<C>(tools: readonly (Tool<C> | ClientTool)[], overrides: Readonly<Record<string, ToolOverride<C>>>,
-  authorized: boolean): ReadonlyMap<string, Tool<C> | ClientTool> {
+export function createRegistry<C>(
+  tools: readonly (Tool<C> | ClientTool)[],
+  overrides: Readonly<Record<string, ToolOverride<C>>>,
+  authorized: boolean,
+): ReadonlyMap<string, Tool<C> | ClientTool> {
   const registry = new Map<string, Tool<C> | ClientTool>()
   for (const tool of tools) {
     if (typeof tool.name !== 'string' || !tool.name) throw new ToolConfigError('invalid_tool', '', MSG.missingName)
@@ -38,7 +45,9 @@ export function createRegistry<C>(tools: readonly (Tool<C> | ClientTool)[], over
     if (tool.effect !== 'read' && tool.effect !== 'write') throw new ToolConfigError('invalid_tool', name, MSG.unknownEffect(name))
     if (tool.effect === 'write' && !authorized) throw new ToolConfigError('invalid_tool', name, MSG.writeNeedsAuthorize(name))
     if ('execute' in tool && typeof tool.execute !== 'function') throw new ToolConfigError('invalid_tool', name, MSG.noFunction(name))
-    try { assertSupportedSchema(tool.inputSchema) } catch (error) {
+    try {
+      assertSupportedSchema(tool.inputSchema)
+    } catch (error) {
       throw new ToolConfigError('invalid_schema', name, MSG.invalidSchema(name, (error as Error).message))
     }
     tool.inputSchema = structuredClone(tool.inputSchema)
@@ -48,5 +57,5 @@ export function createRegistry<C>(tools: readonly (Tool<C> | ClientTool)[], over
 
 function bound<C>(owner: Pick<ToolOverride<C>, 'execute'>): Tool<C>['execute'] {
   // Something else than a function is reported with the name of the tool.
-  return typeof owner.execute === 'function' ? owner.execute.bind(owner) : owner.execute as never
+  return typeof owner.execute === 'function' ? owner.execute.bind(owner) : (owner.execute as never)
 }

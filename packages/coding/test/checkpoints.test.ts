@@ -11,7 +11,7 @@ it('protects the same files in batch reads as in individual reads', async () => 
     writeFileSync(join(root, 'a'), 'ok')
     const permissions = { deny: ['read_file:blocked', 'mcp'] }
     const agent = codingAgent({ workspaceRoot: root, parallelReads: true, extensionNames: ['mcp'], permissions })
-    const batch = agent.tools.find((t) => t.name === 'read_files')!
+    const batch = agent.tools.find(t => t.name === 'read_files')!
     const result = await batch.execute({ paths: ['a', 'blocked'] }, undefined, new AbortController().signal, { callId: 'c', operationKey: 'k' })
     expect(result).toContain('Access denied')
     expect(result).toContain('ok')
@@ -40,15 +40,13 @@ it('requires explicit confirmation of each shell path', async () => {
     const full = join(root, 'file')
     writeFileSync(full, 'after')
     const history = new Checkpoints()
-    history
-      .start('format')
-      .wrote({
-        source: 'shell',
-        path: 'file',
-        full,
-        before: Buffer.from('before'),
-        after: sha256(Buffer.from('after')),
-      })
+    history.start('format').wrote({
+      source: 'shell',
+      path: 'file',
+      full,
+      before: Buffer.from('before'),
+      after: sha256(Buffer.from('after')),
+    })
     const id = history.list()[0].id
     await expect(history.undo(id)).rejects.toThrow(/confirm/)
     expect(readFileSync(full, 'utf8')).toBe('after')
@@ -64,7 +62,7 @@ it('checks named read_files rules against the actual files', async () => {
     parallelReads: true,
     permissions: { deny: ['read_files:private/**'] },
   })
-  const tool = agent.tools.find((t) => t.name === 'read_files')!
+  const tool = agent.tools.find(t => t.name === 'read_files')!
   const verdict = await agent.authorize(
     { id: 'r', name: 'read_files', arguments: { paths: ['private/a', 'package.json'] } },
     tool,
@@ -78,8 +76,10 @@ it('says in a batch where a long file was cut, so that nobody takes the part for
   try {
     writeFileSync(join(root, 'long'), ('x'.repeat(80) + '\n').repeat(150))
     writeFileSync(join(root, 'short'), 'end')
-    const batch = codingAgent({ workspaceRoot: root, parallelReads: true }).tools.find((t) => t.name === 'read_files')!
-    const result = String(await batch.execute({ paths: ['long', 'short'] }, undefined, new AbortController().signal, { callId: 'c', operationKey: 'k' }))
+    const batch = codingAgent({ workspaceRoot: root, parallelReads: true }).tools.find(t => t.name === 'read_files')!
+    const result = String(
+      await batch.execute({ paths: ['long', 'short'] }, undefined, new AbortController().signal, { callId: 'c', operationKey: 'k' }),
+    )
     const [, last, next] = /lines 1-(\d+) \/ 151[\s\S]*use offset=(\d+) to continue/.exec(result)!
     expect(Number(last)).toBeLessThan(150)
     expect(Number(next)).toBe(Number(last) + 1)
@@ -121,7 +121,10 @@ describe('a shell command that deletes files', () => {
   }
   const undoLast = (reviewed = history) => {
     const [{ id }] = reviewed.list()
-    return reviewed.undo(id, reviewed.preview(id).map(({ path }) => path))
+    return reviewed.undo(
+      id,
+      reviewed.preview(id).map(({ path }) => path),
+    )
   }
 
   it('gets back what was not in Git, with its directory and permissions, also after a restart', async () => {
@@ -129,7 +132,8 @@ describe('a shell command that deletes files', () => {
     const reopened = await Checkpoints.open(root, join(base, 'history'))
     const [{ id }] = reopened.list()
     expect(reopened.preview(id)).toEqual([
-      { path: 'src/new.sh', source: 'shell', deleted: true }, { path: 'src/deep/tracked.ts', source: 'shell', deleted: true },
+      { path: 'src/new.sh', source: 'shell', deleted: true },
+      { path: 'src/deep/tracked.ts', source: 'shell', deleted: true },
     ])
     await expect(reopened.undo(id)).rejects.toThrow(/confirm/)
     expect(existsSync(at('src'))).toBe(false)

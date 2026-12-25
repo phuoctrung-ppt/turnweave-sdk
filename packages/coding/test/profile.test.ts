@@ -25,7 +25,8 @@ async function use(calls: Call[], options: Partial<CodingAgentOptions<any>> = {}
   const provider: ProviderAdapter = {
     async *stream({ messages }) {
       requests.push(messages)
-      if (messages.at(-1)!.role === 'user') for (const [i, [name, input]] of calls.entries()) yield { type: 'tool-call-delta', id: `${i}`, name, argumentsDelta: JSON.stringify(input) }
+      if (messages.at(-1)!.role === 'user')
+        for (const [i, [name, input]] of calls.entries()) yield { type: 'tool-call-delta', id: `${i}`, name, argumentsDelta: JSON.stringify(input) }
       yield { type: 'end' }
     },
   }
@@ -33,7 +34,7 @@ async function use(calls: Call[], options: Partial<CodingAgentOptions<any>> = {}
   const ai = createGateway<any>({ model: 'm', provider, onToolError, ...codingAgent<any>({ workspaceRoot: root, ...options }) })
   const { messages } = await ai.run({ messages: [{ role: 'user', content: '?' }], context })
   expect(onToolError).not.toHaveBeenCalled()
-  return { prompt: requests[0][0].content, told: messages.flatMap(message => message.role === 'tool' ? [message.content] : []) }
+  return { prompt: requests[0][0].content, told: messages.flatMap(message => (message.role === 'tool' ? [message.content] : [])) }
 }
 const asking = (answer: boolean | { deny: string } = true) => vi.fn((_request: ApprovalRequest) => answer)
 const made = (path: string) => existsSync(join(root, path))
@@ -77,8 +78,11 @@ describe.skipIf(process.platform === 'win32')('codingAgent', () => {
 
   it('asks nobody in auto mode, but blocks what is dangerous or denied', async () => {
     const approve = asking()
-    const { told } = await use([write(), run('touch b'), run('rm -rf src'), run('cat .env'), run('npm install x')],
-      { approve, mode: 'auto', permissions: { deny: ['run_command:npm install *'] } })
+    const { told } = await use([write(), run('touch b'), run('rm -rf src'), run('cat .env'), run('npm install x')], {
+      approve,
+      mode: 'auto',
+      permissions: { deny: ['run_command:npm install *'] },
+    })
     expect([made('new.txt'), made('b'), made('src/a.ts')]).toEqual([true, true, true])
     expect(told[2]).toMatch(/Nobody is asked in this mode/)
     expect(told[3]).toMatch(/holds secrets/)
@@ -134,8 +138,18 @@ describe.skipIf(process.platform === 'win32')('codingAgent', () => {
     it('compares paths inside the workspace, however they are written', async () => {
       symlinkSync(join(root, 'src'), join(root, 'link'))
       const deny = ['*:src/**']
-      const { told } = await use([read(), read('./x/../src/a.ts'), read('link/a.ts'), read(join(root, 'SRC/a.ts')), ['list_dir', { path: 'src' }], write('src/b'), write('ok')],
-        { mode: 'auto', permissions: { deny } })
+      const { told } = await use(
+        [
+          read(),
+          read('./x/../src/a.ts'),
+          read('link/a.ts'),
+          read(join(root, 'SRC/a.ts')),
+          ['list_dir', { path: 'src' }],
+          write('src/b'),
+          write('ok'),
+        ],
+        { mode: 'auto', permissions: { deny } },
+      )
       for (const text of told.slice(0, 6)) expect(text).toMatch(/rule of the user|does not exist/)
       expect(told[0]).toMatch(/rule of the user/)
       expect(told[2]).toMatch(/rule of the user/)
@@ -151,7 +165,8 @@ describe.skipIf(process.platform === 'win32')('codingAgent', () => {
     })
   })
 
-  const deploy = (effect: 'read' | 'write' = 'write') => ({ name: 'deploy', description: '', effect, inputSchema: { type: 'object' }, execute: async () => 'deployed' }) satisfies Tool<undefined>
+  const deploy = (effect: 'read' | 'write' = 'write') =>
+    ({ name: 'deploy', description: '', effect, inputSchema: { type: 'object' }, execute: async () => 'deployed' }) satisfies Tool<undefined>
 
   it('takes tools of the host, which need a rule or an authorize of their own to write', async () => {
     const call: Call = ['deploy', {}]

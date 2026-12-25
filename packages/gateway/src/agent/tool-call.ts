@@ -26,8 +26,7 @@ export function toToolCall(pending: PendingToolCall): { call: ToolCall; invalid?
   return { call: { id: pending.id, name: pending.name, arguments: parsed as Record<string, unknown> } }
 }
 
-export function appendToolDelta(pendingCalls: Map<string, PendingToolCall>,
-  event: Extract<ModelEvent, {type: 'tool-call-delta'}>) {
+export function appendToolDelta(pendingCalls: Map<string, PendingToolCall>, event: Extract<ModelEvent, { type: 'tool-call-delta' }>) {
   const pending = pendingCalls.get(event.id) ?? { id: event.id, name: '', argumentsText: '' }
   pending.name = event.name ?? pending.name
   pending.argumentsText += event.argumentsDelta ?? ''

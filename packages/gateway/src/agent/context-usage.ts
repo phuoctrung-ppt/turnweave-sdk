@@ -19,9 +19,17 @@ export interface ContextUsage {
   bytesPerToken: number
 }
 
-export function contextUsage(system: readonly ModelMessage[], specs: readonly ModelToolSpec[], messages: readonly ModelMessage[], known?: number): ContextUsage {
+export function contextUsage(
+  system: readonly ModelMessage[],
+  specs: readonly ModelToolSpec[],
+  messages: readonly ModelMessage[],
+  known?: number,
+): ContextUsage {
   const results = messages.filter(({ role }) => role === 'tool')
-  const calls = messages.reduce((size, message) => size + (message.role === 'assistant' && message.toolCalls ? Buffer.byteLength(JSON.stringify(message.toolCalls)) : 0), 0)
+  const calls = messages.reduce(
+    (size, message) => size + (message.role === 'assistant' && message.toolCalls ? Buffer.byteLength(JSON.stringify(message.toolCalls)) : 0),
+    0,
+  )
   const definitions = specs.map(spec => sizeOf([], [spec]))
   const imageSize = imageTokens(messages) * BYTES_PER_TOKEN
   const sizes = [sizeOf(system), sizeOf(messages) - calls - sizeOf(results) - imageSize, imageSize, calls, sizeOf(results), ...definitions]
@@ -30,13 +38,19 @@ export function contextUsage(system: readonly ModelMessage[], specs: readonly Mo
   // Rounding the running sum, not each part, keeps the parts equal to the total.
   let sum = 0
   const [instructions, conversation, images, toolCalls, toolResults, ...tools] = sizes.map(part => {
-    const before = Math.round(total * sum / (size || 1))
+    const before = Math.round((total * sum) / (size || 1))
     sum += part
-    return Math.round(total * sum / (size || 1)) - before
+    return Math.round((total * sum) / (size || 1)) - before
   })
   return {
     ...(imageSize ? { images } : {}),
-    total: size ? total : 0, bytesPerToken: size && total ? size / total : BYTES_PER_TOKEN, instructions, toolDefinitions: tools.reduce((all, tokens) => all + tokens, 0), conversation, toolCalls, toolResults,
+    total: size ? total : 0,
+    bytesPerToken: size && total ? size / total : BYTES_PER_TOKEN,
+    instructions,
+    toolDefinitions: tools.reduce((all, tokens) => all + tokens, 0),
+    conversation,
+    toolCalls,
+    toolResults,
     tools: tools.map((tokens, index) => ({ name: specs[index].name, tokens })),
   }
 }

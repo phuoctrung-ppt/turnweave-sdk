@@ -2,48 +2,50 @@
 
 Biến [`@turnweave/gateway`](../gateway/README.md) thành agent làm việc với codebase: đọc, tìm, sửa file và chạy lệnh, có hỏi trước.
 
-~~~sh
+```sh
 npm install @turnweave/gateway @turnweave/coding   # chưa có trên npm, hiện cài từ hai file .tgz
-~~~
+```
 
 ## Agent ghép sẵn
 
-~~~ts
+```ts
 import { createGateway } from '@turnweave/gateway'
 import { codingAgent } from '@turnweave/coding'
 
 const ai = createGateway({
-  model, provider,
+  model,
+  provider,
   ...codingAgent({
     workspaceRoot: '/repo',
-    approve: async (request, context, signal) => request.kind === 'change'
-      ? hoiNguoiDung(request.change.path, request.change.diff, signal)
-      : hoiNguoiDung(request.command.command, request.command.danger, signal),
+    approve: async (request, context, signal) =>
+      request.kind === 'change'
+        ? hoiNguoiDung(request.change.path, request.change.diff, signal)
+        : hoiNguoiDung(request.command.command, request.command.danger, signal),
     permissions: { allow: ['run_command:npm test'], deny: ['run_command:git push *', '*:secrets/**'] },
     instructions: 'Bạn là trợ lý của đội Thanh toán.',
   }),
 })
-~~~
+```
 
 `codingAgent` trả `tools`, `authorize`, `instructions` và `limits` (50 vòng, 150 tool call, tool chạy tối đa 610 giây). Muốn thay phần nào thì đặt phần đó sau `...codingAgent(...)`.
 
-| Tùy chọn | Mặc định | Ý nghĩa |
-|---|---|---|
-| `workspaceRoot` | Bắt buộc | Thư mục, hoặc hàm `(context) => thư mục` |
-| `approve` | Không có | Hỏi người dùng. Trả `true`, `false` hoặc `{ deny: lý do cho model }` |
-| `mode` | `ask` nếu có `approve`, ngược lại `read-only` | Xem bảng dưới. Nhận cả hàm `(context) => mode` |
-| `permissions` | `{}` | Luật `allow` và `deny`. Nhận cả hàm theo `context` |
-| `instructions` | Không có | Thêm vào prompt có sẵn của gói |
-| `projectInstructions` | `true` | Đọc `AGENTS.md` (không có thì `CLAUDE.md`) ở gốc workspace vào prompt, đọc lại mỗi lượt, tối đa 32 KB |
-| `tools`, `authorize` | Không có | Tool của bạn. Tool `write` cần `authorize` hoặc luật `allow` |
-| `env`, `secrets`, `allowSecretFiles`, `maxOutputBytes` | | Như ở các tool bên dưới |
+| Tùy chọn                                               | Mặc định                                      | Ý nghĩa                                                                                               |
+| ------------------------------------------------------ | --------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `workspaceRoot`                                        | Bắt buộc                                      | Thư mục, hoặc hàm `(context) => thư mục`                                                              |
+| `approve`                                              | Không có                                      | Hỏi người dùng. Trả `true`, `false` hoặc `{ deny: lý do cho model }`                                  |
+| `mode`                                                 | `ask` nếu có `approve`, ngược lại `read-only` | Xem bảng dưới. Nhận cả hàm `(context) => mode`                                                        |
+| `permissions`                                          | `{}`                                          | Luật `allow` và `deny`. Nhận cả hàm theo `context`                                                    |
+| `instructions`                                         | Không có                                      | Thêm vào prompt có sẵn của gói                                                                        |
+| `projectInstructions`                                  | `true`                                        | Đọc `AGENTS.md` (không có thì `CLAUDE.md`) ở gốc workspace vào prompt, đọc lại mỗi lượt, tối đa 32 KB |
+| `tools`, `authorize`                                   | Không có                                      | Tool của bạn. Tool `write` cần `authorize` hoặc luật `allow`                                          |
+| `env`, `secrets`, `allowSecretFiles`, `maxOutputBytes` |                                               | Như ở các tool bên dưới                                                                               |
 
-| `mode` | Sửa file và chạy lệnh |
-|---|---|
-| `ask` | Hỏi `approve`, trừ khi có luật `allow` |
-| `auto` | Chạy luôn. Lệnh nguy hiểm bị chặn, không hỏi |
-| `read-only` | Từ chối tất cả |
-| `plan` | Từ chối tất cả, và model trả lời bằng một kế hoạch |
+| `mode`      | Sửa file và chạy lệnh                              |
+| ----------- | -------------------------------------------------- |
+| `ask`       | Hỏi `approve`, trừ khi có luật `allow`             |
+| `auto`      | Chạy luôn. Lệnh nguy hiểm bị chặn, không hỏi       |
+| `read-only` | Từ chối tất cả                                     |
+| `plan`      | Từ chối tất cả, và model trả lời bằng một kế hoạch |
 
 ### Luật
 
@@ -60,7 +62,7 @@ Luật là `tool` hoặc `tool:mẫu`. `*` là mọi tool của gói này.
 
 Skill là một thư mục có `SKILL.md`: phần đầu ghi `name` và `description`, phần sau là hướng dẫn cho một loại việc. Prompt chỉ chứa tên và mô tả. Model gọi tool `load_skill` để nạp nội dung khi việc cần đến.
 
-~~~ts
+```ts
 import { builtinSkills, codingAgent } from '@turnweave/coding'
 
 ...codingAgent({
@@ -71,7 +73,7 @@ import { builtinSkills, codingAgent } from '@turnweave/coding'
     builtinSkills,
   ],
 })
-~~~
+```
 
 - Không đặt `skills` thì chỉ có `builtinSkills`: `code-review`, `frontend-design`, `problem-solving`, `repository-discovery`, `skill-creator`. Đặt `[]` để tắt, khi đó không có tool `load_skill`.
 - **Trùng tên thì thư mục đứng trước thắng.** Nên để nguồn bạn tin nhất ở đầu, vì skill trong repo lạ có thể viết điều bạn không muốn.
@@ -92,32 +94,33 @@ import { builtinSkills, codingAgent } from '@turnweave/coding'
 
 `codingTools` chỉ đọc. `editingTools` sửa file và `commandTools` chạy lệnh, cả hai hỏi bạn trước mỗi lần.
 
-~~~ts
+```ts
 import { codingTools } from '@turnweave/coding'
 
 const ai = createGateway({
-  model, provider,
+  model,
+  provider,
   tools: [...codingTools({ workspaceRoot: '/repo' }), ...toolCuaBan],
   limits: { maxRounds: 30, maxToolCalls: 100 }, // mặc định 5 vòng là quá ít để đọc code
 })
-~~~
+```
 
-| Tool | Làm gì | `data` trong sự kiện `tool-result` |
-|---|---|---|
-| `read_file` | Đọc một đoạn file text, kèm số dòng và sha256 | `path`, `start`, `end`, `total`, `sha256` |
-| `list_dir` | Liệt kê một thư mục | `path`, `entries` |
-| `search_code` | Tìm chuỗi nguyên văn trong nội dung file | `query`, `matches`, `files` |
-| `glob_files` | Tìm file theo tên | `pattern`, `files` |
+| Tool          | Làm gì                                        | `data` trong sự kiện `tool-result`        |
+| ------------- | --------------------------------------------- | ----------------------------------------- |
+| `read_file`   | Đọc một đoạn file text, kèm số dòng và sha256 | `path`, `start`, `end`, `total`, `sha256` |
+| `list_dir`    | Liệt kê một thư mục                           | `path`, `entries`                         |
+| `search_code` | Tìm chuỗi nguyên văn trong nội dung file      | `query`, `matches`, `files`               |
+| `glob_files`  | Tìm file theo tên                             | `pattern`, `files`                        |
 
-| Tùy chọn | Mặc định | Ý nghĩa |
-|---|---|---|
-| `workspaceRoot` | Bắt buộc | Thư mục, hoặc hàm `(context) => thư mục` khi mỗi người dùng có repo riêng |
-| `allowSecretFiles` | `false` | Mở các file thường chứa bí mật |
-| `maxOutputBytes` | 30000 | Độ dài kết quả. Giữ thấp hơn `limits.maxToolOutputBytes` của gateway |
+| Tùy chọn           | Mặc định | Ý nghĩa                                                                   |
+| ------------------ | -------- | ------------------------------------------------------------------------- |
+| `workspaceRoot`    | Bắt buộc | Thư mục, hoặc hàm `(context) => thư mục` khi mỗi người dùng có repo riêng |
+| `allowSecretFiles` | `false`  | Mở các file thường chứa bí mật                                            |
+| `maxOutputBytes`   | 30000    | Độ dài kết quả. Giữ thấp hơn `limits.maxToolOutputBytes` của gateway      |
 
 ## Sửa file
 
-~~~ts
+```ts
 import { codingTools, editingTools } from '@turnweave/coding'
 
 const edits = editingTools({
@@ -125,15 +128,16 @@ const edits = editingTools({
   approve: async ({ path, created, diff, added, removed }, context, signal) => hoiNguoiDung(path, diff, signal),
 })
 const ai = createGateway({
-  model, provider,
+  model,
+  provider,
   tools: [...codingTools({ workspaceRoot: '/repo' }), ...edits.tools],
   authorize: edits.authorize, // bắt buộc khi có tool ghi
 })
-~~~
+```
 
-| Tool | Làm gì |
-|---|---|
-| `edit_file` | Thay một đoạn text trong file có sẵn |
+| Tool         | Làm gì                                        |
+| ------------ | --------------------------------------------- |
+| `edit_file`  | Thay một đoạn text trong file có sẵn          |
 | `write_file` | Tạo file mới, hoặc thay toàn bộ nội dung file |
 
 `data` của cả hai là `path`, `created`, `added`, `removed`, `sha256`.
@@ -147,29 +151,29 @@ const ai = createGateway({
 
 ## Chạy lệnh
 
-~~~ts
+```ts
 const commands = commandTools({
   workspaceRoot: '/repo',
   approve: async ({ command, cwd, timeoutMs }, context, signal) => hoiNguoiDung(command, signal),
 })
 const ai = createGateway({
-  model, provider,
+  model,
+  provider,
   tools: [...codingTools({ workspaceRoot: '/repo' }), ...edits.tools, ...commands.tools],
-  authorize: (call, tool, context, signal) =>
-    (call.name === 'run_command' ? commands : edits).authorize(call, tool, context, signal),
+  authorize: (call, tool, context, signal) => (call.name === 'run_command' ? commands : edits).authorize(call, tool, context, signal),
   limits: { toolTimeoutMs: 610_000 }, // mặc định 30 giây sẽ cắt ngang lệnh dài
 })
-~~~
+```
 
 **Đây không phải sandbox.** Chương trình mà lệnh khởi động có toàn quyền của tiến trình đang chạy: tự đọc được `.env`, ghi được ra ngoài `workspaceRoot`, gọi được mạng. Đừng mở cho người dùng mà bạn không tin, và đừng để `approve` luôn trả `true` trên server.
 
 ### Lệnh bị chặn
 
-| Nhóm | Ví dụ | Xử lý |
-|---|---|---|
-| Bí mật | `cat .env`, `printenv`, `cat ~/.ssh/id_rsa` | Luôn từ chối, không hỏi `approve`. Model được dặn dùng mock. Mở bằng `allowSecretFiles` |
-| Quyền root | `sudo`, `su`, `chmod u+s`, `docker run --privileged` | Luôn từ chối. Trên Linux có `setpriv` thì kernel cũng chặn, kể cả khi `sudo` nằm trong script |
-| Nguy hiểm | `rm -rf src`, `git reset --hard`, `git push`, `psql`, `DROP TABLE`, `curl … \| sh`, `ssh`, ghi ra ngoài workspace | Gọi `approve` với `danger` là lý do. Đừng tự động duyệt những lệnh này |
+| Nhóm       | Ví dụ                                                                                                             | Xử lý                                                                                         |
+| ---------- | ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Bí mật     | `cat .env`, `printenv`, `cat ~/.ssh/id_rsa`                                                                       | Luôn từ chối, không hỏi `approve`. Model được dặn dùng mock. Mở bằng `allowSecretFiles`       |
+| Quyền root | `sudo`, `su`, `chmod u+s`, `docker run --privileged`                                                              | Luôn từ chối. Trên Linux có `setpriv` thì kernel cũng chặn, kể cả khi `sudo` nằm trong script |
+| Nguy hiểm  | `rm -rf src`, `git reset --hard`, `git push`, `psql`, `DROP TABLE`, `curl … \| sh`, `ssh`, ghi ra ngoài workspace | Gọi `approve` với `danger` là lý do. Đừng tự động duyệt những lệnh này                        |
 
 `approve` trả `{ deny: lý do }` để nói cho model biết vì sao. Giá trị trong `.env`, khóa riêng và `.npmrc` ở mọi thư mục của workspace (trừ `node_modules`), cùng những gì bạn đưa vào `secrets`, được thay bằng `[secret]` trong output.
 
@@ -201,14 +205,14 @@ Khi chỉ kiểm tra luật mà chưa gắn tool, khai tên các tool đó trong
 
 ## Hoàn tác
 
-~~~ts
+```ts
 const history = await Checkpoints.open(workspaceRoot, historyFile) // new Checkpoints() nếu chỉ cần giữ trong bộ nhớ
 const ai = createGateway({ model, provider, ...observeCoding(coding, workspaceRoot, mayRead(permissions, workspaceRoot)) })
 
 const { wrote, ran } = history.start(question) // đưa vào context của lượt chat, cùng started và finished
-history.preview(id)                            // file nào sẽ đổi
+history.preview(id) // file nào sẽ đổi
 await history.undo(id, shellPaths)
-~~~
+```
 
 - **`observeCoding(profile, root, allowedPath, consent?)`** báo cho context biết từng tool call và từng file bị đổi, theo `CodingObserver`. `consent` chỉ siết thêm quyền, không nới được.
 - **File do lệnh shell đổi** có thể lẫn chỉnh sửa của người dùng. `preview` đánh dấu chúng là `shell`, và `undo` dừng trước khi ghi nếu thiếu đường dẫn nào trong tham số thứ hai.

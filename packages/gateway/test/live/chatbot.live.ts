@@ -4,7 +4,15 @@
 // the model may be too small rather than the SDK broken.
 
 import { describe, expect, it } from 'vitest'
-import { ChatCompletionsAdapter, createGateway, type GatewayEvent, type GatewayOptions, type ModelMessage, type ReadTool, type RunState } from '@turnweave/gateway'
+import {
+  ChatCompletionsAdapter,
+  createGateway,
+  type GatewayEvent,
+  type GatewayOptions,
+  type ModelMessage,
+  type ReadTool,
+  type RunState,
+} from '@turnweave/gateway'
 
 const { LIVE_URL, LIVE_MODEL, LIVE_KEY } = process.env
 if (!LIVE_URL || !LIVE_MODEL) throw new Error('Set LIVE_URL (the full Chat Completions URL) and LIVE_MODEL, and LIVE_KEY if the server needs one')
@@ -16,9 +24,13 @@ function setup(options: Partial<GatewayOptions<Principal>> = {}, execute?: ReadT
   const ran: Array<Record<string, unknown>> = []
   const failures: unknown[] = []
   const tool: ReadTool<Principal> = {
-    name: 'get_order', description: 'Get the status of an order', effect: 'read',
+    name: 'get_order',
+    description: 'Get the status of an order',
+    effect: 'read',
     inputSchema: {
-      type: 'object', required: ['code'], additionalProperties: false,
+      type: 'object',
+      required: ['code'],
+      additionalProperties: false,
       properties: { code: { type: 'string', pattern: '^DH\\d{3}$', description: 'Order code, such as DH001' } },
     },
     execute: async (input, context, signal, meta) => {
@@ -28,8 +40,13 @@ function setup(options: Partial<GatewayOptions<Principal>> = {}, execute?: ReadT
     },
   }
   const ai = createGateway<Principal>({
-    model: LIVE_MODEL!, provider, tools: [tool], instructions: 'You are a helpful assistant.',
-    limits: { deadlineMs: 50_000 }, onToolError: error => failures.push(error), ...options,
+    model: LIVE_MODEL!,
+    provider,
+    tools: [tool],
+    instructions: 'You are a helpful assistant.',
+    limits: { deadlineMs: 50_000 },
+    onToolError: error => failures.push(error),
+    ...options,
   })
   return { ai, ran, failures }
 }
@@ -37,7 +54,7 @@ function setup(options: Partial<GatewayOptions<Principal>> = {}, execute?: ReadT
 const ask = (content: string, history: ModelMessage[] = []): ModelMessage[] => [...history, { role: 'user', content }]
 const QUESTION = 'Get the status of the order with code DH001.'
 const A = { store: 'A' }
-const told = (messages: ModelMessage[]) => messages.flatMap(message => message.role === 'tool' ? [message.content] : [])
+const told = (messages: ModelMessage[]) => messages.flatMap(message => (message.role === 'tool' ? [message.content] : []))
 
 describe.concurrent(`${LIVE_MODEL}`, () => {
   it('streams an answer and reports its tokens', async () => {
@@ -46,7 +63,7 @@ describe.concurrent(`${LIVE_MODEL}`, () => {
     const done = events.at(-1)!
     if (done.type !== 'done') throw new Error('Expected done')
     expect(done.text).not.toBe('')
-    expect(events.flatMap(event => event.type === 'text-delta' ? [event.text] : []).join('')).toBe(done.text)
+    expect(events.flatMap(event => (event.type === 'text-delta' ? [event.text] : [])).join('')).toBe(done.text)
     expect(done.usage.outputTokens).toBeGreaterThan(0)
   })
 
@@ -84,7 +101,9 @@ describe.concurrent(`${LIVE_MODEL}`, () => {
   })
 
   it('still answers when the tool is broken, and keeps the reason to the host', async () => {
-    const { ai, ran, failures } = setup({}, async () => { throw new Error('database 10.0.0.1 is down') })
+    const { ai, ran, failures } = setup({}, async () => {
+      throw new Error('database 10.0.0.1 is down')
+    })
     const { text, messages } = await ai.run({ messages: ask(QUESTION), context: A })
     expect(ran.length, 'called the tool').toBeGreaterThan(0)
     expect(text).not.toBe('')
@@ -128,7 +147,8 @@ describe.concurrent(`${LIVE_MODEL}`, () => {
     ]
     const { ai } = setup({ tools: [], compaction: { maxInputTokens: 1_500 } })
     const events: GatewayEvent[] = []
-    for await (const event of ai.stream({ messages: ask('What is my customer number? Answer with the number only.', history), context: A })) events.push(event)
+    for await (const event of ai.stream({ messages: ask('What is my customer number? Answer with the number only.', history), context: A }))
+      events.push(event)
     expect(events[0]).toMatchObject({ type: 'compaction', summarized: true })
     const done = events.at(-1)!
     if (done.type !== 'done') throw new Error('Expected done')

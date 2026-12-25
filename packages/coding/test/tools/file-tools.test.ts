@@ -15,9 +15,14 @@ function file(path: string, content: string | Buffer = '') {
   writeFileSync(full, content)
 }
 
-async function use(name: string, input: Record<string, unknown>, options: Partial<CodingToolsOptions<unknown>> = {}, signal = new AbortController().signal) {
+async function use(
+  name: string,
+  input: Record<string, unknown>,
+  options: Partial<CodingToolsOptions<unknown>> = {},
+  signal = new AbortController().signal,
+) {
   const tool = codingTools({ workspaceRoot: root, ...options }).find(candidate => candidate.name === name)!
-  return await tool.execute(input, undefined, signal, meta) as ToolResult
+  return (await tool.execute(input, undefined, signal, meta)) as ToolResult
 }
 
 beforeEach(() => {
@@ -41,9 +46,28 @@ describe.each(paths)('%s stays inside the workspace', (name, input) => {
     ['the parent directory', () => '..'],
     ['a parent path in disguise', () => 'src/../../outside.txt'],
     ['an absolute path', () => join(base, 'outside.txt')],
-    ['a link to a file outside', () => { symlinkSync(join(base, 'outside.txt'), join(root, 'link')); return 'link' }],
-    ['a way through a link to a directory outside', () => { symlinkSync(base, join(root, 'up')); return 'up/outside.txt' }],
-    ['a sibling whose name starts like the workspace', () => { mkdirSync(join(base, 'repo-private')); writeFileSync(join(base, 'repo-private/a'), 'TOPSECRET'); return '../repo-private/a' }],
+    [
+      'a link to a file outside',
+      () => {
+        symlinkSync(join(base, 'outside.txt'), join(root, 'link'))
+        return 'link'
+      },
+    ],
+    [
+      'a way through a link to a directory outside',
+      () => {
+        symlinkSync(base, join(root, 'up'))
+        return 'up/outside.txt'
+      },
+    ],
+    [
+      'a sibling whose name starts like the workspace',
+      () => {
+        mkdirSync(join(base, 'repo-private'))
+        writeFileSync(join(base, 'repo-private/a'), 'TOPSECRET')
+        return '../repo-private/a'
+      },
+    ],
   ])('against %s', async (_name, path) => {
     file('src/a.ts')
     const { content, isError } = await use(name, input(path()))
@@ -53,7 +77,10 @@ describe.each(paths)('%s stays inside the workspace', (name, input) => {
   })
 
   it('and explains a path that does not exist', async () => {
-    expect(await use(name, input('missing'))).toMatchObject({ isError: true, content: expect.stringMatching(/missing.*does not exist|does not exist.*missing/) })
+    expect(await use(name, input('missing'))).toMatchObject({
+      isError: true,
+      content: expect.stringMatching(/missing.*does not exist|does not exist.*missing/),
+    })
   })
 })
 
@@ -125,37 +152,51 @@ describe('read_file', () => {
     ['a binary file', { path: 'image.png' }, /binary/i],
     ['a start behind the end', { path: 'a.ts', offset: 9 }, /2 lines/],
   ])('explains why it cannot read %s', async (_name, input, message) => {
-    file('dir/x'); file('image.png', Buffer.from([137, 80, 0, 1])); file('a.ts', 'a\nb')
+    file('dir/x')
+    file('image.png', Buffer.from([137, 80, 0, 1]))
+    file('a.ts', 'a\nb')
     expect(await use('read_file', input)).toMatchObject({ isError: true, content: expect.stringMatching(message) })
   })
 })
 
 describe('list_dir', () => {
   it('shows one level of any kind of file, directories first', async () => {
-    file('main.go'); file('b/x.py'); file('a/y.rs'); file('Makefile'); symlinkSync(base, join(root, 'zlink'))
+    file('main.go')
+    file('b/x.py')
+    file('a/y.rs')
+    file('Makefile')
+    symlinkSync(base, join(root, 'zlink'))
     expect((await use('list_dir', {})).content).toBe('a/\nb/\nMakefile\nmain.go\nzlink@')
   })
 })
 
 describe('search_code', () => {
   it('finds literal text in any language, without regard to case, with file and line', async () => {
-    file('main.go', 'x\nfunc Run(a) {'); file('b.py', 'run(a)'); file('c.txt', 'runxay')
+    file('main.go', 'x\nfunc Run(a) {')
+    file('b.py', 'run(a)')
+    file('c.txt', 'runxay')
     expect((await use('search_code', { query: 'run(a)' })).content).toBe('b.py:1:run(a)\nmain.go:2:func Run(a) {')
   })
 
   it('looks only where it is told to, also in a single file', async () => {
-    file('a/x.ts', 'hit'); file('b/x.ts', 'hit')
+    file('a/x.ts', 'hit')
+    file('b/x.ts', 'hit')
     expect((await use('search_code', { query: 'hit', path: 'a' })).content).toBe('a/x.ts:1:hit')
     expect((await use('search_code', { query: 'hit', path: './b/x.ts' })).content).toBe('b/x.ts:1:hit')
   })
 
   it('leaves out what .gitignore names, node_modules and binary files, but not hidden files', async () => {
-    file('.gitignore', 'out/'); file('out/a.js', 'hit'); file('node_modules/p/a.js', 'hit'); file('bin.dat', Buffer.from('hit\0hit')); file('.github/ci.yml', 'hit')
+    file('.gitignore', 'out/')
+    file('out/a.js', 'hit')
+    file('node_modules/p/a.js', 'hit')
+    file('bin.dat', Buffer.from('hit\0hit'))
+    file('.github/ci.yml', 'hit')
     expect((await use('search_code', { query: 'hit' })).content).toBe('.github/ci.yml:1:hit')
   })
 
   it('does not follow links out of the workspace', async () => {
-    symlinkSync(base, join(root, 'up')); file('a', 'x')
+    symlinkSync(base, join(root, 'up'))
+    file('a', 'x')
     expect((await use('search_code', { query: 'topsecret' })).content).toMatch(/^No matches/)
   })
 
@@ -177,7 +218,9 @@ describe('search_code', () => {
 
 describe('glob_files', () => {
   it('finds names at any depth, and paths from the workspace or the given directory', async () => {
-    file('a.test.ts'); file('src/ui/b.test.ts'); file('src/ui/b.ts')
+    file('a.test.ts')
+    file('src/ui/b.test.ts')
+    file('src/ui/b.ts')
     expect((await use('glob_files', { pattern: '*.test.ts' })).content).toBe('a.test.ts\nsrc/ui/b.test.ts')
     expect((await use('glob_files', { pattern: 'src/**/*.ts' })).content).toBe('src/ui/b.test.ts\nsrc/ui/b.ts')
     expect((await use('glob_files', { pattern: 'ui/b.ts', path: 'src' })).content).toBe('src/ui/b.ts')
@@ -199,16 +242,26 @@ describe('codingTools', () => {
   })
 
   it('works in the workspace of whoever asks, beside other tools', async () => {
-    for (const name of ['one', 'two']) { mkdirSync(join(base, name)); writeFileSync(join(base, name, 'who.txt'), `I am ${name}`) }
+    for (const name of ['one', 'two']) {
+      mkdirSync(join(base, name))
+      writeFileSync(join(base, name, 'who.txt'), `I am ${name}`)
+    }
     const requests: ModelRequest[] = []
-    const provider = { async *stream(request: ModelRequest): AsyncIterable<ModelEvent> {
-      requests.push(structuredClone(request))
-      if (request.messages.at(-1)!.role === 'user') yield { type: 'tool-call-delta', id: 'a', name: 'read_file', argumentsDelta: '{"path":"who.txt"}' }
-      else yield { type: 'text-delta', text: request.messages.at(-1)!.content }
-      yield { type: 'end' }
-    } }
+    const provider = {
+      async *stream(request: ModelRequest): AsyncIterable<ModelEvent> {
+        requests.push(structuredClone(request))
+        if (request.messages.at(-1)!.role === 'user')
+          yield { type: 'tool-call-delta', id: 'a', name: 'read_file', argumentsDelta: '{"path":"who.txt"}' }
+        else yield { type: 'text-delta', text: request.messages.at(-1)!.content }
+        yield { type: 'end' }
+      },
+    }
     const other = { name: 'orders_find', description: '', effect: 'read' as const, inputSchema: { type: 'object' }, execute: vi.fn(async () => '') }
-    const ai = createGateway<{ repo: string }>({ model: 'm', provider, tools: [...codingTools<{ repo: string }>({ workspaceRoot: ({ repo }) => join(base, repo) }), other] })
+    const ai = createGateway<{ repo: string }>({
+      model: 'm',
+      provider,
+      tools: [...codingTools<{ repo: string }>({ workspaceRoot: ({ repo }) => join(base, repo) }), other],
+    })
     const answers = await Promise.all(['one', 'two'].map(repo => ai.run({ messages: [{ role: 'user', content: '?' }], context: { repo } })))
     expect(answers.map(({ text }) => text.split('\n')[1])).toEqual(['1\tI am one', '1\tI am two'])
     expect(requests[0].tools.map(({ name }) => name)).toEqual(['read_file', 'list_dir', 'search_code', 'glob_files', 'orders_find'])
@@ -220,7 +273,8 @@ describe('codingTools', () => {
   })
 
   it.skipIf(process.getuid?.() === 0)('reports a file it has no right to read', async () => {
-    file('locked.txt', 'x'); chmodSync(join(root, 'locked.txt'), 0)
+    file('locked.txt', 'x')
+    chmodSync(join(root, 'locked.txt'), 0)
     const { content, isError } = await use('read_file', { path: 'locked.txt' })
     expect(isError).toBe(true)
     expect(content).toMatch(/cannot be read/)

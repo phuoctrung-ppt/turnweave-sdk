@@ -27,9 +27,7 @@ it('restores shell edits across restarts only after confirmation and rejects tra
   await expect(Checkpoints.open(root, file)).rejects.toThrow(/Invalid/)
 })
 
-it('serializes concurrent checkpoint writers and refuses stale undo before touching files', async ({
-  onTestFinished,
-}) => {
+it('serializes concurrent checkpoint writers and refuses stale undo before touching files', async ({ onTestFinished }) => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'tw-shared-')))
   onTestFinished(() => rm(root, { recursive: true, force: true }))
   const file = join(root, 'history')
@@ -56,5 +54,5 @@ it('serializes concurrent checkpoint writers and refuses stale undo before touch
   expect(a.preview(id)).toHaveLength(3)
   await a.undo(id)
   await first.wrote(await change('d'))
-  expect((await open()).list().flatMap((e) => e.changes.map((c) => c.path))).toEqual(['d'])
+  expect((await open()).list().flatMap(e => e.changes.map(c => c.path))).toEqual(['d'])
 })

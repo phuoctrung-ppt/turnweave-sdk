@@ -5,7 +5,9 @@ export function abortable<T>(work: T | PromiseLike<T>, signal: AbortSignal): Pro
     if (signal.aborted) abort()
     else signal.addEventListener('abort', abort, { once: true })
     // Also when aborted already: a rejection of the work must find a handler.
-    Promise.resolve(work).then(resolve, reject).finally(() => signal.removeEventListener('abort', abort))
+    Promise.resolve(work)
+      .then(resolve, reject)
+      .finally(() => signal.removeEventListener('abort', abort))
   })
 }
 
@@ -16,7 +18,10 @@ export async function* untilAborted<T>(source: AsyncIterable<T>, signal: AbortSi
   try {
     for (;;) {
       const next = await abortable(iterator.next(), signal)
-      if (next.done) { finished = true; return }
+      if (next.done) {
+        finished = true
+        return
+      }
       yield next.value
     }
   } finally {
@@ -30,7 +35,16 @@ export async function* untilAborted<T>(source: AsyncIterable<T>, signal: AbortSi
 
 export async function sleep(ms: number, signal: AbortSignal): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined
-  try { await abortable(new Promise<void>(resolve => { timer = setTimeout(resolve, ms) }), signal) } finally { clearTimeout(timer) }
+  try {
+    await abortable(
+      new Promise<void>(resolve => {
+        timer = setTimeout(resolve, ms)
+      }),
+      signal,
+    )
+  } finally {
+    clearTimeout(timer)
+  }
 }
 
 /** A signal that aborts with `signal`, or with `reason` once the time is up. `clear` ends the timer. */

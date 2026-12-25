@@ -23,7 +23,11 @@ export interface ToolRun<C> {
  * `wrote`: it ran after a checkpoint, which is out of date now. Throws only when the turn is cancelled, or `checkpoint` or `onToolError` throws.
  * Nothing is waited for once the signal aborts.
  */
-export async function runTool<C>({ registry, hooks, ctx, signal, timeoutMs, runId, checkpoint }: ToolRun<C>, step: OpenCall, hold: boolean): Promise<{ result: ToolResult; wrote?: boolean } | { open: OpenCall }> {
+export async function runTool<C>(
+  { registry, hooks, ctx, signal, timeoutMs, runId, checkpoint }: ToolRun<C>,
+  step: OpenCall,
+  hold: boolean,
+): Promise<{ result: ToolResult; wrote?: boolean } | { open: OpenCall }> {
   const { id, name, arguments: requested, started, untouched } = step
   if (step.refused) return { result: step.refused }
   // Only the host can find out. Whatever is checked here would not change what has happened.
@@ -45,12 +49,16 @@ export async function runTool<C>({ registry, hooks, ctx, signal, timeoutMs, runI
   const execute = async (run: Tool<C>['execute']) => {
     const meta = { callId: id, operationKey: await operationKey(runId, id) }
     const limit = timeLimit(timeoutMs, () => new DOMException(MSG.toolTimeout(name, timeoutMs), 'TimeoutError'), signal)
-    try { return await abortable(run(copy().arguments, ctx, limit.signal, meta), limit.signal) } catch (error) {
+    try {
+      return await abortable(run(copy().arguments, ctx, limit.signal, meta), limit.signal)
+    } catch (error) {
       if (!limit.expired()) throw error
       // A tool that stops at its signal may do so with an error of its own.
       failure = MSG.toolTimedOut(name)
       throw limit.signal.reason
-    } finally { limit.clear() }
+    } finally {
+      limit.clear()
+    }
   }
   try {
     // Not a second time: what was approved is what runs.

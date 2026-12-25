@@ -16,9 +16,7 @@ import { commandTools, type CommandRequest } from './tools/shell.ts'
 import { ToolFailure } from './workspace/workspace-paths.ts'
 
 /** What the user is asked. */
-export type ApprovalRequest =
-  | { kind: 'change'; change: FileChange }
-  | { kind: 'command'; command: CommandRequest }
+export type ApprovalRequest = { kind: 'change'; change: FileChange } | { kind: 'command'; command: CommandRequest }
 
 type PerTurn<C, T> = T | ((context: C) => T)
 
@@ -72,7 +70,14 @@ const MODES: readonly CodingMode[] = ['ask', 'auto', 'read-only', 'plan']
 
 /** Everything an agent for software work needs besides a model: tools, rules, prompt and limits. It keeps nothing between two turns. */
 export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): CodingAgent<C> {
-  const { approve, mode = approve ? 'ask' : 'read-only', permissions = {}, tools: own = [], projectInstructions = true, skills = [builtinSkills] } = options
+  const {
+    approve,
+    mode = approve ? 'ask' : 'read-only',
+    permissions = {},
+    tools: own = [],
+    projectInstructions = true,
+    skills = [builtinSkills],
+  } = options
   const { allowSecretFiles, maxOutputBytes } = options
   // Later the process may work in another directory.
   const workspaceRoot = typeof options.workspaceRoot === 'string' ? resolve(options.workspaceRoot) : options.workspaceRoot
@@ -81,14 +86,18 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
   const open = openWorkspace<C>(workspace)
 
   // The checks of the tools hand their question on together with the call, whose name the rules need.
-  interface Asked { context: C; ask(request: ApprovalRequest): Answer | Promise<Answer> }
+  interface Asked {
+    context: C
+    ask(request: ApprovalRequest): Answer | Promise<Answer>
+  }
   const root = typeof workspaceRoot === 'function' ? ({ context }: Asked) => workspaceRoot(context) : workspaceRoot
   const edits = { ...workspace, approve: () => false }
   const commands = { ...sized, env: options.env, secrets: options.secrets, approve: () => false }
   const withCommands = process.platform !== 'win32'
   const checkEdit = editingTools<Asked>({ ...edits, workspaceRoot: root, approve: (change, { ask }) => ask({ kind: 'change', change }) })
   const checkCommand = withCommands
-    ? commandTools<Asked>({ ...commands, workspaceRoot: root, approve: (command, { ask }) => ask({ kind: 'command', command }) }) : undefined
+    ? commandTools<Asked>({ ...commands, workspaceRoot: root, approve: (command, { ask }) => ask({ kind: 'command', command }) })
+    : undefined
 
   const skillsOf = (context: C) => {
     const directories = typeof skills === 'function' ? skills(context) : skills
@@ -99,7 +108,9 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
   if (typeof skills !== 'function') skillsOf(undefined as C)
 
   const builtin: Tool<C>[] = [
-    ...codingTools<C>(sized), ...editingTools<C>(edits).tools, ...(withCommands ? commandTools<C>(commands).tools : []),
+    ...codingTools<C>(sized),
+    ...editingTools<C>(edits).tools,
+    ...(withCommands ? commandTools<C>(commands).tools : []),
     ...(withSkills ? [skillTool<C>(skillsOf, maxOutputBytes ?? 30_000)] : []),
   ]
   if (options.parallelReads) {
@@ -126,7 +137,7 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
   async function subjectOf({ name, arguments: input }: ToolCall, context: C): Promise<Subject | undefined> {
     if (name === 'read_files' && Array.isArray(input.paths)) {
       const subjects = await Promise.all(input.paths.map(path => subjectOf({ id: 'read', name: 'read_file', arguments: { path } }, context)))
-      return { paths: subjects.flatMap(item => item && 'paths' in item ? item.paths : []) }
+      return { paths: subjects.flatMap(item => (item && 'paths' in item ? item.paths : [])) }
     }
     if (name === 'run_command') return { command: String(input.command) }
     if (name === 'load_skill') return { paths: [String(input.name)] }
@@ -150,7 +161,8 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
     async instructions(context) {
       const added = typeof options.instructions === 'function' ? await options.instructions(context) : options.instructions
       const project = projectInstructions
-        ? await loadProjectInstructions(typeof workspaceRoot === 'function' ? await workspaceRoot(context) : workspaceRoot) : undefined
+        ? await loadProjectInstructions(typeof workspaceRoot === 'function' ? await workspaceRoot(context) : workspaceRoot)
+        : undefined
       const list = withSkills ? skillsPrompt((await loadSkills(skillsOf(context))).skills) : undefined
       return [codingPrompt(modeOf(context), withCommands), added, project && projectPrompt(project), list].filter(Boolean).join('\n\n')
     },

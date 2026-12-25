@@ -37,33 +37,33 @@ export type GatewayEvent =
    * the answers are there, in any process. Calls that stand behind an open one wait too, so that everything runs in the order of the model.
    */
   | {
-    type: 'suspended'
-    /** What the model said along with its calls. */
-    text: string
-    /** For your server only. */
-    state: RunState
-    /**
-     * The conversation as if nobody ever answered. Save it like that of `done`: when the user asks something else, go on with it and drop
-     * `state`. When `state` is resumed instead, the `messages` of its end replace it.
-     */
-    messages: ModelMessage[]
-    /** What to show to the user or hand to the client. */
-    pending: Pending[]
-    /** Of the turn so far. `done` counts it again. */
-    usage: ModelUsage
-  }
+      type: 'suspended'
+      /** What the model said along with its calls. */
+      text: string
+      /** For your server only. */
+      state: RunState
+      /**
+       * The conversation as if nobody ever answered. Save it like that of `done`: when the user asks something else, go on with it and drop
+       * `state`. When `state` is resumed instead, the `messages` of its end replace it.
+       */
+      messages: ModelMessage[]
+      /** What to show to the user or hand to the client. */
+      pending: Pending[]
+      /** Of the turn so far. `done` counts it again. */
+      usage: ModelUsage
+    }
   | {
-    type: 'done'
-    /** The answer: the text of the last round. */
-    text: string
-    /**
-     * The whole conversation without the instructions. Save it, add the next user message, and pass it to the next turn. After a
-     * `compaction` it is the shorter one: to show the user everything, keep a record of your own.
-     */
-    messages: ModelMessage[]
-    /** Of all rounds together, and of summaries. Input or output tokens are missing when a round did not report them. */
-    usage: ModelUsage
-  }
+      type: 'done'
+      /** The answer: the text of the last round. */
+      text: string
+      /**
+       * The whole conversation without the instructions. Save it, add the next user message, and pass it to the next turn. After a
+       * `compaction` it is the shorter one: to show the user everything, keep a record of your own.
+       */
+      messages: ModelMessage[]
+      /** Of all rounds together, and of summaries. Input or output tokens are missing when a round did not report them. */
+      usage: ModelUsage
+    }
 
 export type GatewayResult = Extract<GatewayEvent, { type: 'done' | 'suspended' }>
 
@@ -166,7 +166,11 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
   const registry = createRegistry(tools, overrides, typeof options.authorize === 'function')
   const specs = [...registry.values()].map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))
 
-  async function* readReply(asked: Pick<ModelRequest, 'messages' | 'tools' | 'maxOutputTokens'>, round: number, signal: AbortSignal): AsyncGenerator<GatewayEvent, Reply> {
+  async function* readReply(
+    asked: Pick<ModelRequest, 'messages' | 'tools' | 'maxOutputTokens'>,
+    round: number,
+    signal: AbortSignal,
+  ): AsyncGenerator<GatewayEvent, Reply> {
     const pending = new Map<string, PendingToolCall>()
     const reply: Reply = { text: '', pending: [], usage: {} }
     const guard = new OutputGuard(asked.maxOutputTokens)
@@ -203,7 +207,11 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
   }
 
   /** Reads a reply, from a new request when one failed before the host saw anything of it. */
-  async function* requestReply(asked: Pick<ModelRequest, 'messages' | 'tools' | 'maxOutputTokens'>, round: number, signal: AbortSignal): AsyncGenerator<GatewayEvent, Reply> {
+  async function* requestReply(
+    asked: Pick<ModelRequest, 'messages' | 'tools' | 'maxOutputTokens'>,
+    round: number,
+    signal: AbortSignal,
+  ): AsyncGenerator<GatewayEvent, Reply> {
     for (let attempt = 0; ; attempt++) {
       const events = readReply(asked, round, signal)
       let shown = false
@@ -227,13 +235,17 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
   }
 
   async function summarize(older: readonly ModelMessage[], maxBytes: number, signal: AbortSignal, focus?: string) {
-    const events = requestReply({
-      messages: [
-        { role: 'system', content: COMPACTION_MESSAGES.instructions },
-        { role: 'user', content: COMPACTION_MESSAGES.request(transcript(older, maxBytes), focus) },
-      ],
-      tools: [],
-    }, 0, signal)
+    const events = requestReply(
+      {
+        messages: [
+          { role: 'system', content: COMPACTION_MESSAGES.instructions },
+          { role: 'user', content: COMPACTION_MESSAGES.request(transcript(older, maxBytes), focus) },
+        ],
+        tools: [],
+      },
+      0,
+      signal,
+    )
     for (;;) {
       const next = await events.next()
       if (!next.done) continue
@@ -271,10 +283,14 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
   async function* runTurn(input: RunInput<C>): AsyncGenerator<GatewayEvent> {
     if (deadlineMs === undefined) return yield* runRounds(input, input.signal ?? new AbortController().signal)
     const deadline = timeLimit(deadlineMs, () => new LimitError('deadline', MSG.deadline(deadlineMs)), input.signal)
-    try { yield* runRounds(input, deadline.signal) } catch (error) {
+    try {
+      yield* runRounds(input, deadline.signal)
+    } catch (error) {
       // Whatever broke off because of it, the deadline is the reason.
       throw deadline.expired() ? deadline.signal.reason : error
-    } finally { deadline.clear() }
+    } finally {
+      deadline.clear()
+    }
   }
 
   async function* runRounds(input: RunInput<C>, signal: AbortSignal): AsyncGenerator<GatewayEvent> {
@@ -291,7 +307,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     if (maxInputTokens !== undefined) check(COMPACTION_MESSAGES.invalidMaximum, maxInputTokens, 1)
     const fixed = sizeOf(system, specs)
     const estimate = new TokenEstimate()
-    const seen = new Set(resumed && messages.flatMap(message => message.role === 'assistant' ? message.toolCalls?.map(({ id }) => id) ?? [] : []))
+    const seen = new Set(resumed && messages.flatMap(message => (message.role === 'assistant' ? (message.toolCalls?.map(({ id }) => id) ?? []) : [])))
     let usage = resumed?.state.usage
     let summaries = true
 
@@ -312,7 +328,9 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
           const shorter = withSummary(summary.text, kept)
           summarized = sizeOf(shorter) < least
           if (summarized) result = shorter
-        } catch { signal.throwIfAborted() }
+        } catch {
+          signal.throwIfAborted()
+        }
         // Asking again in every round would cost much and hardly end better.
         summaries = summarized
       }
@@ -322,8 +340,17 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       yield { type: 'compaction', summarized, beforeTokens, afterTokens: estimate.of(after) }
     }
 
-    const stateWith = (calls: OpenCall[]): RunState => ({ schemaVersion: 1, runId, messages, calls, used: { rounds, toolCalls }, usage: { ...usage } })
-    const save = async (calls: OpenCall[]) => { await options.onCheckpoint?.(structuredClone(stateWith(calls)), context, signal) }
+    const stateWith = (calls: OpenCall[]): RunState => ({
+      schemaVersion: 1,
+      runId,
+      messages,
+      calls,
+      used: { rounds, toolCalls },
+      usage: { ...usage },
+    })
+    const save = async (calls: OpenCall[]) => {
+      await options.onCheckpoint?.(structuredClone(stateWith(calls)), context, signal)
+    }
 
     /** Runs the calls in their order. True when some are left open, and then the turn is over for now. */
     async function* settle(steps: OpenCall[], text: string): AsyncGenerator<GatewayEvent, boolean> {
@@ -333,13 +360,31 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
         const rest = steps.slice(index + 1)
         if (step.untouched) yield { type: 'tool-call', id, name }
         signal.throwIfAborted()
-        const outcome = await runTool({ registry, hooks: options, ctx: context, signal, timeoutMs: toolTimeoutMs, runId, checkpoint: options.onCheckpoint && (running => save([running, ...rest])) }, step, calls.length > 0)
+        const outcome = await runTool(
+          {
+            registry,
+            hooks: options,
+            ctx: context,
+            signal,
+            timeoutMs: toolTimeoutMs,
+            runId,
+            checkpoint: options.onCheckpoint && (running => save([running, ...rest])),
+          },
+          step,
+          calls.length > 0,
+        )
         if ('open' in outcome) {
           calls.push(outcome.open)
           continue
         }
         const { content, data, isError } = outcome.result
-        messages.push({ role: 'tool', toolCallId: id, toolName: name, content: cutOutput(content, maxToolOutputBytes), ...(isError && { toolSuccess: false }) })
+        messages.push({
+          role: 'tool',
+          toolCallId: id,
+          toolName: name,
+          content: cutOutput(content, maxToolOutputBytes),
+          ...(isError && { toolSuccess: false }),
+        })
         // Nothing is open before this call, or it would not have run.
         if (outcome.wrote) await abortable(save(rest), signal)
         yield { type: 'tool-result', id, name, ok: !isError, ...(data !== undefined && { data }) }
@@ -350,21 +395,29 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
         if (reason) pending.push({ id, name, arguments: structuredClone(input), reason, operationKey: await operationKey(runId, id) })
       }
       yield {
-        type: 'suspended', text, pending, messages: withoutAnswers(messages, calls), usage: { ...usage },
+        type: 'suspended',
+        text,
+        pending,
+        messages: withoutAnswers(messages, calls),
+        usage: { ...usage },
         state: stateWith(calls),
       }
       return true
     }
 
     if (resumed) {
-      const asked = messages.reduce((text, message) => message.role === 'assistant' ? message.content : text, '')
+      const asked = messages.reduce((text, message) => (message.role === 'assistant' ? message.content : text), '')
       if (yield* settle(resumed.calls, asked)) return
     }
     for (let round = rounds + 1; round <= maxRounds; round++) {
       rounds = round
       signal.throwIfAborted()
       if (maxInputTokens !== undefined) yield* shortenHistory(maxInputTokens)
-      const reply = yield* requestReply({ messages: [...system, ...messages], tools: specs, ...(maxOutputTokens !== undefined && { maxOutputTokens }) }, round, signal)
+      const reply = yield* requestReply(
+        { messages: [...system, ...messages], tools: specs, ...(maxOutputTokens !== undefined && { maxOutputTokens }) },
+        round,
+        signal,
+      )
       const { text, providerState } = reply
       estimate.learn(fixed + sizeOf(messages), reply.usage.inputTokens)
       usage = addUsage(usage, reply.usage)
@@ -385,7 +438,9 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       if (toolCalls > maxToolCalls) throw new LimitError('max_tool_calls', MSG.toolCallLimit(maxToolCalls))
       messages.push({ role: 'assistant', content: text, toolCalls: calls.map(({ call }) => call), ...(providerState && { providerState }) })
       const steps = calls.map(({ call, invalid }): OpenCall => ({
-        ...call, untouched: true, ...(invalid && registry.has(call.name) && { refused: { content: invalid, isError: true } }),
+        ...call,
+        untouched: true,
+        ...(invalid && registry.has(call.name) && { refused: { content: invalid, isError: true } }),
       }))
       const writes = steps.some(({ name, refused }) => !refused && registry.get(name)?.effect === 'write' && registry.get(name)?.execute)
       if (writes) await abortable(save(steps), signal)

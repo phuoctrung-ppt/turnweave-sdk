@@ -21,14 +21,23 @@ export function openWorkspace<C>({ workspaceRoot, allowSecretFiles = false }: Wo
 }
 
 export function toolMaker<C, E extends Tool<C>['effect']>(effect: E, open: OpenWorkspace<C>) {
-  return (name: string, description: string, properties: Record<string, object>, required: string[],
+  return (
+    name: string,
+    description: string,
+    properties: Record<string, object>,
+    required: string[],
     // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the schema has checked it
-    run: (input: Record<string, any>, workspace: Workspace, signal: AbortSignal) => Promise<ToolResult>): Tool<C> & { effect: E } => ({
-    name, description, effect,
+    run: (input: Record<string, any>, workspace: Workspace, signal: AbortSignal) => Promise<ToolResult>,
+  ): Tool<C> & { effect: E } => ({
+    name,
+    description,
+    effect,
     inputSchema: { type: 'object', properties, required, additionalProperties: false },
     async execute(input, context, signal) {
       const workspace = await open(context)
-      try { return await run(input, workspace, signal) } catch (error) {
+      try {
+        return await run(input, workspace, signal)
+      } catch (error) {
         // Anything else is for the host, since it may tell how the machine is set up.
         if (error instanceof ToolFailure) return { content: error.message, isError: true }
         throw error
@@ -45,7 +54,9 @@ export async function readText(full: string, path: string): Promise<Buffer> {
   const info = await stat(full)
   if (!info.isFile()) throw new ToolFailure(MSG.notAFile(path))
   if (info.size > MAX_FILE_BYTES) throw new ToolFailure(MSG.tooLarge(path, Math.round(info.size / 1024 / 1024)))
-  const bytes = await readFile(full).catch(() => { throw new ToolFailure(MSG.unreadable(path)) })
+  const bytes = await readFile(full).catch(() => {
+    throw new ToolFailure(MSG.unreadable(path))
+  })
   if (bytes.subarray(0, 8_000).includes(0)) throw new ToolFailure(MSG.binary(path))
   return bytes
 }

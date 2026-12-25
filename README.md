@@ -2,14 +2,14 @@
 
 SDK chatbot stateless cho Node.js. Ứng dụng khai báo model và tool, SDK lo vòng lặp, tool call và stream. Danh tính, dữ liệu và quyền ở lại ứng dụng.
 
-| Cần | Đọc |
-|---|---|
-| Dùng SDK trong ứng dụng | [Hướng dẫn SDK](docs/sdk-guide.html) |
-| Giao việc tích hợp cho agent | [Prompt mẫu](docs/agent-prompt.md) |
-| Cho chatbot đọc codebase | [README của coding](packages/coding/README.md) |
-| Xem chatbot mẫu chạy được | [examples/chatbot](examples/chatbot) |
-| Tra nhanh API | [README của gateway](packages/gateway/README.md) |
-| Làm tiếp | [Kế hoạch](docs/05-stateless-sdk-plan.md) |
+| Cần                          | Đọc                                              |
+| ---------------------------- | ------------------------------------------------ |
+| Dùng SDK trong ứng dụng      | [Hướng dẫn SDK](docs/sdk-guide.html)             |
+| Giao việc tích hợp cho agent | [Prompt mẫu](docs/agent-prompt.md)               |
+| Cho chatbot đọc codebase     | [README của coding](packages/coding/README.md)   |
+| Xem chatbot mẫu chạy được    | [examples/chatbot](examples/chatbot)             |
+| Tra nhanh API                | [README của gateway](packages/gateway/README.md) |
+| Làm tiếp                     | [Kế hoạch](docs/05-stateless-sdk-plan.md)        |
 
 ## Chạy từ source
 

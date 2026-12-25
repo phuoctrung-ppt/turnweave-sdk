@@ -18,11 +18,19 @@ async function change({ onTestFinished }: TestContext, content: string, answer: 
   onTestFinished(() => rmSync(root, { recursive: true, force: true }))
   writeFileSync(join(root, 'shapes.js'), source)
   const asked: FileChange[] = []
-  const edits = editingTools<undefined>({ workspaceRoot: root, approve: item => { asked.push(item); return answer } })
+  const edits = editingTools<undefined>({
+    workspaceRoot: root,
+    approve: item => {
+      asked.push(item)
+      return answer
+    },
+  })
   const ai = createGateway<undefined>({
-    model: LIVE_MODEL!, provider: new ChatCompletionsAdapter({ endpoint: LIVE_URL!, ...(LIVE_KEY && { apiKey: LIVE_KEY }) }),
+    model: LIVE_MODEL!,
+    provider: new ChatCompletionsAdapter({ endpoint: LIVE_URL!, ...(LIVE_KEY && { apiKey: LIVE_KEY }) }),
     instructions: 'You change the code base in the workspace with the tools, as the user asks.',
-    tools: [...codingTools<undefined>({ workspaceRoot: root }), ...edits.tools], authorize: edits.authorize,
+    tools: [...codingTools<undefined>({ workspaceRoot: root }), ...edits.tools],
+    authorize: edits.authorize,
     limits: { maxRounds: 20, maxToolCalls: 60, deadlineMs: 100_000 },
   })
   const { text } = await ai.run({ messages: [{ role: 'user', content }], context: undefined })
@@ -31,7 +39,11 @@ async function change({ onTestFinished }: TestContext, content: string, answer: 
 
 describe.concurrent(`${LIVE_MODEL} changes files`, () => {
   it('repairs a line and creates a file', async context => {
-    const { files, asked } = await change(context, 'area() in shapes.js is wrong. Repair it, change nothing else. Then create NOTES.md with the single line "fixed area".', true)
+    const { files, asked } = await change(
+      context,
+      'area() in shapes.js is wrong. Repair it, change nothing else. Then create NOTES.md with the single line "fixed area".',
+      true,
+    )
     expect(files['shapes.js']).toBe(source.replace('width + height', 'width * height'))
     expect(files['NOTES.md'].trim()).toBe('fixed area')
     expect(asked.map(({ path }) => path)).toEqual(['shapes.js', 'NOTES.md'])

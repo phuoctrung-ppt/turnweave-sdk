@@ -9,18 +9,23 @@ export function readHeader(text: string): { fields: Record<string, string>; body
   let key: string | undefined
   for (const line of match[1].split(/\r?\n/)) {
     const start = /^([\w-]+)[ \t]*:(?:[ \t]+(.*))?$/.exec(line)
-    if (start) fields[key = start[1]] = [start[2] ?? '']
+    if (start) fields[(key = start[1])] = [start[2] ?? '']
     // Lines that belong to a key are indented. Anything else is no text of it.
     else if (key && (/^\s/.test(line) || !line.trim())) fields[key].push(line)
     else key = undefined
   }
   return {
-    fields: Object.fromEntries(Object.entries(fields).map(([name, [first, ...rest]]) => {
-      const folded = /^[>|][+-]?\d*\s*(#.*)?$/.test(first.trim())
-      const value = [...(folded ? [] : [first]), ...rest].map(line => line.trim()).filter(Boolean).join(' ')
-      if (!folded && /^".*"$/.test(value)) return [name, value.slice(1, -1).replace(/\\(["\\])/g, '$1')]
-      return [name, !folded && /^'.*'$/.test(value) ? value.slice(1, -1).replaceAll("''", "'") : value]
-    })),
+    fields: Object.fromEntries(
+      Object.entries(fields).map(([name, [first, ...rest]]) => {
+        const folded = /^[>|][+-]?\d*\s*(#.*)?$/.test(first.trim())
+        const value = [...(folded ? [] : [first]), ...rest]
+          .map(line => line.trim())
+          .filter(Boolean)
+          .join(' ')
+        if (!folded && /^".*"$/.test(value)) return [name, value.slice(1, -1).replace(/\\(["\\])/g, '$1')]
+        return [name, !folded && /^'.*'$/.test(value) ? value.slice(1, -1).replaceAll("''", "'") : value]
+      }),
+    ),
     body: match[2] ?? '',
   }
 }

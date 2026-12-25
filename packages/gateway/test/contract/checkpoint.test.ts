@@ -4,7 +4,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
-import { conversationOf, createGateway, type Decision, type GatewayOptions, type GatewayResult, type RunState, type Tool, type ToolCall, type ToolMeta } from '@turnweave/gateway'
+import {
+  conversationOf,
+  createGateway,
+  type Decision,
+  type GatewayOptions,
+  type GatewayResult,
+  type RunState,
+  type Tool,
+  type ToolCall,
+  type ToolMeta,
+} from '@turnweave/gateway'
 import { ScriptedProvider, call, collect, end, text, type Round } from './scripted.ts'
 
 const inputSchema = { type: 'object', properties: { code: { type: 'string' } }, required: ['code'], additionalProperties: false }
@@ -19,13 +29,27 @@ function host(rounds: Round[], options: Partial<GatewayOptions<undefined>> = {})
   const metas: ToolMeta[] = []
   const saved: RunState[] = []
   const tool = (name: string, effect: 'read' | 'write'): Tool<undefined> => ({
-    name, description: '', effect, inputSchema,
-    execute: async ({ code }, _ctx, _signal, meta) => { log.push(`${name} ${code}`); metas.push(meta); return `${name} ${code} ok` },
+    name,
+    description: '',
+    effect,
+    inputSchema,
+    execute: async ({ code }, _ctx, _signal, meta) => {
+      log.push(`${name} ${code}`)
+      metas.push(meta)
+      return `${name} ${code} ok`
+    },
   })
   const provider = new ScriptedProvider(rounds)
   const ai = createGateway({
-    model: 'm', provider, tools: [tool('pay', 'write'), tool('find', 'read')], authorize: () => 'allow',
-    onCheckpoint: async state => { log.push('save'); saved.push(JSON.parse(JSON.stringify(state))) }, ...options,
+    model: 'm',
+    provider,
+    tools: [tool('pay', 'write'), tool('find', 'read')],
+    authorize: () => 'allow',
+    onCheckpoint: async state => {
+      log.push('save')
+      saved.push(JSON.parse(JSON.stringify(state)))
+    },
+    ...options,
   })
   return { ai, provider, log, metas, saved }
 }
@@ -36,7 +60,12 @@ const suspended = (result: GatewayResult) => {
 /** The checkpoint from right before a tool ran. */
 const running = (saved: RunState[]) => saved.find(({ calls }) => calls[0]?.reason === 'unknown-outcome')!
 /** The state while `pay a` ran, with two calls behind it. */
-async function broken(rounds: Round[] = [[...ask('a', 'pay'), ...ask('b', 'find'), ...ask('c', 'pay'), usage, end], [text('ok'), end]]) {
+async function broken(
+  rounds: Round[] = [
+    [...ask('a', 'pay'), ...ask('b', 'find'), ...ask('c', 'pay'), usage, end],
+    [text('ok'), end],
+  ],
+) {
   const first = host(rounds)
   await first.ai.run(input)
   return { state: running(first.saved), key: first.metas[0].operationKey }
@@ -44,11 +73,25 @@ async function broken(rounds: Round[] = [[...ask('a', 'pay'), ...ask('b', 'find'
 
 describe('a checkpoint', () => {
   it('is saved when a write is asked for, and before and after it runs', async () => {
-    const { ai, log, saved } = host([[...ask('1', 'find'), ...ask('a', 'pay'), ...ask('b', 'pay'), usage, end], [text('ok'), end]])
+    const { ai, log, saved } = host([
+      [...ask('1', 'find'), ...ask('a', 'pay'), ...ask('b', 'pay'), usage, end],
+      [text('ok'), end],
+    ])
     expect((await ai.run(input)).type).toBe('done')
     expect(log).toEqual(['save', 'find 1', 'save', 'pay a', 'save', 'save', 'pay b', 'save'])
     expect(saved.map(({ calls }) => calls.map(({ id, reason }) => [id, reason]))).toEqual([
-      [['1', undefined], ['a', undefined], ['b', undefined]], [['a', 'unknown-outcome'], ['b', undefined]], [['b', undefined]], [['b', 'unknown-outcome']], [],
+      [
+        ['1', undefined],
+        ['a', undefined],
+        ['b', undefined],
+      ],
+      [
+        ['a', 'unknown-outcome'],
+        ['b', undefined],
+      ],
+      [['b', undefined]],
+      [['b', 'unknown-outcome']],
+      [],
     ])
     expect(new Set(saved.map(({ runId }) => runId)).size).toBe(1)
     expect(saved[0]).toMatchObject({ used: { rounds: 1, toolCalls: 3 }, usage: { inputTokens: 10 } })
@@ -59,7 +102,12 @@ describe('a checkpoint', () => {
 
   it('that cannot be saved ends the turn before the tool runs', async () => {
     const onToolError = vi.fn()
-    const { ai, log, provider } = host([[...ask('a', 'pay'), end], [end]], { onToolError, onCheckpoint: async () => { throw new Error('disk full') } })
+    const { ai, log, provider } = host([[...ask('a', 'pay'), end], [end]], {
+      onToolError,
+      onCheckpoint: async () => {
+        throw new Error('disk full')
+      },
+    })
     await expect(ai.run(input)).rejects.toThrow('disk full')
     expect(log).toEqual([])
     expect(provider.requests).toHaveLength(1)
@@ -68,19 +116,37 @@ describe('a checkpoint', () => {
 
   it('is not waited for once the turn is cancelled, and then the tool does not run', async () => {
     const stop = new AbortController()
-    const { ai, log } = host([[...ask('a', 'pay'), end]], { onCheckpoint: () => { stop.abort(); return new Promise(() => {}) } })
+    const { ai, log } = host([[...ask('a', 'pay'), end]], {
+      onCheckpoint: () => {
+        stop.abort()
+        return new Promise(() => {})
+      },
+    })
     await expect(ai.run({ ...input, signal: stop.signal })).rejects.toMatchObject({ name: 'AbortError' })
     expect(log).toEqual([])
   })
 
   it('is a copy, so that the host may change it', async () => {
-    const { ai } = host([[...ask('a', 'pay'), end], [text('ok'), end]], { onCheckpoint: async state => { state.messages.length = 0; state.calls.length = 0 } })
+    const { ai } = host(
+      [
+        [...ask('a', 'pay'), end],
+        [text('ok'), end],
+      ],
+      {
+        onCheckpoint: async state => {
+          state.messages.length = 0
+          state.calls.length = 0
+        },
+      },
+    )
     expect((await ai.run(input)).messages).toHaveLength(4)
   })
 
   it('never says that a call was running which did not run', async () => {
     for (const options of [
-      { authorize: () => ({ deny: 'No.' }) }, { authorize: () => 'ask' }, { beforeTool: async () => ({ output: 'cached' }) },
+      { authorize: () => ({ deny: 'No.' }) },
+      { authorize: () => 'ask' },
+      { beforeTool: async () => ({ output: 'cached' }) },
     ] as Partial<GatewayOptions<undefined>>[]) {
       const { ai, log, saved } = host([[...ask('a', 'pay'), end], [end]], options)
       await ai.run(input)
@@ -91,7 +157,12 @@ describe('a checkpoint', () => {
 
   it('keeps the reply of the model while authorize asks a user', async () => {
     const stop = new AbortController()
-    const first = host([[...ask('a', 'pay'), usage, end]], { authorize: () => { stop.abort(); return new Promise(() => {}) } })
+    const first = host([[...ask('a', 'pay'), usage, end]], {
+      authorize: () => {
+        stop.abort()
+        return new Promise(() => {})
+      },
+    })
     await expect(first.ai.run({ ...input, signal: stop.signal })).rejects.toMatchObject({ name: 'AbortError' })
     const beforeTool = vi.fn(async () => {})
     const later = host([[text('ok'), end]], { beforeTool })
@@ -103,10 +174,19 @@ describe('a checkpoint', () => {
   })
 
   it('after a tool lets the turn go on when the model fails, without running it again', async () => {
-    const first = host([[...ask('a', 'pay'), usage, end], async function* () { throw new Error('model down') }])
+    const first = host([
+      [...ask('a', 'pay'), usage, end],
+      async function* () {
+        throw new Error('model down')
+      },
+    ])
     await expect(first.ai.run(input)).rejects.toThrow('model down')
     const later = host([[text('Paid.'), usage, end]])
-    expect(await later.ai.run({ state: first.saved.at(-1)!, decisions: [], context: undefined })).toMatchObject({ type: 'done', text: 'Paid.', usage: { inputTokens: 20 } })
+    expect(await later.ai.run({ state: first.saved.at(-1)!, decisions: [], context: undefined })).toMatchObject({
+      type: 'done',
+      text: 'Paid.',
+      usage: { inputTokens: 20 },
+    })
     expect(later.log).toEqual([])
     expect(later.provider.requests[0].messages.at(-1)).toMatchObject({ role: 'tool', content: 'pay a ok' })
   })
@@ -121,7 +201,10 @@ describe('a call whose outcome is unknown', () => {
     expect(result.pending).toEqual([{ id: 'a', name: 'pay', arguments: { code: 'a' }, reason: 'unknown-outcome', operationKey: key }])
     expect(later.log).toEqual([])
     // For a user who asks something else: the model must not believe that nothing happened.
-    expect(result.messages.find(message => message.role === 'tool' && message.toolCallId === 'a')).toMatchObject({ toolSuccess: false, content: expect.stringMatching(/not known/) })
+    expect(result.messages.find(message => message.role === 'tool' && message.toolCallId === 'a')).toMatchObject({
+      toolSuccess: false,
+      content: expect.stringMatching(/not known/),
+    })
   })
 
   it('takes the result that the host has looked up, and the rest of the turn runs', async () => {
@@ -130,8 +213,15 @@ describe('a call whose outcome is unknown', () => {
     const events = await collect(ai.stream({ state, decisions: [{ callId: 'a', type: 'result', output: 'paid already' }], context: undefined }))
     expect(log).toEqual(['find b', 'save', 'pay c', 'save'])
     // The broken request has not told of the calls behind it.
-    expect(events.map(event => 'id' in event ? `${event.type} ${event.id}` : event.type)).toEqual(
-      ['tool-result a', 'tool-call b', 'tool-result b', 'tool-call c', 'tool-result c', 'text-delta', 'done'])
+    expect(events.map(event => ('id' in event ? `${event.type} ${event.id}` : event.type))).toEqual([
+      'tool-result a',
+      'tool-call b',
+      'tool-result b',
+      'tool-call c',
+      'tool-result c',
+      'text-delta',
+      'done',
+    ])
     expect(provider.requests[0].messages.map(message => message.content)).toEqual(['Pay it', '', 'paid already', 'find b ok', 'pay c ok'])
   })
 
@@ -141,7 +231,10 @@ describe('a call whose outcome is unknown', () => {
     const next = suspended(await ai.run({ state, decisions: [{ callId: 'a', type: 'approve' }], context: undefined }))
     expect(metas[0]).toEqual({ callId: 'a', operationKey: key })
     expect(saved[0].calls[0]).toMatchObject({ id: 'a', reason: 'unknown-outcome' })
-    expect(next.pending).toMatchObject([{ id: 'b', reason: 'approval' }, { id: 'c', reason: 'approval' }])
+    expect(next.pending).toMatchObject([
+      { id: 'b', reason: 'approval' },
+      { id: 'c', reason: 'approval' },
+    ])
   })
 
   it.each<[string, Decision, Partial<GatewayOptions<undefined>>]>([
@@ -179,7 +272,14 @@ describe('a call whose outcome is unknown', () => {
 
     const asking = host([[...ask('a', 'pay'), ...ask('b', 'pay'), end], [end]], { authorize: () => 'ask' })
     const { state } = suspended(await asking.ai.run(input))
-    await asking.ai.run({ state, decisions: [{ callId: 'a', type: 'approve' }, { callId: 'b', type: 'reject' }], context: undefined })
+    await asking.ai.run({
+      state,
+      decisions: [
+        { callId: 'a', type: 'approve' },
+        { callId: 'b', type: 'reject' },
+      ],
+      context: undefined,
+    })
     const again = host([[end]])
     await again.ai.run({ state: running(asking.saved), decisions: [{ callId: 'a', type: 'result', output: 'x' }], context: undefined })
     expect(again.log).toEqual([])
@@ -193,7 +293,9 @@ describe('a turn that broke off, when the user asks something else', () => {
     const before = structuredClone(state)
     const messages = conversationOf(state)
     expect(messages.slice(2).map(({ content }) => content)).toEqual([
-      expect.stringMatching(/not known whether pay took effect/), expect.stringMatching(/not executed.*find/), expect.stringMatching(/not executed.*pay/),
+      expect.stringMatching(/not known whether pay took effect/),
+      expect.stringMatching(/not executed.*find/),
+      expect.stringMatching(/not executed.*pay/),
     ])
     expect(state).toEqual(before)
     const { ai, log } = host([[text('ok'), end]])
@@ -229,10 +331,15 @@ describe('the operation key', () => {
 it('finds out after the process was killed between the write and its result', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'turnweave-kill-'))
   try {
-    const ledger = join(dir, 'ledger'), store = join(dir, 'state.json')
-    const child = spawn(process.execPath, [fileURLToPath(new URL('killed.mjs', import.meta.url)), ledger, store], { stdio: ['ignore', 'ignore', 'pipe'] })
+    const ledger = join(dir, 'ledger'),
+      store = join(dir, 'state.json')
+    const child = spawn(process.execPath, [fileURLToPath(new URL('killed.mjs', import.meta.url)), ledger, store], {
+      stdio: ['ignore', 'ignore', 'pipe'],
+    })
     let errors = ''
-    child.stderr.setEncoding('utf8').on('data', chunk => { errors += chunk })
+    child.stderr.setEncoding('utf8').on('data', chunk => {
+      errors += chunk
+    })
     const signal = await new Promise(resolve => child.once('close', (_code, signal) => resolve(signal)))
     expect(signal, errors).toBe('SIGKILL')
     expect(existsSync(ledger)).toBe(true)
@@ -240,8 +347,14 @@ it('finds out after the process was killed between the write and its result', as
     const [written] = readFileSync(ledger, 'utf8').trim().split('\n')
     const state: RunState = JSON.parse(readFileSync(store, 'utf8'))
     const pay: Tool<undefined> = {
-      name: 'pay', description: '', effect: 'write', inputSchema,
-      execute: async (_input, _ctx, _signal, { operationKey }) => { appendFileSync(ledger, `${operationKey}\n`); return 'paid' },
+      name: 'pay',
+      description: '',
+      effect: 'write',
+      inputSchema,
+      execute: async (_input, _ctx, _signal, { operationKey }) => {
+        appendFileSync(ledger, `${operationKey}\n`)
+        return 'paid'
+      },
     }
     const ai = createGateway({ model: 'm', provider: new ScriptedProvider([[text('ok'), end]]), tools: [pay], authorize: () => 'allow' })
     const { pending, state: next } = suspended(await ai.run({ state, decisions: [], context: undefined }))
@@ -249,5 +362,7 @@ it('finds out after the process was killed between the write and its result', as
     expect(pending).toMatchObject([{ id: 'a', reason: 'unknown-outcome', operationKey: written }])
     expect((await ai.run({ state: next, decisions: [{ callId: 'a', type: 'result', output: 'paid' }], context: undefined })).type).toBe('done')
     expect(readFileSync(ledger, 'utf8')).toBe(`${written}\n`)
-  } finally { rmSync(dir, { recursive: true, force: true }) }
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 }, 20_000)

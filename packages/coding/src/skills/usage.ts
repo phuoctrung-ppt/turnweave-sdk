@@ -27,7 +27,7 @@ export function skillUsage(skills: readonly Skill[], messages: readonly ModelMes
   const size = (some: readonly Skill[]) => some.reduce((sum, { name, description }) => sum + Buffer.byteLength(name + description), 0)
   for (const source of sources) {
     const own = shown.filter(skill => skill.source === source)
-    if (own.length) of(source).instructions = list * size(own) / size(shown)
+    if (own.length) of(source).instructions = (list * size(own)) / size(shown)
   }
   for (const { role, content } of messages) {
     if (role === 'assistant') continue

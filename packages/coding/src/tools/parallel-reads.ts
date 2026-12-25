@@ -10,7 +10,8 @@ export function parallelReads<C>(
   return {
     name: 'read_files',
     effect: 'read',
-    description: 'Read 2 to 4 independent workspace files in parallel. A long file is shown up to a line that is named at its end: read on from there with read_file.',
+    description:
+      'Read 2 to 4 independent workspace files in parallel. A long file is shown up to a line that is named at its end: read on from there with read_file.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -26,8 +27,7 @@ export function parallelReads<C>(
     },
     async execute(input, context, signal, meta) {
       const paths = input.paths
-      if (!Array.isArray(paths) || paths.length < 2 || paths.length > 4 || paths.some((p) => typeof p !== 'string'))
-        throw Error('Expected 2–4 paths')
+      if (!Array.isArray(paths) || paths.length < 2 || paths.length > 4 || paths.some(p => typeof p !== 'string')) throw Error('Expected 2–4 paths')
       const results = await Promise.allSettled(
         paths.map(async (path, i) => {
           const call = {

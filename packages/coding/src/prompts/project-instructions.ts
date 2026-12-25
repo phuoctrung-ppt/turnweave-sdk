@@ -24,9 +24,14 @@ export async function loadProjectInstructions(workspaceRoot: string): Promise<Pr
         const { bytesRead, buffer } = await file.read(Buffer.alloc(MAX_BYTES + 1), 0, MAX_BYTES + 1, 0)
         const cut = bytesRead > MAX_BYTES
         // The cut may go through a character.
-        const content = buffer.toString('utf8', 0, Math.min(bytesRead, MAX_BYTES)).replace(cut ? /\uFFFD$/ : /^$/, '').trim()
+        const content = buffer
+          .toString('utf8', 0, Math.min(bytesRead, MAX_BYTES))
+          .replace(cut ? /\uFFFD$/ : /^$/, '')
+          .trim()
         if (content) return { path, content, cut }
-      } finally { await file.close() }
+      } finally {
+        await file.close()
+      }
     } catch (error) {
       // Missing, a directory, unreadable or somewhere else: the project gives no instructions there.
       if (!(error instanceof ToolFailure) && !(error as NodeJS.ErrnoException).code) throw error

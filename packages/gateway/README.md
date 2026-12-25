@@ -4,7 +4,7 @@ Vòng lặp chatbot cho Node.js 22+, TypeScript ESM: stream, tool call và lịc
 
 Bản này là **0.1.0-rc.12**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
 
-~~~ts
+```ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
 
 const ai = createGateway<{ userId: string }>({
@@ -20,22 +20,23 @@ for await (const event of ai.stream({ messages, context: { userId }, signal })) 
   if (event.type === 'text-delta') process.stdout.write(event.text)
   if (event.type === 'done') await save(event.messages) // dùng làm history của lượt sau
 }
-~~~
+```
 
 `ai.run(...)` nhận cùng tham số và trả thẳng sự kiện `done`. `ai.stream('câu hỏi', context, signal)` dùng cho câu hỏi đơn, không có lịch sử.
 
 ## Kiểm soát tool call
 
-~~~ts
+```ts
 createGateway<Principal>({
-  model, provider,
+  model,
+  provider,
   tools: sharedTools,
   overrides: { read_file: { execute: ({ path }, user) => s3.read(user, String(path)) } },
   beforeTool: async call => ({ arguments: { ...call.arguments, limit: 20 } }),
-  authorize: async (call, tool, user) => await mayUse(user, call) ? 'allow' : { deny: 'Bạn chỉ xem được đơn của mình.' },
+  authorize: async (call, tool, user) => ((await mayUse(user, call)) ? 'allow' : { deny: 'Bạn chỉ xem được đơn của mình.' }),
   afterTool: async (call, result) => ({ ...result, content: maskCards(result.content) }),
 })
-~~~
+```
 
 Thứ tự: kiểm tra tham số → `beforeTool` → kiểm tra lại → `authorize` → chạy tool → `afterTool` → model.
 
@@ -52,8 +53,8 @@ Cấu hình tool sai làm `createGateway` throw `ToolConfigError`, có `tool` v�
 
 ## Chờ người dùng duyệt
 
-~~~ts
-const ai = createGateway<User>({ model, provider, tools, authorize: (call, tool) => tool.effect === 'write' ? 'ask' : 'allow' })
+```ts
+const ai = createGateway<User>({ model, provider, tools, authorize: (call, tool) => (tool.effect === 'write' ? 'ask' : 'allow') })
 
 const result = await ai.run({ messages, context: user })
 if (result.type === 'suspended') {
@@ -62,7 +63,7 @@ if (result.type === 'suspended') {
 
 // Request khác, tiến trình khác cũng được:
 await ai.run({ state, decisions: [{ callId, type: 'approve' }], context: user })
-~~~
+```
 
 - Quyết định là `approve`, `reject` (kèm `reason?`), hoặc `result` (kèm `output`) cho tool chạy ở client.
 - **Tool không có `execute`** là tool của client: lượt chat dừng với `reason: 'client-tool'` tới khi có `result`.
@@ -77,7 +78,7 @@ Ví dụ đủ: [`examples/chatbot/approval.ts`](../../examples/chatbot/approval
 
 ## Chống ghi trùng
 
-~~~ts
+```ts
 const pay: Tool<Turn> = {
   /* ... */ effect: 'write',
   execute: (input, turn, signal, { operationKey }) => payments.pay(input, operationKey),
@@ -87,7 +88,7 @@ const ai = createGateway<Turn>({ model, provider, tools: [pay], authorize, onChe
 // Sau khi server sập, với `state` lưu gần nhất:
 const result = await ai.run({ state, decisions: [], context: turn })
 // result.pending: [{ id, name, arguments, reason: 'unknown-outcome', operationKey }]
-~~~
+```
 
 - **`onCheckpoint` được đợi khi model gọi tool `write`, rồi ngay trước và sau khi tool đó chạy.** Lưu đè bản cũ. Nhờ lần đầu, tiến trình chết lúc `authorize` đang chờ người dùng thì không phải hỏi model lại. Nó throw thì lượt chat dừng, và tool chưa chạy sẽ không chạy.
 - **Tool đang chạy dở không tự chạy lại.** Tra `operationKey` trong hệ thống của bạn rồi gửi `result` (đã ghi), `approve` (chạy lại với cùng key) hoặc `reject` (bỏ, model biết là chưa rõ kết quả).
@@ -100,26 +101,26 @@ Ví dụ đủ: [`examples/chatbot/checkpoint.ts`](../../examples/chatbot/checkp
 
 ## Giới hạn và thử lại
 
-~~~ts
+```ts
 createGateway({ model, provider, limits: { maxRounds: 8, deadlineMs: 120_000 }, retry: { maxRetries: 3 } })
-~~~
+```
 
-| `limits` | Mặc định | Khi vượt |
-|---|---|---|
-| `maxRounds` | 5 | Throw `LimitError` |
-| `maxToolCalls` | 20 | Throw `LimitError`, không tool nào của reply đó chạy |
-| `maxOutputTokens` | Theo provider | Throw `LimitError` |
-| `deadlineMs` | Không giới hạn | Throw `LimitError` |
-| `toolTimeoutMs` | 30000 | Tool lỗi, chat tiếp tục. SDK không chờ thêm kể cả khi tool lờ `signal` |
-| `maxToolOutputBytes` | 32768 | Cắt sau `afterTool`, và ghi rõ là đã cắt |
+| `limits`             | Mặc định       | Khi vượt                                                               |
+| -------------------- | -------------- | ---------------------------------------------------------------------- |
+| `maxRounds`          | 5              | Throw `LimitError`                                                     |
+| `maxToolCalls`       | 20             | Throw `LimitError`, không tool nào của reply đó chạy                   |
+| `maxOutputTokens`    | Theo provider  | Throw `LimitError`                                                     |
+| `deadlineMs`         | Không giới hạn | Throw `LimitError`                                                     |
+| `toolTimeoutMs`      | 30000          | Tool lỗi, chat tiếp tục. SDK không chờ thêm kể cả khi tool lờ `signal` |
+| `maxToolOutputBytes` | 32768          | Cắt sau `afterTool`, và ghi rõ là đã cắt                               |
 
 `retry` mặc định thử lại 2 lần cho mỗi lần gọi model, chờ 500 ms rồi gấp đôi, tối đa 8 giây. Chỉ thử lại lỗi tạm thời và khi chưa phát gì của reply đó. `retry: false` để tắt.
 
 ## Hội thoại dài
 
-~~~ts
+```ts
 createGateway({ model, provider, compaction: { maxInputTokens: 100_000 } }) // khoảng 80% cửa sổ ngữ cảnh của model
-~~~
+```
 
 Mặc định tắt: lịch sử được gửi nguyên vẹn. Khi bật, trước mỗi lần gọi model mà yêu cầu vượt `maxInputTokens`, SDK:
 

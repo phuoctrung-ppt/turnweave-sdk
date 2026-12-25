@@ -8,7 +8,10 @@ const parse = (servers: object) => parseServers(JSON.stringify({ mcpServers: ser
 const servers = parse({ local: { command: process.execPath, args: [fileURLToPath(new URL('fixture.cjs', import.meta.url))] } })
 const { signal } = new AbortController()
 const call = (tool: string, args: object) =>
-  mcpTool(servers).execute({ server: 'local', tool, args: JSON.stringify(args) }, undefined, signal, { callId: 'c', operationKey: 'k' }) as Promise<ToolResult>
+  mcpTool(servers).execute({ server: 'local', tool, args: JSON.stringify(args) }, undefined, signal, {
+    callId: 'c',
+    operationKey: 'k',
+  }) as Promise<ToolResult>
 
 it('requires absolute executables and registers an effectful tool', () => {
   expect(() => parse({ test: { command: 'node' } })).toThrow()

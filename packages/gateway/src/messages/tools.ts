@@ -1,6 +1,5 @@
 export const TOOL_SCHEMA_MESSAGES = {
-  unsupportedKeyword: (path: string, key: string) =>
-    `Schema at ${path} uses an unsupported keyword: "${key}"`,
+  unsupportedKeyword: (path: string, key: string) => `Schema at ${path} uses an unsupported keyword: "${key}"`,
   invalidKeyword: (path: string, key: string) => `Schema at ${path} has a value for "${key}" that cannot be used`,
   notASchema: (path: string) => `Schema at ${path} must be an object`,
   notConst: (path: string, expected: string) => `${path}: must be ${expected}`,

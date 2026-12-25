@@ -3,16 +3,27 @@ import { createGateway, type ModelEvent, type ModelMessage, type ReadTool } from
 import { ScriptedProvider, call, collect, end, failure, text } from './scripted.ts'
 
 const echo: ReadTool<unknown> = {
-  name: 'echo', description: 'Echo', effect: 'read', inputSchema: { type: 'object' },
-  async execute() { return 'found' },
+  name: 'echo',
+  description: 'Echo',
+  effect: 'read',
+  inputSchema: { type: 'object' },
+  async execute() {
+    return 'found'
+  },
 }
-const usage = (inputTokens?: number, outputTokens?: number): ModelEvent =>
-  ({ type: 'usage', usage: { ...(inputTokens !== undefined && { inputTokens }), ...(outputTokens !== undefined && { outputTokens }) } })
+const usage = (inputTokens?: number, outputTokens?: number): ModelEvent => ({
+  type: 'usage',
+  usage: { ...(inputTokens !== undefined && { inputTokens }), ...(outputTokens !== undefined && { outputTokens }) },
+})
 const user = (content: string): ModelMessage => ({ role: 'user', content })
 
 describe('conversation', () => {
   it('returns a history that the next turn accepts as it is', async () => {
-    const provider = new ScriptedProvider([[text('Let me look. '), ...call('a', 'echo', '{}'), end], [text('It is '), text('here.'), end], [text('Bye'), end]])
+    const provider = new ScriptedProvider([
+      [text('Let me look. '), ...call('a', 'echo', '{}'), end],
+      [text('It is '), text('here.'), end],
+      [text('Bye'), end],
+    ])
     const ai = createGateway({ model: 'm', provider, tools: [echo], instructions: 'Be brief.' })
     const first = await ai.run({ messages: [user('Where?')], context: undefined })
     expect(first.text).toBe('It is here.')
@@ -35,7 +46,12 @@ describe('conversation', () => {
   it('leaves the messages of the host alone and does not follow later changes to them', async () => {
     const given = [user('first')]
     const provider = new ScriptedProvider([
-      async function* () { given[0].content = 'changed'; given.push(user('more')); yield* call('a', 'echo', '{}'); yield end },
+      async function* () {
+        given[0].content = 'changed'
+        given.push(user('more'))
+        yield* call('a', 'echo', '{}')
+        yield end
+      },
       [text('ok'), end],
     ])
     const { messages } = await createGateway({ model: 'm', provider, tools: [echo] }).run({ messages: given, context: undefined })
@@ -55,7 +71,10 @@ describe('conversation', () => {
     ['a system message', [{ role: 'system', content: 'x' }, user('hi')]],
     ['an answer at the end', [user('hi'), { role: 'assistant', content: 'yes' }]],
     ['a result without its call', [user('hi'), { role: 'tool', toolCallId: 'a', toolName: 'echo', content: '' }]],
-    ['a call without its result', [user('hi'), { role: 'assistant', content: '', toolCalls: [{ id: 'a', name: 'echo', arguments: {} }] }, user('go on')]],
+    [
+      'a call without its result',
+      [user('hi'), { role: 'assistant', content: '', toolCalls: [{ id: 'a', name: 'echo', arguments: {} }] }, user('go on')],
+    ],
   ])('refuses a history with %s before it asks the model', async (_name, messages) => {
     const provider = new ScriptedProvider([[end]])
     const { error } = await failure(createGateway({ model: 'm', provider }).stream({ messages, context: undefined }))
@@ -64,21 +83,31 @@ describe('conversation', () => {
   })
 
   it('numbers the text by round, so that a remark before a tool call is not taken for the answer', async () => {
-    const provider = new ScriptedProvider([[text('Looking'), ...call('a', 'echo', '{}'), end], [text('Done'), end]])
+    const provider = new ScriptedProvider([
+      [text('Looking'), ...call('a', 'echo', '{}'), end],
+      [text('Done'), end],
+    ])
     const events = await collect(createGateway({ model: 'm', provider, tools: [echo] }).stream('?', undefined))
     expect(events.filter(event => event.type === 'text-delta')).toEqual([
-      { type: 'text-delta', text: 'Looking', round: 1 }, { type: 'text-delta', text: 'Done', round: 2 },
+      { type: 'text-delta', text: 'Looking', round: 1 },
+      { type: 'text-delta', text: 'Done', round: 2 },
     ])
   })
 
   it('adds up the usage of the rounds, where a provider repeats its running count', async () => {
-    const provider = new ScriptedProvider([[usage(10), usage(10, 2), ...call('a', 'echo', '{}'), end], [usage(20, 5), end]])
+    const provider = new ScriptedProvider([
+      [usage(10), usage(10, 2), ...call('a', 'echo', '{}'), end],
+      [usage(20, 5), end],
+    ])
     const result = await createGateway({ model: 'm', provider, tools: [echo] }).run({ messages: [user('?')], context: undefined })
     expect(result.usage).toEqual({ inputTokens: 30, outputTokens: 7 })
   })
 
   it('leaves out a count that a round did not report, rather than give one that is too low', async () => {
-    const provider = new ScriptedProvider([[usage(10, 2), ...call('a', 'echo', '{}'), end], [usage(20), end]])
+    const provider = new ScriptedProvider([
+      [usage(10, 2), ...call('a', 'echo', '{}'), end],
+      [usage(20), end],
+    ])
     const result = await createGateway({ model: 'm', provider, tools: [echo] }).run({ messages: [user('?')], context: undefined })
     expect(result.usage.outputTokens).toBeUndefined()
     expect(result.usage).toEqual({ inputTokens: 30, minimumOutputTokens: 2 })

@@ -17,7 +17,7 @@ export function observeCoding<C extends CodingObserver | undefined>(
 ): CodingAgent<C> & Pick<GatewayOptions<C>, 'afterTool'> {
   return {
     ...profile,
-    tools: profile.tools.map((tool) => recordChanges(tool, root, allowed)),
+    tools: profile.tools.map(tool => recordChanges(tool, root, allowed)),
     async authorize(call, tool, context, signal) {
       context?.started(call)
       let verdict = await profile.authorize(call, tool, context, signal)
