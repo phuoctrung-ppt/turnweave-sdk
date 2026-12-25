@@ -11,7 +11,7 @@ it('protects the same files in batch reads as in individual reads', async () => 
     const permissions = { deny: ['read_file:blocked', 'mcp'] }
     const agent = codingAgent({ workspaceRoot: root, parallelReads: true, extensionNames: ['mcp'], permissions })
     const batch = agent.tools.find((t) => t.name === 'read_files')!
-    const result = await batch.execute({ paths: ['a', 'blocked'] }, undefined, new AbortController().signal)
+    const result = await batch.execute({ paths: ['a', 'blocked'] }, undefined, new AbortController().signal, { callId: 'c', operationKey: 'k' })
     expect(result).toContain('Access denied')
     expect(result).toContain('ok')
     expect(result).not.toContain('private')

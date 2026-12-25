@@ -20,14 +20,14 @@ export function recordChanges<C extends ChangeObserver | undefined>(
   if (tool.name === 'run_command')
     return {
       ...tool,
-      async execute(input, watcher, signal) {
+      async execute(input, watcher, signal, meta) {
         await watcher?.executing?.()
         const finish = watcher?.wrote ? await captureShell(root, allowed, signal).catch(() => undefined) : undefined
         signal.throwIfAborted()
         await watcher?.ran?.()
         signal.throwIfAborted()
         try {
-          return await tool.execute(input, watcher, signal)
+          return await tool.execute(input, watcher, signal, meta)
         } finally {
           if (finish && watcher?.wrote) await finish(watcher.wrote)
         }
@@ -36,7 +36,7 @@ export function recordChanges<C extends ChangeObserver | undefined>(
   if (tool.name !== 'edit_file' && tool.name !== 'write_file') return tool
   return {
     ...tool,
-    async execute(input, watcher, signal) {
+    async execute(input, watcher, signal, meta) {
       // The tool refuses a file that is not in this state, so this is what it replaces. Without a state it creates the file.
       await watcher?.executing?.()
       const before =
@@ -44,7 +44,7 @@ export function recordChanges<C extends ChangeObserver | undefined>(
           ? undefined
           : await readFile(resolve(root, String(input.path))).catch(() => undefined)
       signal.throwIfAborted()
-      const result = await tool.execute(input, watcher, signal)
+      const result = await tool.execute(input, watcher, signal, meta)
       const data = (typeof result === 'object' ? result.data : undefined) as
         { path: string; created: boolean; sha256: string } | undefined
       if (data && (data.created || (before && sha256(before) === input.expected_sha256)))

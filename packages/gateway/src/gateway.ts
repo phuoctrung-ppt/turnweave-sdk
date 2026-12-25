@@ -6,9 +6,9 @@ import { assertHistory, assertPairs } from './agent/history.js'
 import { LimitError } from './agent/limit-error.js'
 import { OutputGuard } from './agent/output-guard.js'
 import { retryDelay } from './agent/retry.js'
-import { applyDecisions, withoutAnswers, type Decision, type OpenCall, type Pending, type RunState } from './agent/run-state.js'
+import { applyDecisions, operationKey, withoutAnswers, type Decision, type OpenCall, type Pending, type RunState } from './agent/run-state.js'
 import { appendToolDelta, toToolCall, type PendingToolCall } from './agent/tool-call.js'
-import { cutOutput, runTool, type Step } from './agent/tool-runner.js'
+import { cutOutput, runTool } from './agent/tool-runner.js'
 import { addUsage } from './agent/usage.js'
 import { check, resolveLimits, resolveRetry, type Limits, type Retry } from './config/limits.js'
 import { AGENT_MESSAGES as MSG } from './messages/agent.js'
@@ -76,6 +76,12 @@ export interface GatewayOptions<C> extends ToolHooks<C> {
   tools?: readonly (Tool<C> | ClientTool)[]
   /** Replaces parts of tools, by their names. A name without a tool is an error. */
   overrides?: Readonly<Record<string, ToolOverride<C>>>
+  /**
+   * Save `state` in place of the last one: it is awaited before and after each tool with the effect `write`. When it throws, the turn ends and
+   * the tool does not run. After a crash go on with `{ state, decisions: [] }`: a tool that was running then is not run again but `pending`
+   * with the reason `unknown-outcome`. Drop the state at the end of the turn, `suspended` has one of its own. Unset: nothing of the kind.
+   */
+  onCheckpoint?(state: RunState, ctx: C, signal: AbortSignal): Promise<void>
   limits?: Limits
   /** Keeps long conversations within the context window of the model. Unset: the history is sent as it is, however long. */
   compaction?: Compaction<C>
@@ -94,7 +100,7 @@ export interface TurnInput<C> {
 }
 
 export interface ResumeInput<C> {
-  /** Of `suspended`. Only one request may go on with it: take it out of your store in the same step as you read it. */
+  /** Of `suspended` or `onCheckpoint`. Only one request may go on with it: take it out of your store in the same step as you read it. */
   state: RunState
   /** For the calls in `pending`. The turn is suspended again while one is missing. */
   decisions: readonly Decision[]
@@ -276,6 +282,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     const resumed = 'state' in input ? { state: input.state, calls: applyDecisions(input.state, input.decisions) } : undefined
     let messages = structuredClone([...('state' in input ? input.state.messages : input.messages)])
     if (!resumed) assertHistory(messages)
+    const runId = resumed?.state.runId ?? crypto.randomUUID()
     let { rounds, toolCalls } = resumed?.state.used ?? { rounds: 0, toolCalls: 0 }
     if (resumed && rounds >= maxRounds) throw new LimitError('max_rounds', MSG.roundLimit(maxRounds))
     signal.throwIfAborted()
@@ -316,34 +323,41 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     }
 
     /** Runs the calls in their order. True when some are left open, and then the turn is over for now. */
-    async function* settle(steps: Step[], text: string): AsyncGenerator<GatewayEvent, boolean> {
+    async function* settle(steps: OpenCall[], text: string): AsyncGenerator<GatewayEvent, boolean> {
       const calls: OpenCall[] = []
-      for (const step of steps) {
-        const { id, name } = step.call
-        if (!('resumed' in step)) yield { type: 'tool-call', id, name }
+      const stateWith = (calls: OpenCall[]): RunState => ({ schemaVersion: 1, runId, messages, calls, used: { rounds, toolCalls }, usage: { ...usage } })
+      const save = async (calls: OpenCall[]) => { await options.onCheckpoint?.(structuredClone(stateWith(calls)), context, signal) }
+      for (const [index, step] of steps.entries()) {
+        const { id, name } = step
+        const rest = steps.slice(index + 1)
+        if (step.untouched) yield { type: 'tool-call', id, name }
         signal.throwIfAborted()
-        const outcome = await runTool({ registry, hooks: options, ctx: context, signal, timeoutMs: toolTimeoutMs }, step, calls.length > 0)
+        const outcome = await runTool({ registry, hooks: options, ctx: context, signal, timeoutMs: toolTimeoutMs, runId, checkpoint: options.onCheckpoint && (running => save([running, ...rest])) }, step, calls.length > 0)
         if ('open' in outcome) {
           calls.push(outcome.open)
           continue
         }
         const { content, data, isError } = outcome.result
         messages.push({ role: 'tool', toolCallId: id, toolName: name, content: cutOutput(content, maxToolOutputBytes), ...(isError && { toolSuccess: false }) })
+        // Nothing is open before this call, or it would not have run.
+        if (outcome.wrote) await abortable(save(rest), signal)
         yield { type: 'tool-result', id, name, ok: !isError, ...(data !== undefined && { data }) }
       }
       if (!calls.length) return false
-      const pending = calls.flatMap(({ id, name, arguments: input, reason }) => reason ? [{ id, name, arguments: structuredClone(input), reason }] : [])
-      const runId = resumed?.state.runId ?? crypto.randomUUID()
+      const pending: Pending[] = []
+      for (const { id, name, arguments: input, reason } of calls) {
+        if (reason) pending.push({ id, name, arguments: structuredClone(input), reason, operationKey: await operationKey(runId, id) })
+      }
       yield {
         type: 'suspended', text, pending, messages: withoutAnswers(messages, calls), usage: { ...usage },
-        state: { schemaVersion: 1, runId, messages, calls, used: { rounds, toolCalls }, usage: { ...usage } },
+        state: stateWith(calls),
       }
       return true
     }
 
     if (resumed) {
       const asked = messages.reduce((text, message) => message.role === 'assistant' ? message.content : text, '')
-      if (yield* settle(resumed.calls.map(call => ({ ...call, resumed: true })), asked)) return
+      if (yield* settle(resumed.calls, asked)) return
     }
     for (let round = rounds + 1; round <= maxRounds; round++) {
       rounds = round
@@ -369,7 +383,9 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       toolCalls += calls.length
       if (toolCalls > maxToolCalls) throw new LimitError('max_tool_calls', MSG.toolCallLimit(maxToolCalls))
       messages.push({ role: 'assistant', content: text, toolCalls: calls.map(({ call }) => call), ...(providerState && { providerState }) })
-      if (yield* settle(calls, text)) return
+      if (yield* settle(calls.map(({ call, invalid }) => ({
+        ...call, untouched: true, ...(invalid && registry.has(call.name) && { refused: { content: invalid, isError: true } }),
+      })), text)) return
     }
   }
 

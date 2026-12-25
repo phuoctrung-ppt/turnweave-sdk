@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import type { ModelMessage, ProviderAdapter } from '@turnweave/gateway'
 import { recentTurns } from './chatbot/assistant.ts'
 import { createOrderDesk, type ChatStore } from './chatbot/approval.ts'
+import { createRefundDesk, type Payments, type TurnStore } from './chatbot/checkpoint.ts'
 import { chat } from './chatbot/client.ts'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -16,7 +17,7 @@ describe('the guide', () => {
   const blocks = [...read('../docs/sdk-guide.html').matchAll(/<pre[^>]*><code>([\s\S]*?)<\/code><\/pre>/g)]
     .map(([, code]) => code.replace(/&(?:lt|gt|quot|amp);/g, entity => entities[entity]).trim())
 
-  it.each(['chatbot/quickstart.mjs', 'chatbot/assistant.ts', 'chatbot/server.ts', 'chatbot/client.ts', 'chatbot/approval.ts', 'coding/ask.mjs'])('shows %s as it is', file => {
+  it.each(['chatbot/quickstart.mjs', 'chatbot/assistant.ts', 'chatbot/server.ts', 'chatbot/client.ts', 'chatbot/approval.ts', 'chatbot/checkpoint.ts', 'coding/ask.mjs'])('shows %s as it is', file => {
     expect(blocks).toContain(read(`./${file}`).trim())
   })
 
@@ -139,5 +140,48 @@ describe('the approval of the guide', () => {
     const second = await ask(user, 'x', 'Hủy DH002')
     expect((await decide(user, 'x', second.runId!, { c2: false }))?.text).toMatch(/refused/)
     expect(cancel).not.toHaveBeenCalled()
+  })
+})
+
+describe('the recovery of the guide', () => {
+  const turn = { turnId: 't1', tenantId: 'A' }
+  const never = new Promise<never>(() => {})
+
+  /** `crash`: when the process of the first request stops. The database outlives it. */
+  async function crashed(crash: 'before the write' | 'after the write') {
+    const turns = new Map<string, string>()
+    const refunds = new Map<string, string>()
+    const store: TurnStore = {
+      save: async (id, state) => { turns.set(id, JSON.stringify(state)) },
+      load: async id => turns.has(id) ? JSON.parse(turns.get(id)!) : undefined,
+      remove: async id => { turns.delete(id) },
+    }
+    const payments: Payments = {
+      async refund(code, tenant, key) { return refunds.get(tenant + key) ?? refunds.set(tenant + key, `Đã hoàn ${code}`).get(tenant + key)! },
+      find: async (tenant, key) => refunds.get(tenant + key),
+    }
+    const provider: ProviderAdapter = { async *stream({ messages }) {
+      const { role, content } = messages.at(-1)!
+      if (role === 'user') yield { type: 'tool-call-delta', id: 'c1', name: 'orders_refund', argumentsDelta: '{"code":"DH001"}' }
+      else yield { type: 'text-delta', text: content }
+      yield { type: 'end' }
+    } }
+    const running = vi.fn(async (...given: Parameters<Payments['refund']>) => {
+      if (crash === 'after the write') await payments.refund(...given)
+      return never
+    })
+    void createRefundDesk(provider, 'm', store, { ...payments, refund: running }).ask(turn, 'Hoàn DH001')
+    await vi.waitFor(() => expect(running).toHaveBeenCalled())
+    const refund = vi.spyOn(payments, 'refund')
+    return { ...createRefundDesk(provider, 'm', store, payments), refund, refunds, turns }
+  }
+
+  it.each([['before the write', 1], ['after the write', 0]] as const)('refunds once when the server stopped %s', async (crash, again) => {
+    const { recover, refund, refunds, turns } = await crashed(crash)
+    expect(await recover(turn)).toBe('Đã hoàn DH001')
+    expect(refund).toHaveBeenCalledTimes(again)
+    expect(refunds.size).toBe(1)
+    expect(turns.size).toBe(0)
+    expect(await recover(turn)).toBeUndefined()
   })
 })
