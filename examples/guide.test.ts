@@ -14,7 +14,7 @@ import { buildGuide } from '../scripts/build-guide.mjs'
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 
 describe('the guide', () => {
-  const guide = read('../docs/sdk-guide.html')
+  const guide = read('../docs/index.html')
   const entities: Record<string, string> = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&amp;': '&' }
   const blocks = [...guide.matchAll(/<pre[^>]*><code>([\s\S]*?)<\/code><\/pre>/g)].map(([, code]) =>
     code

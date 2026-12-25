@@ -3,7 +3,7 @@ import { homedir } from 'node:os'
 import { isAbsolute } from 'node:path'
 
 /** That of the package. A test compares them. */
-export const VERSION = '0.1.2'
+export const VERSION = '0.1.3'
 const MAX_CHARS = 30_000
 /** The model must not take a part for the whole. */
 const cut = (text: string) =>
