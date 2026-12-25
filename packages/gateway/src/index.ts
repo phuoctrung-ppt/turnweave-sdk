@@ -6,6 +6,7 @@ export { appendToolDelta, toToolCall, type PendingToolCall } from './agent/tool-
 export * from './tools/tool.js'
 export { ToolConfigError, type ToolConfigErrorCode } from './tools/registry.js'
 export { LimitError, type LimitErrorCode } from './agent/limit-error.js'
+export type { ContextUsage } from './agent/context-usage.js'
 export type { Compaction } from './agent/compaction.js'
 export type { Limits, Retry } from './config/limits.js'
 export * from './gateway.js'

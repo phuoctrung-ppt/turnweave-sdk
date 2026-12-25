@@ -1,6 +1,7 @@
 import type { ModelMessage, ModelRequest, ModelUsage, ProviderAdapter, ProviderState } from './contracts/model.js'
 import { abortable, sleep, timeLimit, untilAborted } from './agent/abortable.js'
 import { TokenEstimate, budget, sizeOf, split, transcript, withSummary, type Compaction } from './agent/compaction.js'
+import { contextUsage as measure, type ContextUsage } from './agent/context-usage.js'
 import { assertHistory, assertPairs } from './agent/history.js'
 import { LimitError } from './agent/limit-error.js'
 import { OutputGuard } from './agent/output-guard.js'
@@ -97,6 +98,12 @@ export interface Gateway<C> {
   run(input: RunInput<C>): Promise<GatewayResult>
   /** Summarizes the conversation now, between two turns. It needs no `compaction` option. Throws when the model fails. */
   compact(input: CompactInput): Promise<CompactResult>
+  /**
+   * What fills the context window: instructions, tools and conversation, for a display. It builds the instructions but asks no model.
+   * `totalTokens`: what the provider reported last, input and output together. It is shared out among the parts; without it the total is an
+   * estimate too.
+   */
+  contextUsage(input: Omit<RunInput<C>, 'signal'> & { totalTokens?: number }): Promise<ContextUsage>
 }
 
 /** For `compact` when no longest request is known. */
@@ -211,6 +218,16 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     return { messages: shorter, summarized: true, beforeTokens, afterTokens, usage }
   }
 
+  async function systemMessages(context: C, signal: AbortSignal): Promise<ModelMessage[]> {
+    const content = typeof instructions === 'function' ? await abortable(instructions(context), signal) : instructions
+    return content ? [{ role: 'system', content }] : []
+  }
+
+  async function contextUsage({ messages, context, totalTokens }: Parameters<Gateway<C>['contextUsage']>[0]): Promise<ContextUsage> {
+    if (totalTokens !== undefined) check('totalTokens', totalTokens, 0)
+    return measure(await systemMessages(context, new AbortController().signal), specs, messages, totalTokens)
+  }
+
   async function* runTurn(input: RunInput<C>): AsyncGenerator<GatewayEvent> {
     if (deadlineMs === undefined) return yield* runRounds(input, input.signal ?? new AbortController().signal)
     const deadline = timeLimit(deadlineMs, () => new LimitError('deadline', MSG.deadline(deadlineMs)), input.signal)
@@ -224,8 +241,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     let messages = structuredClone([...given])
     assertHistory(messages)
     signal.throwIfAborted()
-    const content = typeof instructions === 'function' ? await abortable(instructions(context), signal) : instructions
-    const system: ModelMessage[] = content ? [{ role: 'system', content }] : []
+    const system = await systemMessages(context, signal)
     const maxInputTokens = typeof compaction?.maxInputTokens === 'function' ? compaction.maxInputTokens(context) : compaction?.maxInputTokens
     if (maxInputTokens !== undefined) check(COMPACTION_MESSAGES.invalidMaximum, maxInputTokens, 1)
     const fixed = sizeOf(system, specs)
@@ -303,5 +319,5 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     throw new Error('The turn ended without a result')
   }
 
-  return { stream, run, compact }
+  return { stream, run, compact, contextUsage }
 }
