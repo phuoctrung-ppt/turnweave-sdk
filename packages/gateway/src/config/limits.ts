@@ -1,5 +1,5 @@
-import { CONFIG_MESSAGES as MSG } from '../messages/config.js'
-import { ConfigError } from './schema.js'
+import { CONFIG_MESSAGES as MSG } from '../messages/config.ts'
+import { ConfigError } from './schema.ts'
 
 /** Bounds of one turn. Past a bound on the whole turn the stream throws a `LimitError`. */
 export interface Limits {

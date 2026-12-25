@@ -1,10 +1,10 @@
 import { open, readFile, readdir, realpath, stat } from 'node:fs/promises'
 import { basename, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { SKILLS as MSG, SKILL_PROBLEMS as PROBLEM } from '../messages/skills.js'
-import { compare } from '../tools/output.js'
-import { ToolFailure, isSecretFile } from '../workspace/workspace-paths.js'
-import { readHeader } from './header.js'
+import { SKILLS as MSG, SKILL_PROBLEMS as PROBLEM } from '../messages/skills.ts'
+import { compare } from '../tools/output.ts'
+import { ToolFailure, isSecretFile } from '../workspace/workspace-paths.ts'
+import { readHeader } from './header.ts'
 
 /** A directory whose subdirectories are skills, each with a SKILL.md. */
 export interface SkillDirectory {

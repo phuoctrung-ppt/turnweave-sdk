@@ -1,5 +1,5 @@
 import { it, expect } from 'vitest'
-import { RoundUsage, boundedProvider, createGateway, promptImage, runSubagent, streamContinuations } from '../src/index.js'
+import { RoundUsage, boundedProvider, createGateway, promptImage, runSubagent, streamContinuations } from '../src/index.ts'
 it('merges repeated snapshots once after resuming', () => {
   const tracker = new RoundUsage({ inputTokens: 5, outputTokens: 2 })
   tracker.observe({ inputTokens: 7, outputTokens: 1 })
@@ -79,7 +79,7 @@ it('times out an adapter even if it ignores cancellation', async () => {
 })
 
 it('retains lower bounds across incomplete and complete rounds', async () => {
-  const { addUsage } = await import('../src/index.js')
+  const { addUsage } = await import('../src/index.ts')
   const first = addUsage({ inputTokens: 100, outputTokens: 50 }, { inputTokens: 25 })
   expect(addUsage(first, { inputTokens: 100, outputTokens: 50 })).toEqual({
     inputTokens: 225,

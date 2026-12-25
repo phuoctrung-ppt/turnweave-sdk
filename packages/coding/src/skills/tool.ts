@@ -1,7 +1,7 @@
 import type { ReadTool } from '@turnweave/gateway'
-import { SKILLS as MSG } from '../messages/skills.js'
-import { ToolFailure } from '../workspace/workspace-paths.js'
-import { loadSkills, readSkill, type SkillDirectory } from './catalog.js'
+import { SKILLS as MSG } from '../messages/skills.ts'
+import { ToolFailure } from '../workspace/workspace-paths.ts'
+import { loadSkills, readSkill, type SkillDirectory } from './catalog.ts'
 
 /** `load_skill`. It looks at the directories in each call, so a new skill is there at once. */
 export function skillTool<C>(directories: (context: C) => readonly SkillDirectory[], maxOutputBytes: number): ReadTool<C> {

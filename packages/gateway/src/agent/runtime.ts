@@ -1,7 +1,7 @@
-import type { Gateway, GatewayEvent, RunInput } from '../gateway.js'
-import type { Decision, RunState } from './run-state.js'
-import type { ModelMessage, ModelUsage } from '../contracts/model.js'
-import { addUsage } from './usage.js'
+import type { Gateway, GatewayEvent, RunInput } from '../gateway.ts'
+import type { Decision, RunState } from './run-state.ts'
+import type { ModelMessage, ModelUsage } from '../contracts/model.ts'
+import { addUsage } from './usage.ts'
 
 /** Usage updates within one round are snapshots. Repeated tool calls do not start extra billed rounds. */
 export class RoundUsage {

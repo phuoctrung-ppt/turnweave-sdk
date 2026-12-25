@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { mkdtemp, readFile, rm, writeFile, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Checkpoints, sha256 } from '../src/index.js'
+import { Checkpoints, sha256 } from '../src/index.ts'
 
 it('restores shell edits across restarts only after confirmation and rejects traversal', async ({ onTestFinished }) => {
   const root = await realpath(await mkdtemp(join(tmpdir(), 'turnweave-')))

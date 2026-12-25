@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { captureShell, codingAgent, mayRead, Checkpoints, sha256 } from '../src/index.js'
+import { captureShell, codingAgent, mayRead, Checkpoints, sha256 } from '../src/index.ts'
 import { execFileSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'

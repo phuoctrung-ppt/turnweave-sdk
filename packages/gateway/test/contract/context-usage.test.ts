@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest'
 import { ConfigError, createGateway, type ModelMessage, type ReadTool } from '@turnweave/gateway'
-import { ScriptedProvider } from './scripted.js'
+import { ScriptedProvider } from './scripted.ts'
 
 const tool = (name: string, description: string): ReadTool<string> => ({ name, description, effect: 'read', inputSchema: { type: 'object' }, execute: async () => '' })
 const messages: ModelMessage[] = [

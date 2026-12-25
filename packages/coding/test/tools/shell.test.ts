@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ToolResult } from '@turnweave/gateway'
 import { codingTools, commandTools, type CommandRequest, type CommandToolsOptions } from '@turnweave/coding'
-import { withoutSecrets } from '../../src/policy/secrets.js'
+import { withoutSecrets } from '../../src/policy/secrets.ts'
 
 let base: string, root: string
 beforeEach(() => {

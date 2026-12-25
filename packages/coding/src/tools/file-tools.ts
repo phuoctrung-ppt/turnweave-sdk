@@ -1,8 +1,8 @@
 import type { ReadTool } from '@turnweave/gateway'
-import { checkOutputBytes, type WorkspaceOptions } from '../config/options.js'
-import { openWorkspace, toolMaker } from './define.js'
-import { fileReadTools } from './file-read.js'
-import { fileSearchTools } from './file-search.js'
+import { checkOutputBytes, type WorkspaceOptions } from '../config/options.ts'
+import { openWorkspace, toolMaker } from './define.ts'
+import { fileReadTools } from './file-read.ts'
+import { fileSearchTools } from './file-search.ts'
 
 export interface CodingToolsOptions<C> extends WorkspaceOptions<C> {
   /** Longest result. Keep it below `limits.maxToolOutputBytes` of the gateway, which would cut off how to go on. Default: 30000. */

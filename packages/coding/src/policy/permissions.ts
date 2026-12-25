@@ -1,8 +1,8 @@
 import { minimatch } from 'minimatch'
 import { ConfigError } from '@turnweave/gateway'
-import { RULE_CONFIG } from '../messages/config.js'
-import { RULES as MSG } from '../messages/policy.js'
-import { commandsIn } from './guards.js'
+import { RULE_CONFIG } from '../messages/config.ts'
+import { RULES as MSG } from '../messages/policy.ts'
+import { commandsIn } from './guards.ts'
 
 /**
  * Rules are `tool` or `tool:pattern`, as in Keelson. `*` stands for every tool of this package.

@@ -1,4 +1,4 @@
-import type { ModelToolSpec, ToolCall } from '../contracts/model.js'
+import type { ModelToolSpec, ToolCall } from '../contracts/model.ts'
 
 export interface ToolResult {
   /** What the model reads. */

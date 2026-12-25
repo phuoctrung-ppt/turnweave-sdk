@@ -5,7 +5,7 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
 import { conversationOf, createGateway, type Decision, type GatewayOptions, type GatewayResult, type RunState, type Tool, type ToolCall, type ToolMeta } from '@turnweave/gateway'
-import { ScriptedProvider, call, collect, end, text, type Round } from './scripted.js'
+import { ScriptedProvider, call, collect, end, text, type Round } from './scripted.ts'
 
 const inputSchema = { type: 'object', properties: { code: { type: 'string' } }, required: ['code'], additionalProperties: false }
 const ask = (id: string, name: string, code = id) => call(id, name, JSON.stringify({ code }))

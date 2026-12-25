@@ -1,5 +1,5 @@
-import { untilAborted } from '../agent/abortable.js'
-import type { ProviderAdapter } from '../contracts/model.js'
+import { untilAborted } from '../agent/abortable.ts'
+import type { ProviderAdapter } from '../contracts/model.ts'
 
 export type Capabilities = {
   vision?: boolean

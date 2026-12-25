@@ -1,5 +1,5 @@
 import type { ModelMessage } from '@turnweave/gateway'
-import { listed, skillsPrompt, type Skill } from './catalog.js'
+import { listed, skillsPrompt, type Skill } from './catalog.ts'
 
 /** How many bytes the skills of a source take. For tokens divide by `bytesPerToken` of `contextUsage`, which counts them in the parts named here. */
 export interface SkillUsage {

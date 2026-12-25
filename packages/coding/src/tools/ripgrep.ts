@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { rgPath } from '@vscode/ripgrep'
-import { MESSAGES as MSG } from '../messages/tools.js'
-import { ToolFailure, type Target, type Workspace } from '../workspace/workspace-paths.js'
+import { MESSAGES as MSG } from '../messages/tools.ts'
+import { ToolFailure, type Target, type Workspace } from '../workspace/workspace-paths.ts'
 
 /** Far more than is ever shown. What goes beyond it is not read. */
 const MAX_BUFFER = 8 * 1024 * 1024

@@ -1,8 +1,8 @@
-import type { ModelMessage, ModelUsage, ToolCall } from '../contracts/model.js'
-import { AGENT_MESSAGES as MSG } from '../messages/agent.js'
-import type { ToolOutput, ToolResult } from '../tools/tool.js'
-import { openCalls } from './history.js'
-import { toResult } from './tool-result.js'
+import type { ModelMessage, ModelUsage, ToolCall } from '../contracts/model.ts'
+import { AGENT_MESSAGES as MSG } from '../messages/agent.ts'
+import type { ToolOutput, ToolResult } from '../tools/tool.ts'
+import { openCalls } from './history.ts'
+import { toResult } from './tool-result.ts'
 
 /**
  * Why the turn waits: `approval`, because `authorize` answered `ask`, `client-tool`, because the tool has no `execute`, or `unknown-outcome`,

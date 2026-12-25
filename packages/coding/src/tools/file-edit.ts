@@ -3,11 +3,11 @@ import { constants } from 'node:fs'
 import { access, chmod, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { ClientTool, Tool, ToolCall, Verdict } from '@turnweave/gateway'
-import { MAX_FILE_BYTES, hash, openWorkspace, readText, toolMaker, verdict } from './define.js'
-import type { Answer, WorkspaceOptions } from '../config/options.js'
-import { unifiedDiff } from './diff.js'
-import { MESSAGES as MSG } from '../messages/tools.js'
-import { ToolFailure, type Workspace } from '../workspace/workspace-paths.js'
+import { MAX_FILE_BYTES, hash, openWorkspace, readText, toolMaker, verdict } from './define.ts'
+import type { Answer, WorkspaceOptions } from '../config/options.ts'
+import { unifiedDiff } from './diff.ts'
+import { MESSAGES as MSG } from '../messages/tools.ts'
+import { ToolFailure, type Workspace } from '../workspace/workspace-paths.ts'
 
 /** What a call would do to a file. */
 export interface FileChange {

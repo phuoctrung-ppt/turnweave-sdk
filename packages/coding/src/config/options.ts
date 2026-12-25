@@ -1,5 +1,5 @@
 import { ConfigError } from '@turnweave/gateway'
-import { CONFIG } from '../messages/config.js'
+import { CONFIG } from '../messages/config.ts'
 
 /** Of the user to a question. `deny`: no, with a reason for the model. */
 export type Answer = boolean | { deny: string }

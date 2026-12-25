@@ -1,11 +1,11 @@
 import type { Tool } from '@turnweave/gateway'
 import { readFile, realpath } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
-import { sha256, type Written } from './workspace/checkpoints.js'
-import { captureShell } from './workspace/shell-checkpoint.js'
-import { codingAgent } from './profile.js'
-import { isSecretFile } from './workspace/workspace-paths.js'
-import type { PermissionRules } from './policy/permissions.js'
+import { sha256, type Written } from './workspace/checkpoints.ts'
+import { captureShell } from './workspace/shell-checkpoint.ts'
+import { codingAgent } from './profile.ts'
+import { isSecretFile } from './workspace/workspace-paths.ts'
+import type { PermissionRules } from './policy/permissions.ts'
 export interface ChangeObserver {
   ran?(): void
   /** All files of one command come together. */

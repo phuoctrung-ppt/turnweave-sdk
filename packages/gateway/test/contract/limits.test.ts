@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ConfigError, LimitError, createGateway, type GatewayOptions, type ReadTool } from '@turnweave/gateway'
-import { ScriptedProvider, call, collect, end, failure, text, type Round } from './scripted.js'
+import { ScriptedProvider, call, collect, end, failure, text, type Round } from './scripted.ts'
 
 // Work that never ends must fail a test soon.
 vi.setConfig({ testTimeout: 1_000 })

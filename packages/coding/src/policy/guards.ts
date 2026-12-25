@@ -1,9 +1,9 @@
 import { homedir, tmpdir } from 'node:os'
 import { basename, isAbsolute, relative, resolve, sep } from 'node:path'
 import { braceExpand, minimatch } from 'minimatch'
-import { GUARD as MSG } from '../messages/policy.js'
-import { UNKNOWN, simpleCommands, type Simple } from './command-rules.js'
-import { isSecretFile } from '../workspace/workspace-paths.js'
+import { GUARD as MSG } from '../messages/policy.ts'
+import { UNKNOWN, simpleCommands, type Simple } from './command-rules.ts'
+import { isSecretFile } from '../workspace/workspace-paths.ts'
 
 export interface Verdict {
   /** Must not run, whoever approves it. */

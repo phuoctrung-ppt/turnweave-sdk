@@ -1,5 +1,5 @@
-import type { ModelMessage, ModelToolSpec } from '../contracts/model.js'
-import { COMPACTION_MESSAGES as MSG } from '../messages/compaction.js'
+import type { ModelMessage, ModelToolSpec } from '../contracts/model.ts'
+import { COMPACTION_MESSAGES as MSG } from '../messages/compaction.ts'
 
 /** Makes the history shorter before a request gets too long for the model. */
 export interface Compaction<C> {

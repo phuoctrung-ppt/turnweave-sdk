@@ -1,5 +1,5 @@
-import { PROVIDER_MESSAGES as MSG } from '../messages/providers.js'
-import { ProviderError, type ModelRequest, type ProviderState, type ToolCall } from '../contracts/model.js'
+import { PROVIDER_MESSAGES as MSG } from '../messages/providers.ts'
+import { ProviderError, type ModelRequest, type ProviderState, type ToolCall } from '../contracts/model.ts'
 
 export function incompatibleHistory(): ProviderError {
   return new ProviderError('incompatible_history', MSG.incompatibleHistory, false)

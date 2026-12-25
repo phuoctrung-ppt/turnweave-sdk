@@ -1,7 +1,7 @@
 import { createHash, randomUUID } from 'node:crypto'
 import { realpath, lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { CheckpointFile } from './checkpoint-file.js'
-import { withFileLock } from './file-lock.js'
+import { CheckpointFile } from './checkpoint-file.ts'
+import { withFileLock } from './file-lock.ts'
 import { dirname, join } from 'node:path'
 
 /** A file that a tool or command has written or deleted. */

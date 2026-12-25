@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createGateway, type GatewayOptions, type ReadTool, type Verdict } from '@turnweave/gateway'
-import { ScriptedProvider, call, collect, end, text } from './scripted.js'
+import { ScriptedProvider, call, collect, end, text } from './scripted.ts'
 
 type Principal = { tenant: string }
 const context = { tenant: 'A' }

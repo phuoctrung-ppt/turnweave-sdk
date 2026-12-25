@@ -1,6 +1,6 @@
 import { readFile, readdir, stat } from 'node:fs/promises'
 import { join } from 'node:path'
-import { isSecretFile } from '../workspace/workspace-paths.js'
+import { isSecretFile } from '../workspace/workspace-paths.ts'
 
 const SECRET_NAME = /key|token|secret|passw|passphrase|credential|cookie|auth|_(pass|pwd|dsn)$/i
 const URL_WITH_PASSWORD = /:\/\/[^/\s:@]*:[^/\s@]+@/
