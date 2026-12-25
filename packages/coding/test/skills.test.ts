@@ -58,7 +58,7 @@ describe('the catalog', () => {
 
   it('has skills of its own that can be used', async () => {
     const { skills, problems } = await loadSkills([builtinSkills])
-    expect(skills.map(({ name }) => name)).toEqual(['frontend-design', 'skill-creator', 'webapp-testing'])
+    expect(skills.map(({ name }) => name)).toEqual(['code-review', 'frontend-design', 'problem-solving', 'repository-discovery', 'skill-creator'])
     expect(problems).toEqual([])
     // The terms of the license.
     expect(readFileSync(join(builtinSkills.path, 'frontend-design/LICENSE.txt'), 'utf8')).toContain('Apache License')
