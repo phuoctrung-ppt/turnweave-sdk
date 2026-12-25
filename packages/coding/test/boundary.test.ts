@@ -10,7 +10,8 @@ const allowed: Record<string, string[]> = {
   workspace: ['messages'],
   policy: ['messages', 'workspace'],
   tools: ['config', 'messages', 'policy', 'workspace'],
-  '.': ['tools'],
+  prompts: ['messages', 'workspace'],
+  '.': ['config', 'messages', 'policy', 'prompts', 'tools', 'workspace'],
 }
 
 it('each directory uses only what lies below it, and the gateway only by its public name', () => {
@@ -21,7 +22,7 @@ it('each directory uses only what lies below it, and the gateway only by its pub
     expect(Object.keys(allowed), file).toContain(from)
     for (const [, specifier] of readFileSync(join(root, file), 'utf8').matchAll(/(?:from\s+|import\s*\(?\s*)['"]([^'"]+)['"]/g)) {
       if (!specifier.startsWith('.')) expect(specifier, file).not.toMatch(/^@turnweave\/(?!gateway$)/)
-      else expect([from, ...allowed[from]], `${file} uses ${specifier}`).toContain(relative(root, resolve(root, from, specifier)).split(sep)[0])
+      else expect([from, ...allowed[from]], `${file} uses ${specifier}`).toContain(dirname(relative(root, resolve(root, from, specifier))).split(sep)[0])
     }
   }
 })

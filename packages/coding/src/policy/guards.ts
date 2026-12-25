@@ -67,6 +67,22 @@ export function checkCommand(command: string, root: string, cwd: string, allowSe
   return dangerous ? { dangerous } : {}
 }
 
+/** Every command that would run, also inside `sh -c`, `xargs` and the like: as it stands there and without what wraps it. Undefined when that cannot be told. */
+export function commandsIn(command: string, depth = 0): string[] | undefined {
+  const simple = simpleCommands(command)
+  if (!simple) return undefined
+  const found: string[] = []
+  for (const { words: all } of simple) {
+    const { program, args } = unwrap(all)
+    const inner = innerCommand(program, args)
+    const nested = inner === undefined ? [] : depth < 5 ? commandsIn(inner, depth + 1) : undefined
+    // A program that only the shell knows could be any.
+    if (!nested || /[$\u0000]/.test(program)) return undefined
+    found.push(all.join(' '), [program, ...args].join(' '), ...nested)
+  }
+  return found
+}
+
 function unwrap([...rest]: string[]): { program: string; args: string[]; viaXargs: boolean } {
   let viaXargs = false
   for (;;) {

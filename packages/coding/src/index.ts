@@ -1,3 +1,7 @@
 export { codingTools, type CodingToolsOptions } from './tools/file-tools.js'
 export { editingTools, type EditingTools, type EditingToolsOptions, type FileChange } from './tools/file-edit.js'
 export { commandTools, type CommandTools, type CommandToolsOptions, type CommandRequest } from './tools/shell.js'
+export { codingAgent, type CodingAgent, type CodingAgentOptions, type ApprovalRequest } from './profile.js'
+export type { PermissionRules } from './policy/permissions.js'
+export { initPrompt, type CodingMode } from './prompts/prompt.js'
+export { loadProjectInstructions, type ProjectInstructions } from './prompts/project-instructions.js'
