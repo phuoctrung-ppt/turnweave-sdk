@@ -37,9 +37,8 @@ describe('the guide', () => {
 
   it('and the prompt name the version of the package', () => {
     const { version } = JSON.parse(read('../packages/gateway/package.json'))
-    expect(read('../docs/sdk-guide.html')).toContain(`turnweave-gateway-${version}.tgz`)
+    expect(read('../docs/sdk-guide.html')).toContain(`version <strong>${version}</strong>`)
     expect(read('../docs/agent-prompt.md')).toContain(`@turnweave/gateway ${version}`)
-    expect(read('../docs/sdk-guide.html')).toContain(`turnweave-coding-${JSON.parse(read('../packages/coding/package.json')).version}.tgz`)
   })
 })
 

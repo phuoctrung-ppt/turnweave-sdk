@@ -2,7 +2,11 @@
 
 A chat loop for Node.js 22+ and TypeScript ESM, with streaming, tool calls, and conversation history. It has no dependencies and stores nothing between turns.
 
-Current version: **0.1.1**, not on npm yet. See the [SDK guide](../../docs/sdk-guide.html) for full documentation.
+```sh
+npm install @turnweave/gateway
+```
+
+Current version: **0.1.2**. This package includes the full documentation. Open `node_modules/@turnweave/gateway/docs/sdk-guide.html` in a browser, or give `docs/agent-prompt.md` to your coding agent.
 
 ```ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
@@ -74,7 +78,7 @@ await ai.run({ state, decisions: [{ callId, type: 'approve' }], context: user })
 - **Keep `state` on the server and let only one request use it.** Read and delete it in a single operation.
 - A process can stop while a tool is writing. See [Preventing duplicate writes](#preventing-duplicate-writes).
 
-Full example: [`examples/chatbot/approval.ts`](../../examples/chatbot/approval.ts).
+Full example: `examples/chatbot/approval.ts`, included in this package.
 
 ## Preventing duplicate writes
 
@@ -97,7 +101,7 @@ const result = await ai.run({ state, decisions: [], context: turn })
 - **The SDK alone does not guarantee exactly-once writes.** Your backend must reject duplicate keys, and only one request may use a given `state`.
 - A tool that exceeds `toolTimeoutMs` counts as failed, not as `unknown-outcome`.
 
-Full example: [`examples/chatbot/checkpoint.ts`](../../examples/chatbot/checkpoint.ts).
+Full example: `examples/chatbot/checkpoint.ts`, included in this package.
 
 ## Limits and retries
 

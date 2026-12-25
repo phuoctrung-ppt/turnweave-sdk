@@ -144,7 +144,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#top"><span class="logo" aria-hidden="true"></span>Turnweave SDK</a>
-  <span class="brand-version">v0.1.1</span>
+  <span class="brand-version">v0.1.2</span>
   <div class="topbar-actions"><a href="#prompt">Prompt</a></div>
 </header>
 <div class="shell" id="top">
@@ -159,12 +159,13 @@
   <main class="main"><article class="content">
 <h1>Add an AI chatbot to your application</h1>
 <p class="lead">Install <code>@turnweave/gateway</code> and declare a model and tools. The SDK handles the agent loop, tool calls, streaming, retries, and limits. You keep control of the data, permissions, and chat history.</p>
-<div class="note"><p>This guide covers version <strong>0.1.1</strong>. See <a href="#limits">Not included in this version</a> for what is missing.</p></div>
+<div class="note"><p>This guide covers version <strong>0.1.2</strong>. See <a href="#limits">Not included in this version</a> for what is missing.</p></div>
 <p>Would you rather have an agent do the work? Copy the <a href="#prompt">prompt template</a> into Claude Code, Codex, or Cursor.</p>
 
 <h2 id="install">Installation</h2>
-<p>You need Node.js 22 or later and a project that uses ESM (<code>"type": "module"</code>). The package is not on npm yet, so install it from a file:</p>
-<pre><code>npm install ./turnweave-gateway-0.1.1.tgz</code></pre>
+<p>You need Node.js 22 or later and a project that uses ESM (<code>"type": "module"</code>). Install the package from npm:</p>
+<pre><code>npm install @turnweave/gateway</code></pre>
+<p>Always include <code>@turnweave/</code>. The unscoped <code>turnweave</code> package on npm is an unrelated project.</p>
 <p>Run the SDK on your backend. Never call it from a browser, because that would expose your model key.</p>
 
 <h2 id="quickstart">Quickstart</h2>
@@ -656,7 +657,7 @@ export function createRefundDesk(provider: ProviderAdapter, model: string, store
 
 <h2 id="coding">Building a coding agent</h2>
 <p>Install <code>@turnweave/coding</code> for an agent that reads, searches, and edits code:</p>
-<pre><code>npm install ./turnweave-coding-0.1.1.tgz</code></pre>
+<pre><code>npm install @turnweave/coding</code></pre>
 <p><code>ask.mjs</code> answers questions about the project in the current directory:</p>
 <pre><code>import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
 import { codingAgent } from '@turnweave/coding'
@@ -695,18 +696,17 @@ for await (const event of ai.stream(process.argv[2] ?? 'What does this project d
 
 <h2 id="prompt">Prompt template</h2>
 <p>Copy this into the coding agent you use in your repository, fill in “My requirements”, and send it. The agent does not need to read this page.</p>
-<pre class="prompt" tabindex="0"><code>Integrate @turnweave/gateway 0.1.1 into this project to build an AI chatbot.
+<pre class="prompt" tabindex="0"><code>Integrate @turnweave/gateway 0.1.2 into this project to build an AI chatbot.
 
 ## My requirements
 - Purpose of the chatbot: &lt;describe it, for example: customers ask for the status of their orders&gt;
 - Data or services to look up: &lt;file paths or names of existing functions&gt;
 - Current user authentication: &lt;middleware, session, JWT...&gt;
 - Where to store the chat history: &lt;the table or ORM in use&gt;
-- Path to the .tgz package: &lt;path&gt;
 
 ## Before you write code
 1. Study the project structure, framework, authentication, and tests. Reuse what is already there.
-2. Install the package: npm install &lt;path to the .tgz&gt;. It requires Node.js 22 or later and ESM.
+2. Install the package: npm install @turnweave/gateway@0.1.2. Keep the @turnweave/ scope, because the unscoped turnweave package is unrelated. It requires Node.js 22 or later and ESM.
 3. Read these .d.ts files in node_modules/@turnweave/gateway/dist: gateway, tools/tool, config/limits, providers/chat-completions. If they differ from this prompt, trust the .d.ts files.
 4. If a &lt;...&gt; placeholder above is still empty and the project does not answer it, ask me. Do not invent services or tables.
 

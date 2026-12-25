@@ -7,3 +7,7 @@ coverage/
 *.tsbuildinfo
 artifacts/
 __pycache__/
+
+# Copied from the root when a package is packed
+/packages/*/docs/
+/packages/*/examples/

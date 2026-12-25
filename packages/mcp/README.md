@@ -1,6 +1,10 @@
 # @turnweave/mcp
 
-Gives a model access to MCP servers over stdio. Current version: **0.1.1**.
+Gives a model access to MCP servers over stdio. Current version: **0.1.2**.
+
+```sh
+npm install @turnweave/gateway @turnweave/mcp
+```
 
 ```ts
 import { mcpTool, parseServers, requestServer } from '@turnweave/mcp'
