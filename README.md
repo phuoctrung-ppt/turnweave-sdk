@@ -23,6 +23,14 @@ npm run check
 
 Ví dụ chạy offline, không cần API key, và in `DH001 · Đang xử lý`. `npm run check` chạy build, kiểm tra kiểu, test, rồi cài thử gói đã đóng ở một thư mục tạm. Gói chưa có trên npm.
 
+## Thử với model thật
+
+```sh
+LIVE_URL=http://localhost:11434/v1/chat/completions LIVE_MODEL=qwen2.5:1.5b npm run test:live
+```
+
+Đặt thêm `LIVE_KEY` nếu endpoint cần khóa. Lệnh này tốn token của model, nên không nằm trong `npm test` và CI. Lỗi ghi `called the tool` thường do model quá nhỏ, không chịu gọi tool.
+
 ## Nguồn và giấy phép
 
 Tách từ commit `f57664b` của `coding-agent`. Gói coding và CLI chụp từ commit đó đã được gỡ, bản đang phát triển của chúng nằm ở `coding-agent`. Code cũ còn trong commit đầu tiên của repo này. Mã nguồn dẫn xuất giữ [MIT License](LICENSE). Turnweave là tên tạm.

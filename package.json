@@ -17,6 +17,7 @@
     "build": "npm run build -w @turnweave/gateway",
     "typecheck": "tsc -p packages/gateway/tsconfig.json && tsc -p examples/tsconfig.json",
     "test": "vitest run",
+    "test:live": "vitest run --config vitest.live.config.ts",
     "check:pack": "node scripts/check-pack.mjs",
     "check": "npm run build && npm run typecheck && npm test && npm run check:pack"
   }
