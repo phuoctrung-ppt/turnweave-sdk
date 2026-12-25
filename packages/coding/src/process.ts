@@ -1,4 +1,4 @@
-import { spawn, type ChildProcess } from 'node:child_process'
+import { spawn, spawnSync, type ChildProcess } from 'node:child_process'
 import { stripVTControlCharacters } from 'node:util'
 
 /** Between the request to stop and the end by force. */
@@ -11,6 +11,14 @@ export interface Outcome {
   exitCode: number | null
   timedOut: boolean
   output: string
+}
+
+/** With this flag of Linux no program can gain rights, so that sudo and its like fail however they are called. */
+let locked: boolean | undefined
+function shell(command: string): [string, string[]] {
+  const sh: [string, string[]] = ['/bin/sh', ['-c', command]]
+  locked ??= process.platform === 'linux' && spawnSync('setpriv', ['--no-new-privs', 'true']).status === 0
+  return locked ? ['setpriv', ['--no-new-privs', sh[0], ...sh[1]]] : sh
 }
 
 const running = new Set<ChildProcess>()
@@ -26,7 +34,7 @@ export function runShell(command: string, options: { cwd: string; env: NodeJS.Pr
   signal.throwIfAborted()
   return new Promise((resolve, reject) => {
     // Detached, the shell leads a process group, which can be stopped as a whole.
-    const child = spawn('/bin/sh', ['-c', command], { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
+    const child = spawn(...shell(command), { cwd, env, detached: true, stdio: ['ignore', 'pipe', 'pipe'] })
     const kept = new HeadAndTail(maxBytes)
     let timedOut = false
     let force: NodeJS.Timeout | undefined

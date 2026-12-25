@@ -75,7 +75,19 @@ const ai = createGateway({
 })
 ~~~
 
-**Đây không phải sandbox.** Lệnh có toàn quyền của tiến trình đang chạy: đọc được `.env`, ghi được ra ngoài `workspaceRoot`, gọi được mạng. Đừng mở cho người dùng mà bạn không tin, và đừng để `approve` luôn trả `true` trên server.
+**Đây không phải sandbox.** Chương trình mà lệnh khởi động có toàn quyền của tiến trình đang chạy: tự đọc được `.env`, ghi được ra ngoài `workspaceRoot`, gọi được mạng. Đừng mở cho người dùng mà bạn không tin, và đừng để `approve` luôn trả `true` trên server.
+
+### Lệnh bị chặn
+
+| Nhóm | Ví dụ | Xử lý |
+|---|---|---|
+| Bí mật | `cat .env`, `printenv`, `cat ~/.ssh/id_rsa` | Luôn từ chối, không hỏi `approve`. Model được dặn dùng mock. Mở bằng `allowSecretFiles` |
+| Quyền root | `sudo`, `su`, `chmod u+s`, `docker run --privileged` | Luôn từ chối. Trên Linux có `setpriv` thì kernel cũng chặn, kể cả khi `sudo` nằm trong script |
+| Nguy hiểm | `rm -rf src`, `git reset --hard`, `git push`, `psql`, `DROP TABLE`, `curl … \| sh`, `ssh`, ghi ra ngoài workspace | Gọi `approve` với `danger` là lý do. Đừng tự động duyệt những lệnh này |
+
+`approve` trả `{ deny: lý do }` để nói cho model biết vì sao. Giá trị trong các file `.env` ở gốc workspace và ở `cwd`, cùng những gì bạn đưa vào `secrets`, được thay bằng `[secret]` trong output.
+
+Bộ lọc này đọc nội dung lệnh, nên nó chặn được sơ suất chứ không chặn được lệnh cố tình giấu mình, ví dụ trong một script. Muốn chắc chắn, hãy chạy trong container và đừng để khóa thật ở đó.
 
 - `data` là `command`, `exitCode`, `timedOut`. Exit code khác 0 cho `ok: false`.
 - Lệnh kết thúc, hết giờ hoặc bị hủy thì mọi tiến trình nó mở cũng dừng, trừ tiến trình tự tách khỏi nhóm bằng `setsid`.

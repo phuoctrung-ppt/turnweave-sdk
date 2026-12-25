@@ -69,6 +69,33 @@ describe.skipIf(process.platform === 'win32')('run_command', () => {
     }))).toEqual(['PATH', 'HOME', 'PWD', 'LANG', 'HOMEPAGE'])
   })
 
+  it('refuses secrets and root before anybody is asked, and marks what is dangerous', async () => {
+    writeFileSync(join(root, '.env'), 'A=1')
+    for (const command of ['cat .env', 'sudo ls']) {
+      const { denied, approve } = await use({ command })
+      expect(denied).toMatch(/^Not run: /)
+      expect(approve).not.toHaveBeenCalled()
+    }
+    const { denied, approve } = await use({ command: 'rm -rf sub' }, { approve: ({ danger }) => danger ? { deny: danger } : true })
+    expect(denied).toMatch(/cannot be made again/)
+    expect(existsSync(join(root, 'sub'))).toBe(true)
+    expect(approve).not.toHaveBeenCalled()
+    expect((await use({ command: 'true' })).approve.mock.calls[0][0]).not.toHaveProperty('danger')
+  })
+
+  it('takes secrets out of what a program prints', async () => {
+    writeFileSync(join(root, '.env'), 'PORT=3000\nMODE=development\nexport TOKEN="zebra-981-x" # mine\nURL=postgres://a:b@c/d\n')
+    writeFileSync(join(root, 'app.sh'), 'cat .env; echo given-key-1')
+    const { result } = await use({ command: 'sh app.sh' }, { secrets: ['given-key-1', ''] })
+    expect(result?.content).toBe('Exit code 0\nPORT=3000\nMODE=development\nexport TOKEN="[secret]" # mine\nURL=[secret]\n[secret]')
+    expect((await use({ command: 'sh app.sh' }, { allowSecretFiles: true })).result?.content).toContain('zebra-981-x')
+  })
+
+  it.skipIf(process.platform !== 'linux')('cannot gain rights, also not in a script', async () => {
+    writeFileSync(join(root, 'app.sh'), 'grep NoNewPrivs /proc/self/status')
+    expect((await use({ command: 'sh app.sh' })).result?.content).toMatch(/NoNewPrivs:\s+1/)
+  })
+
   it('cannot wait for input', async () => {
     expect((await use({ command: 'cat; echo end', timeout_seconds: 5 })).result?.content).toBe('Exit code 0\nend')
   })
