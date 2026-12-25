@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createGateway, type ModelEvent, type ModelRequest, type ToolResult } from '@turnweave/gateway'
 import { codingTools, editingTools, type EditingToolsOptions, type FileChange } from '@turnweave/coding'
-import { unifiedDiff } from '../src/diff.js'
+import { unifiedDiff } from '../../src/tools/diff.js'
 
 let base: string, root: string
 const at = (path: string) => join(root, path)

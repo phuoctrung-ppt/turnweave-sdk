@@ -12,3 +12,9 @@ export function fitting(lines: readonly string[], maxBytes: number, maxLines = I
   }
   return shown
 }
+
+/** The most lines of one result. */
+export const MAX_LINES = 500
+
+/** The same order on every machine. */
+export const compare = (a: string, b: string) => a < b ? -1 : a > b ? 1 : 0
