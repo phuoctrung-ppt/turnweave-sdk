@@ -478,7 +478,7 @@ const tool: ReadTool&lt;Principal&gt; = {
 
 <h2 id="coding">Làm agent coding</h2>
 <p>Cài thêm <code>@turnweave/coding</code> để có tool đọc file, liệt kê thư mục, tìm trong code và tìm file theo tên:</p>
-<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-coding-0.1.0-rc.1.tgz</code></pre>
+<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-coding-0.1.0-rc.2.tgz</code></pre>
 <p><code>ask.mjs</code> trả lời câu hỏi về dự án ở thư mục hiện tại:</p>
 <pre><code>import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
 import { codingTools } from '@turnweave/coding'
@@ -498,7 +498,7 @@ for await (const event of ai.stream(process.argv[2] ?? 'Dự án này làm gì?'
   if (event.type === 'text-delta') process.stdout.write(event.text)
   if (event.type === 'tool-result') console.error(`· ${event.name}`, event.data ?? 'lỗi')
 }</code></pre>
-<p>Tool không đọc ra ngoài <code>workspaceRoot</code> và mặc định chặn file bí mật như <code>.env</code> hay khóa riêng. Nội dung đọc được sẽ gửi tới nhà cung cấp model. Bản này chưa chạy lệnh.</p>
+<p>Tool không đọc ra ngoài <code>workspaceRoot</code> và mặc định chặn file bí mật như <code>.env</code> hay khóa riêng. Nội dung đọc được sẽ gửi tới nhà cung cấp model.</p>
 <p>Để agent sửa file, thêm <code>editingTools</code>. Mỗi thay đổi đi qua <code>approve</code> kèm diff, và chỉ <code>true</code> mới được ghi:</p>
 <pre><code>import { codingTools, editingTools } from '@turnweave/coding'
 
@@ -512,12 +512,12 @@ const ai = createGateway({
   authorize: edits.authorize,
 })</code></pre>
 <p>Nếu file đổi trong lúc chờ duyệt thì không có gì được ghi.</p>
+<p><code>commandTools</code> cho agent chạy lệnh shell, cũng qua <code>approve</code>. Đây không phải sandbox: lệnh làm được mọi thứ mà tiến trình của bạn làm được. Cách ghép với <code>editingTools</code> và cách tăng <code>toolTimeoutMs</code> nằm trong README của gói coding.</p>
 
 <h2 id="limits">Chưa có trong bản này</h2>
 <table><thead><tr><th>Bạn cần</th><th>Dự kiến</th></tr></thead><tbody>
 <tr><td>Tool ghi, chờ người dùng phê duyệt, tool chạy ở trình duyệt</td><td>0.2. Hiện <code>authorize</code> trả <code>'ask'</code> bị coi là từ chối</td></tr>
 <tr><td>Adapter riêng cho Anthropic, Gemini, OpenAI Responses</td><td>0.2. Hiện dùng endpoint tương thích Chat Completions</td></tr>
-<tr><td>Tool chạy lệnh cho agent coding</td><td>0.3</td></tr>
 <tr><td>Lưu hội thoại, đếm token của lịch sử</td><td>Không làm. Phần này thuộc ứng dụng của bạn</td></tr>
 </tbody></table>
 <p>Chi tiết trong <a href="05-stateless-sdk-plan.md">kế hoạch SDK stateless</a>.</p>

@@ -1,6 +1,6 @@
 # @turnweave/coding
 
-Tool để chatbot dùng [`@turnweave/gateway`](../gateway/README.md) đọc, tìm và sửa codebase. `codingTools` chỉ đọc. `editingTools` sửa file, và hỏi bạn trước mỗi lần ghi. Chưa có tool chạy lệnh.
+Tool để chatbot dùng [`@turnweave/gateway`](../gateway/README.md) đọc, tìm và sửa codebase. `codingTools` chỉ đọc. `editingTools` sửa file và `commandTools` chạy lệnh, cả hai hỏi bạn trước mỗi lần.
 
 ~~~sh
 npm install @turnweave/gateway @turnweave/coding   # chưa có trên npm, hiện cài từ hai file .tgz
@@ -59,7 +59,33 @@ const ai = createGateway({
 - `edits.authorize` cho tool `read` chạy và từ chối tool `write` khác. Có tool ghi của riêng bạn thì viết `authorize` riêng rồi gọi nó từ đó.
 - Không có tool xóa hay đổi tên file.
 
+## Chạy lệnh
+
+~~~ts
+const commands = commandTools({
+  workspaceRoot: '/repo',
+  approve: async ({ command, cwd, timeoutMs }, context, signal) => hoiNguoiDung(command, signal),
+})
+const ai = createGateway({
+  model, provider,
+  tools: [...codingTools({ workspaceRoot: '/repo' }), ...edits.tools, ...commands.tools],
+  authorize: (call, tool, context, signal) =>
+    (call.name === 'run_command' ? commands : edits).authorize(call, tool, context, signal),
+  limits: { toolTimeoutMs: 610_000 }, // mặc định 30 giây sẽ cắt ngang lệnh dài
+})
+~~~
+
+**Đây không phải sandbox.** Lệnh có toàn quyền của tiến trình đang chạy: đọc được `.env`, ghi được ra ngoài `workspaceRoot`, gọi được mạng. Đừng mở cho người dùng mà bạn không tin, và đừng để `approve` luôn trả `true` trên server.
+
+- `data` là `command`, `exitCode`, `timedOut`. Exit code khác 0 cho `ok: false`.
+- Lệnh kết thúc, hết giờ hoặc bị hủy thì mọi tiến trình nó mở cũng dừng, trừ tiến trình tự tách khỏi nhóm bằng `setsid`.
+- Biến môi trường có tên giống khóa (`*_KEY`, `*TOKEN*`, `*SECRET*`, `SSH_AUTH_SOCK`...) hoặc URL chứa mật khẩu bị bỏ. Cần biến nào thì đưa lại qua `env`.
+- Model chọn thời hạn, mặc định 120 giây, tối đa 600. Output dài giữ phần đầu và phần cuối.
+- Cần `/bin/sh`, nên không chạy trên Windows.
+
 ## Phạm vi truy cập
+
+Phần này áp dụng cho tool đọc, tìm và sửa file, không áp dụng cho lệnh.
 
 - **Không đọc hay ghi ra ngoài `workspaceRoot`**, kể cả qua `../`, đường dẫn tuyệt đối hoặc symlink.
 - **Chặn file bí mật** theo tên: `.env` và `.env.*` (trừ mẫu như `.env.example`), khóa riêng (`*.pem`, `*.key`, `id_rsa`...), `.npmrc`, `.netrc`, `.git`, `.ssh`, `.aws`, `.kube`. Khóa viết thẳng trong file nguồn thì không bị phát hiện.
