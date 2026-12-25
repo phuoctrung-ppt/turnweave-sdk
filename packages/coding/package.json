@@ -1,0 +1,52 @@
+{
+  "name": "@turnweave/coding",
+  "version": "0.0.1",
+  "description": "Keelson agent runtime: loop, providers, tools, sessions, without the terminal UI",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "exports": {
+    ".": {
+      "development": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./*.js": {
+      "development": "./src/*.ts",
+      "types": "./dist/*.d.ts",
+      "default": "./dist/*.js"
+    }
+  },
+  "files": [
+    "dist",
+    "skills"
+  ],
+  "dependencies": {
+    "@huggingface/transformers": "4.3.2",
+    "@lancedb/lancedb": "0.30.0",
+    "@modelcontextprotocol/client": "^2.4.0",
+    "@vscode/ripgrep": "1.18.0",
+    "@vscode/tree-sitter-wasm": "^0.3.1",
+    "chokidar": "4.0.3",
+    "diff": "^8.0.3",
+    "minimatch": "^10.2.6",
+    "ollama": "^0.6.3",
+    "vscode-jsonrpc": "8.2.1",
+    "vscode-languageserver-protocol": "3.18.7",
+    "web-tree-sitter": "^0.27.2",
+    "@turnweave/gateway": "0.0.1"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@types/diff": "^7.0.2"
+  },
+  "scripts": {
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "prebuild": "npm run clean",
+    "build": "tsc -p tsconfig.build.json",
+    "test": "vitest run",
+    "prepack": "npm run build"
+  },
+  "private": true
+}

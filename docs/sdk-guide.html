@@ -1,0 +1,555 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnweave SDK · Hướng dẫn sử dụng</title>
+<style>
+    :root {
+    --bg: #0a0c0e;
+    --surface: #121417;
+    --surface-2: #171a1e;
+    --border: #262a30;
+    --border-strong: #33383f;
+    --text: #e8eaec;
+    --text-muted: #9aa2aa;
+    --text-faint: #6b737c;
+    --accent: #10b981;
+    --accent-strong: #34d399;
+    --accent-ink: #04251a;
+    --accent-tint: rgb(16 185 129 / 0.12);
+    --warn: #fbbf24;
+    --code-bg: #0f1215;
+    --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --radius: 8px;
+    --sidebar-w: 15rem;
+    --toc-w: 14rem;
+    --topbar-h: 3.25rem;
+    color-scheme: dark;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-padding-top: calc(var(--topbar-h) + 1rem); }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: var(--font-sans); font-size: 16px; line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: var(--accent-strong); }
+
+  /* ── Top bar ─────────────────────────────── */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    display: flex; align-items: center; gap: 0.75rem;
+    height: var(--topbar-h); padding: 0 1.25rem;
+    background: rgb(10 12 14 / 0.82);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+  }
+  .brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text); font-weight: 600; }
+  .brand:hover { color: var(--text); }
+  .logo { width: 22px; height: 22px; border-radius: 5px; background: linear-gradient(135deg, var(--accent), var(--accent-strong)); }
+  .brand-version { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-faint); padding: 0.1rem 0.4rem; border: 1px solid var(--border); border-radius: 5px; }
+  .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+
+  /* ── Shell ───────────────────────────────── */
+  .shell { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); max-width: 72rem; margin: 0 auto; }
+  .sidebar, .toc-column {
+    position: sticky; top: var(--topbar-h); height: calc(100vh - var(--topbar-h));
+    overflow-y: auto; padding: 1.5rem 1rem;
+  }
+  .sidebar ul { list-style: none; margin: 0; padding: 0; }
+  .sidebar li { margin-bottom: 2px; }
+  .sidebar a { display: block; padding: 0.35rem 0.75rem; font-size: 0.9rem; color: var(--text-muted); border-radius: 6px; }
+  .sidebar a:hover { color: var(--text); }
+  .sidebar a.active { color: var(--accent-strong); background: var(--accent-tint); }
+  .nav-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); padding: 0 0.75rem 0.5rem; }
+
+  .toc-column .toc a { display: block; padding: 2px 0.75rem; font-size: 0.85rem; color: var(--text-faint); }
+  .toc-column .toc a:hover { color: var(--text); }
+  .toc-column .toc a.active { color: var(--accent); }
+  .toc-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); padding: 0 0.75rem 0.5rem; }
+
+  /* ── Main ────────────────────────────────── */
+  .main { min-width: 0; padding: 2.5rem 2rem 4rem; }
+  .content { max-width: 46rem; }
+  .content h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 0.75rem; }
+  .content h2 { font-size: 1.3rem; margin: 2.5rem 0 0.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
+  .content h3 { font-size: 1.05rem; margin: 1.75rem 0 0.5rem; }
+  .content p { margin: 0 0 1rem; }
+  .content .lead { font-size: 1.1rem; color: var(--text-muted); margin-bottom: 1.75rem; }
+  .content strong { color: var(--text); }
+  .content code {
+    font-family: var(--font-mono); font-size: 0.85em;
+    color: var(--accent-strong); background: var(--accent-tint);
+    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
+  }
+  .content pre {
+    margin: 0 0 1.25rem; padding: 1rem 1.25rem; overflow-x: auto;
+    background: var(--code-bg); border: 1px solid var(--border);
+    border-left: 2px solid var(--accent); border-radius: var(--radius);
+    font-size: 0.85rem; line-height: 1.55;
+  }
+  .content pre code { background: none; color: var(--text); padding: 0; }
+
+  .note, .warn { margin: 0 0 1.25rem; padding: 0.75rem 1rem; border-radius: var(--radius); border-left: 2px solid var(--accent); background: var(--accent-tint); }
+  .warn { border-left-color: var(--warn); background: rgb(251 191 36 / 0.08); }
+  .note > :last-child, .warn > :last-child { margin-bottom: 0; }
+
+  .content table { width: 100%; border-collapse: collapse; margin: 0 0 1.25rem; font-size: 0.9rem; display: block; overflow-x: auto; }
+  .content th, .content td { text-align: left; vertical-align: top; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); }
+  .content th { font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
+  .content td code { white-space: nowrap; }
+
+  .steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 1.25rem; }
+  .steps > li { counter-increment: step; position: relative; padding: 0 0 1.5rem 2.5rem; }
+  .steps > li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 0;
+    width: 1.6rem; height: 1.6rem; border-radius: 50%;
+    background: var(--accent-tint); color: var(--accent-strong);
+    font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .steps > li:not(:last-child)::after {
+    content: ""; position: absolute; left: 0.78rem; top: 1.75rem; bottom: 0;
+    width: 1px; background: var(--border);
+  }
+
+  /* ── Responsive ──────────────────────────── */
+  @media (max-width: 70rem) {
+    .shell { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
+    .toc-column { display: none; }
+  }
+  @media (max-width: 52rem) {
+    .shell { grid-template-columns: minmax(0, 1fr); }
+    .sidebar { display: none; }
+    .main { padding: 1.75rem 1.25rem 3rem; }
+  }
+
+  :focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
+  .content h2 code, .content h1 code { font-size: 0.9em; }
+  .nav-label { margin: 0; }
+  .sidebar ul + .nav-label { margin-top: 1.5rem; }
+  .brand { white-space: nowrap; }
+  .code { position: relative; }
+  .copy { position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.3rem 0.7rem; font: 500 0.78rem var(--font-sans); color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 6px; cursor: pointer; }
+  .copy:hover { border-color: var(--accent); }
+  .content pre { padding-top: 2.6rem; }
+  .content pre.prompt { max-height: 32rem; overflow: auto; }
+  .content pre.prompt code { white-space: pre-wrap; }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#top"><span class="logo" aria-hidden="true"></span>Turnweave SDK</a>
+  <span class="brand-version">v0.0.1</span>
+  <div class="topbar-actions"><a href="#prompt">Prompt</a></div>
+</header>
+<div class="shell" id="top">
+  <aside class="sidebar"><nav aria-label="Mục lục">
+    <p class="nav-label">Bắt đầu</p>
+    <ul><li><a href="#install">Cài đặt</a></li><li><a href="#quickstart">Chạy thử</a></li><li><a href="#how">SDK làm gì</a></li><li><a href="#chatbot">Chatbot hoàn chỉnh</a></li></ul>
+    <p class="nav-label">Tham chiếu</p>
+    <ul><li><a href="#create-gateway">createGateway</a></li><li><a href="#stream">stream và sự kiện</a></li><li><a href="#tools">Khai báo tool</a></li><li><a href="#override">Thay tool</a></li><li><a href="#config">Cấu hình model</a></li><li><a href="#errors">Xử lý lỗi</a></li></ul>
+    <p class="nav-label">Thêm</p>
+    <ul><li><a href="#coding">Agent coding</a></li><li><a href="#limits">Giới hạn</a></li><li><a href="#prompt">Prompt cho agent</a></li></ul>
+  </nav></aside>
+  <main class="main"><article class="content">
+<h1>Thêm chatbot AI vào ứng dụng của bạn</h1>
+<p class="lead">Cài <code>@turnweave/gateway</code>, khai báo model và tool. SDK lo vòng lặp, ghép tool call và stream. Bạn giữ dữ liệu, quyền và lịch sử chat.</p>
+<div class="note"><p>Trang này viết cho bản <strong>0.0.1</strong>. Mọi đoạn code đều gọi được với bản đó. Phần chưa có nằm riêng ở <a href="#limits">Giới hạn và bản sắp tới</a>.</p></div>
+<p>Muốn agent làm thay? Chép <a href="#prompt">prompt có sẵn</a> vào Claude Code, Codex hoặc Cursor.</p>
+
+<h2 id="install">Cài đặt</h2>
+<p>Cần Node.js 22 trở lên và dự án dùng ESM (<code>"type": "module"</code>). Gói chưa có trên npm, nên cài từ file:</p>
+<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-gateway-0.0.1.tgz</code></pre>
+<p>SDK chạy ở backend. Đừng gọi từ trình duyệt, vì khóa model sẽ bị lộ.</p>
+
+<h2 id="quickstart">Chạy thử</h2>
+<p>Tạo <code>quickstart.mjs</code>:</p>
+<pre><code>import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
+
+const ai = createGateway({
+  model: process.env.MODEL,
+  provider: new ChatCompletionsAdapter({
+    endpoint: process.env.CHAT_COMPLETIONS_URL,
+    apiKey: process.env.MODEL_KEY, // bỏ dòng này nếu endpoint không cần khóa
+  }),
+})
+
+for await (const event of ai.stream('Xin chào', undefined)) {
+  if (event.type === 'text-delta') process.stdout.write(event.text)
+}</code></pre>
+<p>Chạy với model của bạn, ví dụ Ollama trên máy:</p>
+<pre><code>CHAT_COMPLETIONS_URL=http://localhost:11434/v1/chat/completions \
+MODEL=qwen3 MODEL_KEY=ollama node quickstart.mjs</code></pre>
+<p>Câu trả lời hiện dần ra terminal.</p>
+
+<h2 id="how">SDK làm gì trong một lượt</h2>
+<ol class="steps">
+<li><p>Gửi câu hỏi và mô tả các tool cho model.</p></li>
+<li><p>Phát từng đoạn text cho bạn ngay khi nhận được.</p></li>
+<li><p>Nếu model gọi tool: ghép các mảnh tham số, kiểm tra theo schema, gọi hàm của bạn, rồi gửi kết quả lại cho model.</p></li>
+<li><p>Lặp lại đến khi model trả lời xong và phát <code>done</code>.</p></li>
+</ol>
+<p>SDK không lưu hội thoại, không đọc file cấu hình hay biến môi trường. Hai lượt gọi không biết gì về nhau.</p>
+
+<h2 id="chatbot">Chatbot hoàn chỉnh</h2>
+<p>Ví dụ này tra đơn hàng, nhớ hội thoại, stream về trình duyệt và dừng model khi người dùng đóng tab.</p>
+<h3>1. Trợ lý và tool</h3>
+<p><code>assistant.ts</code>. Bản 0.0.1 chỉ nhận một chuỗi câu hỏi, nên <code>withConversation</code> ghép thêm system prompt và lịch sử. <code>safe</code> giữ cho một tool lỗi không làm hỏng cả câu trả lời.</p>
+<pre><code>import {
+  ChatCompletionsAdapter, createGateway,
+  type ModelMessage, type ProviderAdapter, type ReadTool,
+} from '@turnweave/gateway'
+
+export type Principal = { tenantId: string; userId: string }
+export type Turn = { role: 'user' | 'assistant'; content: string }
+
+/** Thay bằng service có sẵn của bạn. Service tự kiểm tra quyền trên từng bản ghi. */
+export interface OrderService {
+  status(code: string, actor: Principal, signal: AbortSignal): Promise&lt;string&gt;
+}
+
+/** 0.0.1 chỉ nhận một chuỗi input, nên system prompt và lịch sử được ghép ở provider. */
+function withConversation(base: ProviderAdapter, system: string, history: readonly Turn[]): ProviderAdapter {
+  const prefix: ModelMessage[] = [{ role: 'system', content: system }, ...history]
+  return {
+    stream: (request, signal) =&gt; base.stream(
+      { ...request, maxOutputTokens: 2048, messages: [...prefix, ...request.messages] }, signal),
+  }
+}
+
+/** Handler throw sẽ dừng cả stream. Lỗi nghiệp vụ nên thành câu trả lời cho model. */
+export function safe&lt;C&gt;(tool: ReadTool&lt;C&gt;): ReadTool&lt;C&gt; {
+  return {
+    ...tool,
+    async execute(input, ctx, signal) {
+      try { return await tool.execute(input, ctx, signal) } catch (error) {
+        if (signal.aborted) throw error
+        console.error(`Tool ${tool.name} lỗi`, error)
+        return 'Không thực hiện được tra cứu này. Hãy báo người dùng thử lại sau.'
+      }
+    },
+  }
+}
+
+export function createAssistant(orders: OrderService, config: { endpoint: string; apiKey?: string; model: string }) {
+  const provider = new ChatCompletionsAdapter({
+    endpoint: config.endpoint,
+    ...(config.apiKey &amp;&amp; { apiKey: config.apiKey }),
+  })
+  const tools: ReadTool&lt;Principal&gt;[] = [safe({
+    name: 'orders_find',
+    description: 'Tra trạng thái đơn hàng theo mã khách cung cấp, ví dụ DH001',
+    effect: 'read',
+    inputSchema: {
+      type: 'object',
+      properties: { code: { type: 'string', description: 'Mã đơn hàng' } },
+      required: ['code'],
+      additionalProperties: false,
+    },
+    execute: (input, principal, signal) =&gt; orders.status(String(input.code), principal, signal),
+  })]
+
+  return {
+    /** Mỗi lượt chat tạo một gateway riêng, không giữ gì giữa hai lượt. */
+    reply(message: string, history: readonly Turn[], principal: Principal, signal: AbortSignal) {
+      const system = 'Bạn là trợ lý bán hàng. Chỉ nói về đơn hàng khi đã tra bằng tool.'
+      return createGateway&lt;Principal&gt;({
+        model: config.model,
+        provider: withConversation(provider, system, history),
+        tools,
+        maxRounds: 5,
+      }).stream(message, principal, signal)
+    },
+  }
+}</code></pre>
+<h3>2. Endpoint stream</h3>
+<p><code>server.ts</code>. Thay ba phần ở đầu file bằng service, cách đăng nhập và database của bạn.</p>
+<pre><code>import { createServer, type IncomingMessage } from 'node:http'
+import { createAssistant, type OrderService, type Principal, type Turn } from './assistant.ts'
+
+// ── Ba phần bạn thay bằng hệ thống của mình ──────────────────────────
+const orders: OrderService = {
+  async status(code, actor) {
+    return actor.tenantId === 'store_a' &amp;&amp; code === 'DH001' ? 'DH001: Đang xử lý' : 'Không tìm thấy đơn'
+  },
+}
+/** Lấy danh tính từ phiên đăng nhập đã kiểm chứng, không lấy từ body. */
+async function authenticate(req: IncomingMessage): Promise&lt;Principal | undefined&gt; {
+  return req.headers.authorization === 'Bearer demo' ? { tenantId: 'store_a', userId: 'u_1' } : undefined
+}
+/** Bản demo giữ lịch sử trong RAM. Khi chạy thật, dùng database của bạn. */
+const conversations = new Map&lt;string, Turn[]&gt;()
+// ─────────────────────────────────────────────────────────────────────
+
+const assistant = createAssistant(orders, {
+  endpoint: process.env.CHAT_COMPLETIONS_URL!,
+  apiKey: process.env.MODEL_KEY,
+  model: process.env.MODEL!,
+})
+
+async function readMessage(req: IncomingMessage): Promise&lt;{ conversationId: string; message: string } | undefined&gt; {
+  let raw = ''
+  for await (const chunk of req.setEncoding('utf8')) {
+    raw += chunk
+    if (raw.length &gt; 32_000) return undefined
+  }
+  try {
+    const { conversationId, message } = JSON.parse(raw)
+    if (typeof conversationId === 'string' &amp;&amp; typeof message === 'string' &amp;&amp; message.trim()) return { conversationId, message }
+  } catch { /* trả 400 ở dưới */ }
+}
+
+export const server = createServer(async (req, res) =&gt; {
+  if (req.method !== 'POST' || req.url !== '/chat') return void res.writeHead(404).end()
+  const principal = await authenticate(req)
+  if (!principal) return void res.writeHead(401).end()
+  const body = await readMessage(req)
+  if (!body) return void res.writeHead(400).end()
+
+  // Người dùng đóng tab thì dừng cả model lẫn tool.
+  const abort = new AbortController()
+  res.on('close', () =&gt; abort.abort())
+  res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache' })
+  const send = (event: object) =&gt; res.write(`data: ${JSON.stringify(event)}\n\n`)
+
+  // Khóa có tenant và user, nên biết ID hội thoại của người khác cũng không đọc được.
+  const key = JSON.stringify([principal.tenantId, principal.userId, body.conversationId])
+  const history = conversations.get(key) ?? []
+  let answer = ''
+  try {
+    for await (const event of assistant.reply(body.message, history.slice(-20), principal, abort.signal)) {
+      if (event.type === 'text-delta') answer += event.text
+      // Chỉ lưu lượt đã hoàn tất.
+      if (event.type === 'done') conversations.set(key, [...history, { role: 'user', content: body.message }, { role: 'assistant', content: answer }])
+      send(event)
+    }
+  } catch (error) {
+    if (!abort.signal.aborted) {
+      console.error(error)
+      send({ type: 'error', message: 'Trợ lý đang gặp sự cố, vui lòng thử lại.' })
+    }
+  }
+  res.end()
+})
+
+server.listen(Number(process.env.PORT ?? 3000))</code></pre>
+<h3>3. Gọi từ giao diện</h3>
+<p><code>client.ts</code> chạy trong trình duyệt:</p>
+<pre><code>type ChatEvent =
+  | { type: 'text-delta'; text: string }
+  | { type: 'tool-call' | 'tool-result'; id: string; name: string }
+  | { type: 'usage'; usage: object }
+  | { type: 'done' }
+  | { type: 'error'; message: string }
+
+export async function chat(url: string, token: string, body: { conversationId: string; message: string },
+  onEvent: (event: ChatEvent) =&gt; void, signal?: AbortSignal): Promise&lt;void&gt; {
+  const response = await fetch(url, {
+    method: 'POST', signal, body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+  })
+  if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`)
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) return
+    buffer += value
+    const parts = buffer.split('\n\n')
+    buffer = parts.pop()!
+    for (const part of parts) onEvent(JSON.parse(part.slice('data: '.length)))
+  }
+}</code></pre>
+<div class="warn"><p><strong>Quyền nằm ở service của bạn.</strong> Model có thể gửi bất kỳ mã đơn nào. Hàm tra cứu phải kiểm tra người dùng trong <code>context</code> có được xem bản ghi đó không.</p></div>
+
+<h2 id="create-gateway"><code>createGateway</code></h2>
+<pre><code>const ai = createGateway&lt;Principal&gt;({ model, provider, tools, maxRounds })</code></pre>
+<table><thead><tr><th>Tham số</th><th>Mặc định</th><th>Ý nghĩa</th></tr></thead><tbody>
+<tr><td><code>model</code></td><td>Bắt buộc</td><td>Tên model, gửi nguyên cho provider</td></tr>
+<tr><td><code>provider</code></td><td>Bắt buộc</td><td><code>ChatCompletionsAdapter</code> hoặc object có hàm <code>stream(request, signal)</code></td></tr>
+<tr><td><code>tools</code></td><td><code>[]</code></td><td>Các tool model được gọi. Trùng tên hoặc schema sai thì báo lỗi ngay</td></tr>
+<tr><td><code>maxRounds</code></td><td><code>5</code></td><td>Số lần gọi model tối đa trong một lượt, tính cả câu trả lời cuối. Vượt quá thì báo lỗi</td></tr>
+</tbody></table>
+
+<h2 id="stream"><code>ai.stream(input, context, signal)</code></h2>
+<table><thead><tr><th>Tham số</th><th>Ý nghĩa</th></tr></thead><tbody>
+<tr><td><code>input</code></td><td>Câu hỏi của người dùng, dạng chuỗi</td></tr>
+<tr><td><code>context</code></td><td>Dữ liệu bạn muốn đưa cho tool, thường là người dùng đã đăng nhập. Không gửi cho model. Không cần thì truyền <code>undefined</code></td></tr>
+<tr><td><code>signal</code></td><td><code>AbortSignal</code> để dừng model và tool. Không bắt buộc</td></tr>
+</tbody></table>
+<h3>Sự kiện</h3>
+<table><thead><tr><th>Sự kiện</th><th>Trường</th><th>Dùng để</th></tr></thead><tbody>
+<tr><td><code>text-delta</code></td><td><code>text</code></td><td>Nối vào câu trả lời đang hiện</td></tr>
+<tr><td><code>tool-call</code></td><td><code>id</code>, <code>name</code></td><td>Hiện “đang tra cứu”. SDK tự gọi tool, bạn không gọi lại</td></tr>
+<tr><td><code>tool-result</code></td><td><code>id</code>, <code>name</code></td><td>Tắt trạng thái chờ. Không kèm nội dung kết quả</td></tr>
+<tr><td><code>usage</code></td><td><code>usage</code></td><td>Số token, nếu provider có báo. Có thể phát nhiều lần trong một lượt</td></tr>
+<tr><td><code>done</code></td><td></td><td>Lượt chat hoàn tất. Lúc này mới nên lưu</td></tr>
+</tbody></table>
+<p>Khi có lỗi, vòng <code>for await</code> throw và không có <code>done</code>.</p>
+
+<h2 id="tools">Khai báo tool</h2>
+<table><thead><tr><th>Trường</th><th>Ý nghĩa</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>Tên duy nhất, ví dụ <code>orders_find</code></td></tr>
+<tr><td><code>description</code></td><td>Cho model biết khi nào nên dùng. Mô tả rõ thì model chọn đúng hơn</td></tr>
+<tr><td><code>effect</code></td><td>Chỉ nhận <code>'read'</code></td></tr>
+<tr><td><code>inputSchema</code></td><td>JSON Schema của tham số</td></tr>
+<tr><td><code>execute</code></td><td><code>(input, context, signal) =&gt; Promise&lt;string&gt;</code>. Chuỗi trả về được gửi cho model</td></tr>
+</tbody></table>
+<p>Schema hỗ trợ <code>type</code>, <code>properties</code>, <code>required</code>, <code>enum</code>, <code>items</code>, <code>additionalProperties</code>, <code>description</code>, <code>title</code> và <code>default</code>. Từ khóa khác, như <code>pattern</code> hay <code>anyOf</code>, báo lỗi khi khởi tạo. Hãy kiểm tra những điều kiện đó trong <code>execute</code>.</p>
+<div class="warn"><p><code>effect: 'read'</code> là lời khai của bạn. SDK không ngăn được một hàm ghi dữ liệu, nên đừng đăng ký thao tác ghi ở bản này.</p></div>
+<h3 id="override">Thay một tool có sẵn</h3>
+<p>Dùng khi bạn nhận một bộ tool chung và muốn đổi cách chạy của một tool:</p>
+<pre><code>import type { ReadTool } from '@turnweave/gateway'
+
+/** Thay một phần của tool có sẵn. Sai tên thì báo lỗi ngay khi khởi động. */
+export function overrideTool&lt;C&gt;(tools: readonly ReadTool&lt;C&gt;[], name: string, patch: Partial&lt;Omit&lt;ReadTool&lt;C&gt;, 'name' | 'effect'&gt;&gt;): ReadTool&lt;C&gt;[] {
+  if (!tools.some(tool =&gt; tool.name === name)) throw new Error(`Không có tool tên ${name}`)
+  return tools.map(tool =&gt; tool.name === name ? { ...tool, ...patch } : tool)
+}</code></pre>
+<pre><code>const tools = overrideTool(sharedTools, 'orders_find', {
+  execute: (input, principal, signal) =&gt; myOrders.lookup(input, principal, signal),
+})</code></pre>
+
+<h2 id="config">Cấu hình model</h2>
+<p>SDK không đọc biến môi trường. Bạn đọc rồi truyền vào <code>ChatCompletionsAdapter</code>:</p>
+<table><thead><tr><th>Tham số</th><th>Ý nghĩa</th></tr></thead><tbody>
+<tr><td><code>endpoint</code></td><td>URL đầy đủ. SDK không tự thêm <code>/chat/completions</code></td></tr>
+<tr><td><code>apiKey</code></td><td>Gửi dạng <code>Bearer</code>. Không có khóa thì bỏ hẳn trường này, chuỗi rỗng sẽ báo lỗi</td></tr>
+<tr><td><code>headers</code></td><td>Header thêm. Không đặt được <code>Authorization</code>, <code>Cookie</code>, <code>Host</code> và các header adapter tự quản lý</td></tr>
+<tr><td><code>baseUrl</code></td><td>Dùng khi <code>endpoint</code> là đường dẫn tương đối</td></tr>
+</tbody></table>
+<table><thead><tr><th>Nơi chạy model</th><th><code>endpoint</code></th></tr></thead><tbody>
+<tr><td>OpenAI</td><td><code>https://api.openai.com/v1/chat/completions</code></td></tr>
+<tr><td>Ollama</td><td><code>http://localhost:11434/v1/chat/completions</code></td></tr>
+<tr><td>LiteLLM, vLLM, OpenRouter</td><td>Đường dẫn Chat Completions của dịch vụ đó</td></tr>
+</tbody></table>
+<p>Endpoint phải hỗ trợ stream và tool calling. Đặt <code>temperature</code>, <code>maxOutputTokens</code> hoặc <code>reasoningEffort</code> trong hàm bọc provider, như <code>withConversation</code> đang đặt <code>maxOutputTokens</code>. Adapter gửi giới hạn này dưới tên <code>max_tokens</code>. Nếu model của bạn không nhận tên đó, hãy bỏ dòng <code>maxOutputTokens</code>.</p>
+
+<h2 id="errors">Xử lý lỗi</h2>
+<table><thead><tr><th>Lỗi</th><th>Khi nào</th><th>Nên làm</th></tr></thead><tbody>
+<tr><td><code>ConfigError</code></td><td>Endpoint, khóa hoặc header sai</td><td>Sửa cấu hình</td></tr>
+<tr><td><code>ProviderError</code></td><td>Model từ chối, quá tải hoặc stream hỏng</td><td>Xem <code>code</code>, <code>status</code>, <code>retryable</code>, <code>retryAfterMs</code></td></tr>
+<tr><td><code>AbortError</code></td><td>Bạn đã hủy <code>signal</code></td><td>Bỏ qua</td></tr>
+<tr><td><code>Error</code></td><td>Model gọi tool lạ, gửi sai tham số, hết <code>maxRounds</code>, trả lời bị cắt, hoặc tool throw</td><td>Báo người dùng thử lại, ghi log để xem</td></tr>
+</tbody></table>
+<p>SDK không tự thử lại. Nếu bạn tự làm, chỉ thử lại khi <code>retryable</code> là <code>true</code> và chưa có sự kiện nào được phát.</p>
+
+<h2 id="coding">Làm agent coding</h2>
+<p>Gói tool coding cài thêm (đọc, tìm, sửa file và chạy lệnh) <strong>chưa có</strong>, dự kiến ở bản 0.3. Hiện bạn có thể tự viết tool đọc file bằng <code>ReadTool</code> và phải tự chặn đường dẫn ra ngoài dự án. Đừng dùng <code>@turnweave/coding</code> trong repo này, đó là code cũ của CLI.</p>
+
+<h2 id="limits">Giới hạn và bản sắp tới</h2>
+<table><thead><tr><th>Bạn cần</th><th>0.0.1</th><th>Dự kiến</th></tr></thead><tbody>
+<tr><td>System prompt, lịch sử</td><td>Dùng <code>withConversation</code></td><td>0.1: truyền <code>instructions</code> và <code>messages</code></td></tr>
+<tr><td>Model tự sửa khi gọi tool sai</td><td>Stream báo lỗi</td><td>0.1</td></tr>
+<tr><td>Override, chặn hoặc sửa tool call</td><td>Dùng <code>overrideTool</code></td><td>0.1: <code>overrides</code>, <code>authorize</code>, <code>beforeTool</code></td></tr>
+<tr><td>Retry, timeout, giới hạn output</td><td>Tự làm</td><td>0.1</td></tr>
+<tr><td>Tool ghi, chờ phê duyệt</td><td>Không</td><td>0.2</td></tr>
+<tr><td>Adapter riêng cho Anthropic, Gemini</td><td>Không</td><td>0.2</td></tr>
+<tr><td>Gói tool coding</td><td>Không</td><td>0.3</td></tr>
+</tbody></table>
+<p>Chi tiết trong <a href="05-stateless-sdk-plan.md">kế hoạch SDK stateless</a>.</p>
+
+<h2 id="prompt">Prompt cho agent</h2>
+<p>Chép vào coding agent đang mở ở repo của bạn, điền phần “Yêu cầu của tôi”, rồi gửi. Agent không cần đọc trang này.</p>
+<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.0.1 vào dự án này để làm chatbot AI.
+
+## Yêu cầu của tôi
+- Chatbot dùng để: &lt;mô tả, ví dụ: khách hỏi trạng thái đơn hàng&gt;
+- Dữ liệu hoặc service cần tra: &lt;đường dẫn file hoặc tên hàm có sẵn&gt;
+- Cách xác thực người dùng hiện tại: &lt;middleware, session, JWT...&gt;
+- Nơi lưu lịch sử chat: &lt;bảng hoặc ORM đang dùng&gt;
+- Đường dẫn tới gói .tgz: &lt;đường dẫn&gt;
+
+## Trước khi viết code
+1. Đọc cấu trúc dự án, framework, cách xác thực và cách test. Dùng lại những gì đang có.
+2. Cài gói: npm install &lt;đường dẫn .tgz&gt;. Cần Node.js 22 trở lên và ESM.
+3. Đọc node_modules/@turnweave/gateway/dist/gateway.d.ts và dist/providers/chat-completions.d.ts. Nếu khác với prompt này, tin file .d.ts.
+4. Nếu phần yêu cầu còn chỗ &lt;...&gt; chưa điền mà dự án không cho câu trả lời, hỏi tôi. Không tự bịa service hay bảng dữ liệu.
+
+## API có thật ở 0.0.1
+import { createGateway, ChatCompletionsAdapter, ProviderError, ConfigError } from '@turnweave/gateway'
+
+createGateway&lt;Context&gt;({ model, provider, tools?, maxRounds? }).stream(input: string, context, signal?)
+
+- provider: new ChatCompletionsAdapter({ endpoint, apiKey?, headers?, baseUrl? }). endpoint là URL đầy đủ tới chat completions. Bỏ hẳn apiKey nếu không có khóa, vì chuỗi rỗng sẽ báo lỗi.
+- tool: { name, description, effect: 'read', inputSchema, execute(input, context, signal): Promise&lt;string&gt; }
+- maxRounds mặc định 5, tính cả lượt trả lời cuối.
+- Sự kiện: text-delta { text } | tool-call { id, name } | tool-result { id, name } | usage { usage } | done. Lỗi thì iterator throw, không có sự kiện error.
+- inputSchema chỉ nhận: type, properties, required, enum, items, additionalProperties, description, title, default. Từ khóa khác báo lỗi khi khởi tạo.
+
+## Những thứ 0.0.1 KHÔNG có
+Không có system prompt, lịch sử, lưu phiên, retry, phê duyệt, tool ghi, override hay hook. Đừng gọi API không có trong .d.ts. Hai hàm dưới bù phần cần thiết, hãy chép nguyên:
+
+import type { ModelMessage, ProviderAdapter, ReadTool } from '@turnweave/gateway'
+type Turn = { role: 'user' | 'assistant'; content: string }
+
+function withConversation(base: ProviderAdapter, system: string, history: readonly Turn[]): ProviderAdapter {
+  const prefix: ModelMessage[] = [{ role: 'system', content: system }, ...history]
+  return {
+    stream: (request, signal) =&gt; base.stream(
+      { ...request, maxOutputTokens: 2048, messages: [...prefix, ...request.messages] }, signal),
+  }
+}
+
+export function safe&lt;C&gt;(tool: ReadTool&lt;C&gt;): ReadTool&lt;C&gt; {
+  return {
+    ...tool,
+    async execute(input, ctx, signal) {
+      try { return await tool.execute(input, ctx, signal) } catch (error) {
+        if (signal.aborted) throw error
+        console.error(`Tool ${tool.name} lỗi`, error)
+        return 'Không thực hiện được tra cứu này. Hãy báo người dùng thử lại sau.'
+      }
+    },
+  }
+}
+
+Tạo gateway mới cho mỗi lượt chat với provider: withConversation(base, system, history). history chỉ gồm message user và assistant dạng text.
+
+## Quy tắc bắt buộc
+1. SDK chỉ chạy ở backend. Khóa model không xuống trình duyệt.
+2. Danh tính lấy từ phiên đã xác thực và truyền qua context. Không lấy tenantId hay userId từ body hoặc từ tham số do model tạo.
+3. Tool tự kiểm tra quyền trên từng bản ghi. effect: 'read' không cấp quyền và không chặn được handler ghi dữ liệu.
+4. Không đăng ký tool ghi, xóa, gửi hay thanh toán, kể cả khi khai báo nó là 'read'. Nếu yêu cầu cần thao tác ghi, dừng và báo tôi.
+5. Bọc mọi tool bằng safe(). Chỉ trả cho model các trường cần để trả lời.
+6. Đặt additionalProperties: false và khai báo required cho mọi inputSchema.
+7. Khi client ngắt kết nối, hủy AbortSignal đã truyền vào stream.
+8. Chỉ lưu lượt chat sau sự kiện done. Khóa hội thoại phải gồm tenant và user.
+9. Không đưa message của lỗi xuống người dùng. Ghi log ở server và trả câu thông báo chung.
+10. Chỉ import từ '@turnweave/gateway'. Không import đường dẫn con, không dùng @turnweave/coding.
+
+## Kiểm tra trước khi báo xong
+Viết test với provider giả, là object có async *stream(request) phát sự kiện, không gọi model thật:
+- Câu hỏi cần tra cứu gọi đúng tool và stream được câu trả lời.
+- Người dùng tenant A không đọc được dữ liệu tenant B.
+- Lượt thứ hai gửi kèm system prompt và lịch sử lượt trước.
+- Tool throw thì chat vẫn trả lời, nội dung exception không tới model.
+- Hủy signal thì dừng, và lượt đó không được lưu.
+Chạy typecheck, lint và test của dự án.
+
+## Khi xong, báo cho tôi
+File đã thêm hoặc sửa, biến môi trường cần đặt, lệnh chạy thử, kết quả test thật, và phần chưa làm được.</code></pre>
+
+  </article></main>
+</div>
+<script>
+for (const pre of document.querySelectorAll('.content pre')) {
+  const box = document.createElement('div'), button = document.createElement('button')
+  box.className = 'code'; button.className = 'copy'; button.type = 'button'
+  button.textContent = pre.classList.contains('prompt') ? 'Chép prompt' : 'Chép'
+  const label = button.textContent
+  pre.replaceWith(box); box.append(pre, button)
+  button.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(pre.textContent); button.textContent = 'Đã chép' }
+    catch { getSelection().selectAllChildren(pre); button.textContent = 'Nhấn Ctrl+C để chép' }
+    setTimeout(() => { button.textContent = label }, 2000)
+  })
+}
+</script>
+</body>
+</html>

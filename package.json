@@ -1,0 +1,34 @@
+{
+  "name": "turnweave-workspace",
+  "private": true,
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/server": "^2.4.0",
+    "@types/diff": "^7.0.2",
+    "@types/inquirer": "^9.0.9",
+    "@types/node": "^25.9.12",
+    "@types/react": "^19.3.3",
+    "cross-env": "^10.1.0",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "cross-spawn": "^7.1.2"
+  },
+  "scripts": {
+    "build": "npm run build -w @turnweave/gateway && npm run build -w @turnweave/coding && npm run build -w keelson",
+    "test": "vitest run --maxWorkers=4",
+    "test:gateway": "vitest run --project gateway",
+    "dev": "npm run dev -w keelson",
+    "check:pack": "node scripts/check-pack.mjs",
+    "check": "npm run build && npm test && npm run check:pack"
+  }
+}
