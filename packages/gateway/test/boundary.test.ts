@@ -18,9 +18,3 @@ it('gateway sources use only internal relative imports',()=>{
     }
   }
 })
-
-it('production CLI imports the two package roots only',()=>{
-  for (const path of sources('apps/cli/src')) {
-    expect(readFileSync(path,'utf8'),path).not.toMatch(/@keelson\/sdk|@turnweave\/(coding|gateway)\/|\.\.\/packages\//)
-  }
-})

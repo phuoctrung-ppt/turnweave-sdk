@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { inspect } from 'node:util'
-import { ChatCompletionsAdapter } from './chat-completions.js'
-import { ProviderError, type ModelEvent, type ModelRequest } from '../contracts/model.js'
-import { ConfigError } from '../config/schema.js'
+import { ChatCompletionsAdapter } from '../src/providers/chat-completions.js'
+import { ProviderError, type ModelEvent, type ModelRequest } from '../src/contracts/model.js'
+import { ConfigError } from '../src/config/schema.js'
 
 const fetchMock = vi.fn<typeof fetch>()
 const endpoint = 'https://gateway.example/custom/infer?version=2'
