@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { createGateway, type ModelEvent, type ModelMessage, type ReadTool } from '@turnweave/gateway'
 import { ScriptedProvider, call, collect, end, failure, text } from './scripted.ts'
 

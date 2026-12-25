@@ -1,0 +1,9 @@
+dist/
+artifacts/
+coverage/
+package-lock.json
+
+# The guide shows the examples as they are, and the test compares them.
+docs/
+# Text for the model.
+packages/coding/skills/

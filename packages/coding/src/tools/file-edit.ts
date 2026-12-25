@@ -89,6 +89,7 @@ export function editingTools<C = unknown>(options: EditingToolsOptions<C>): Edit
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the schema has checked it
 async function planEdit(input: Record<string, any>, workspace: Workspace): Promise<Plan> {
   const { full, path } = await workspace.locate(input.path)
   const { text, sha256 } = await current(full, path, input.expected_sha256)
@@ -99,6 +100,7 @@ async function planEdit(input: Record<string, any>, workspace: Workspace): Promi
   return plan(full, path, text, pieces.join(likeFile(input.new_text, text)), sha256)
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the schema has checked it
 async function planWrite(input: Record<string, any>, workspace: Workspace): Promise<Plan> {
   const { full, path, exists } = await workspace.locateNew(input.path)
   const expected: string | undefined = input.expected_sha256

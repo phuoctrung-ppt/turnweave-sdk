@@ -88,6 +88,7 @@ export function commandTools<C = unknown>({ workspaceRoot, allowSecretFiles = fa
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the schema has checked it
 async function request({ command, cwd = '.', timeout_seconds: seconds = DEFAULT_SECONDS }: Record<string, any>, workspace: Workspace): Promise<CommandRequest> {
   if (command.includes('\0')) throw new ToolFailure(MSG.commandNul)
   const { full, path } = await workspace.locate(cwd)

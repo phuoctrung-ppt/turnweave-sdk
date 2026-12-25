@@ -37,7 +37,8 @@ export async function runTool<C>({ registry, hooks, ctx, signal, timeoutMs, runI
   if (errors.length) return refused(started ? '' : MSG.invalidToolInput(name, errors))
 
   let call: ToolCall = structuredClone({ id, name, arguments: requested })
-  let { approved, answer } = step
+  const { approved } = step
+  let { answer } = step
   let saving = false
   let failure = MSG.toolFailed(name)
   const copy = () => structuredClone(call)
