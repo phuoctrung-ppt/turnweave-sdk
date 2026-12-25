@@ -1,3 +1,4 @@
+import { parallelReads } from './tools/parallel-reads.js'
 import { relative, resolve, sep } from 'node:path'
 import { ConfigError, type GatewayOptions, type ClientTool, type Tool, type ToolCall, type Verdict } from '@turnweave/gateway'
 import type { Answer, WorkspaceOptions } from './config/options.js'
@@ -22,6 +23,10 @@ export type ApprovalRequest =
 type PerTurn<C, T> = T | ((context: C) => T)
 
 export interface CodingAgentOptions<C> extends WorkspaceOptions<C> {
+  /** Extra names when checking rules without mounting the associated tool. */
+  extensionNames?: string[]
+  /** Adds read_files with the same policy as each underlying read_file. */
+  parallelReads?: boolean
   /**
    * Shows a change or command to the user and returns `true` only when they approve it, or `{ deny }` with a reason for the model. The
    * signal aborts when the turn is cancelled. Unset: nobody can be asked, so only what `permissions` or `auto` allow happens.
@@ -97,12 +102,16 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
     ...codingTools<C>(sized), ...editingTools<C>(edits).tools, ...(withCommands ? commandTools<C>(commands).tools : []),
     ...(withSkills ? [skillTool<C>(skillsOf, maxOutputBytes ?? 30_000)] : []),
   ]
+  if (options.parallelReads) {
+    const reader = builtin.find(t => t.name === 'read_file')!
+    builtin.push(parallelReads(reader, (call, tool, context, signal) => profile.authorize(call, tool, context, signal)))
+  }
   const names = builtin.map(({ name }) => name)
   // A name in a rule must not depend on the system or on other options, or the same settings would fail elsewhere.
   const known = [...new Set([...names, 'run_command', 'load_skill'])]
   for (const { name } of own) if (known.includes(name)) throw new ConfigError(RULE_CONFIG.sameName(name))
 
-  const parse = (rules: PermissionRules) => parseRules(rules, known, own.map(({ name }) => name))
+  const parse = (rules: PermissionRules) => parseRules(rules, known, [...own.map(({ name }) => name), ...(options.extensionNames ?? [])])
   const checkMode = (value: CodingMode) => {
     if (!MODES.includes(value)) throw new ConfigError(RULE_CONFIG.mode(value))
     return value
@@ -114,6 +123,10 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
 
   /** Undefined for a path that the tool will refuse anyway. */
   async function subjectOf({ name, arguments: input }: ToolCall, context: C): Promise<Subject | undefined> {
+    if (name === 'read_files' && Array.isArray(input.paths)) {
+      const subjects = await Promise.all(input.paths.map(path => subjectOf({ id: 'read', name: 'read_file', arguments: { path } }, context)))
+      return { paths: subjects.flatMap(item => item && 'paths' in item ? item.paths : []) }
+    }
     if (name === 'run_command') return { command: String(input.command) }
     if (name === 'load_skill') return { paths: [String(input.name)] }
     const asked = typeof input.path === 'string' ? input.path : '.'
@@ -128,7 +141,7 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
     }
   }
 
-  return {
+  const profile: CodingAgent<C> = {
     tools: [...builtin, ...own],
     // Enough for a change with its tests. A command has a time limit of its own, below this one.
     limits: { maxRounds: 50, maxToolCalls: 150, toolTimeoutMs: 610_000 },
@@ -165,4 +178,5 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
       return check.authorize(call, tool as unknown as Tool<Asked>, { context, ask }, signal)
     },
   }
+  return profile
 }

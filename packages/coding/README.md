@@ -192,3 +192,17 @@ Phần này áp dụng cho tool đọc, tìm và sửa file, không áp dụng c
 - Đây không phải sandbox. Nếu người khác có thể đổi symlink trong workspace cùng lúc tool chạy, hãy cô lập ở tầng hệ điều hành.
 
 Ví dụ chạy được: [`examples/coding/ask.mjs`](../../examples/coding/ask.mjs).
+
+## Checkpoint và đọc song song
+
+Bật `parallelReads: true` khi tạo `codingAgent` để thêm `read_files`. Mỗi file phải qua policy của `read_file`. Khi chỉ kiểm tra rule, dùng `extensionNames` để khai báo tên các tool tùy chọn chưa được gắn vào agent.
+
+Với workspace cố định, `observeCoding(profile, root, allowedPath, consent)` trả về options để truyền vào Gateway. Context thực thi cung cấp callback theo `CodingObserver`. Dùng cùng root và permission rules cho profile và `mayRead`. Callback consent chỉ có thể hạn chế thêm quyền. Dùng `Checkpoints.start` để lấy callback ghi nhận thay đổi. Chỉ lưu checkpoint trong bộ nhớ tin cậy. Snapshot shell chỉ bao phủ một phần file có Git theo dõi và có thể bao gồm thay đổi đồng thời của người dùng.
+
+Dùng `Checkpoints.preview(id)` để xem toàn bộ file bị ảnh hưởng. Các file có source shell có thể chứa chỉnh sửa đồng thời từ người dùng. Sau khi người dùng xác nhận, truyền danh sách đường dẫn shell đã duyệt vào tham số thứ hai của `undo`. Nếu thiếu đường dẫn, SDK dừng trước khi ghi.
+
+### Local persistence
+
+Use `await Checkpoints.open(workspaceRoot, historyFile)` to resume a project's undo history. Choose a private location outside the workspace. Writers coordinate through a shared file lock. Await history.refresh() before listing checkpoints. When another writer changes history after review, undo refuses to restore files until you refresh and review again. Await the recorder's `wrote` and `ran` callbacks when using it directly. The coding tools await these callbacks and the pre-execution hook. An error after a write can leave the file changed even if persistence failed.
+
+Use `new ImageStore(directory)` to save encoded prompt images by SHA-256. Await `save(image)` for an image reference and `load(reference)` to verify and restore the bytes. The application owns retention and selects which references to hydrate.

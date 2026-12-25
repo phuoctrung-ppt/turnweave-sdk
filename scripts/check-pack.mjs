@@ -54,6 +54,11 @@ try {
   const found = execFileSync(process.execPath,['--input-type=module','-e',"import('./coding.js').then(m=>console.log(m.answer))"],{cwd:dir,encoding:'utf8'}).trim()
   assert.equal(found,'a.py:2:needle')
   assert.equal(readFileSync(join(dir,'workspace','b.py'),'utf8'),'new')
+  const [mcp] = JSON.parse(npm(['pack','--json','--pack-destination',dir],resolve('packages/mcp')))
+  npm(['install','--prefer-offline','--no-fund','--no-audit','--ignore-scripts','./'+mcp.filename],dir)
+  const effect = execFileSync(process.execPath,['--input-type=module','-e',"import {mcpTool} from '@turnweave/mcp';console.log(mcpTool(new Map()).effect)"],{cwd:dir,encoding:'utf8'}).trim()
+  assert.equal(effect,'write')
+  console.log(mcp.filename,'Clean install + MCP import OK')
   console.log(coding.filename, coding.size, 'bytes. Clean install + TS + search + edit OK:',found)
   console.log(pack.filename, pack.size, 'bytes. Clean install + TS + tool + stream OK:',output)
 } finally {

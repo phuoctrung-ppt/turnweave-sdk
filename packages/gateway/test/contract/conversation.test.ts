@@ -80,7 +80,8 @@ describe('conversation', () => {
   it('leaves out a count that a round did not report, rather than give one that is too low', async () => {
     const provider = new ScriptedProvider([[usage(10, 2), ...call('a', 'echo', '{}'), end], [usage(20), end]])
     const result = await createGateway({ model: 'm', provider, tools: [echo] }).run({ messages: [user('?')], context: undefined })
-    expect(result.usage).toEqual({ inputTokens: 30 })
+    expect(result.usage.outputTokens).toBeUndefined()
+    expect(result.usage).toEqual({ inputTokens: 30, minimumOutputTokens: 2 })
   })
 
   it('stops through the signal of the input', async () => {

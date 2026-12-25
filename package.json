@@ -10,12 +10,13 @@
   },
   "devDependencies": {
     "@types/node": "^25.9.12",
+    "@types/proper-lockfile": "^4.1.4",
     "typescript": "^5.9.3",
     "vitest": "^5.1.2"
   },
   "scripts": {
-    "build": "npm run build -w @turnweave/gateway && npm run build -w @turnweave/coding",
-    "typecheck": "tsc -p packages/gateway/tsconfig.json && tsc -p packages/coding/tsconfig.json && tsc -p examples/tsconfig.json",
+    "build": "npm run build -w @turnweave/gateway && npm run build -w @turnweave/coding && npm run build -w @turnweave/mcp",
+    "typecheck": "tsc -p packages/gateway/tsconfig.json && tsc -p packages/coding/tsconfig.json && tsc -p packages/mcp/tsconfig.json && tsc -p examples/tsconfig.json",
     "test": "vitest run",
     "test:live": "vitest run --config vitest.live.config.ts",
     "check:pack": "node scripts/check-pack.mjs",

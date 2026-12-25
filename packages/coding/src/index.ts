@@ -10,3 +10,11 @@ export {
   builtinSkills, loadSkills, skillPrompt, skillsPrompt, type Skill, type SkillCatalog, type SkillDirectory,
 } from './skills/catalog.js'
 export { skillUsage, type SkillUsage } from './skills/usage.js'
+
+export * from './workspace/checkpoints.js'
+export * from './record.js'
+export {captureShell} from './workspace/shellCheckpoint.js'
+export {parallelReads} from './tools/parallel-reads.js'
+export * from './observe.js'
+export { ImageStore } from './storage.js'
+export { withFileLock } from './workspace/fileLock.js'
