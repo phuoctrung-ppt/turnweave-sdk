@@ -194,6 +194,7 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 | [x] T13 | T07 | `@turnweave/coding`: `codingTools({ workspaceRoot })` với đọc và tìm file. Mặc định chặn file bí mật. Nguồn: `K/coding/src/tools` | Đường dẫn ra ngoài workspace bị chặn, kể cả qua symlink. Dùng chung mảng `tools` với tool nghiệp vụ |
 | [x] T14 | T13 | Tool sửa file và `codingPolicy()` từ `K/coding/src/policy` | File đổi sau lần đọc thì từ chối ghi. Mặc định mọi lần sửa đều hỏi |
 | [x] T15 | T14 | Tool chạy lệnh | Hủy thì cả cây tiến trình dừng. Biến môi trường chứa khóa không lọt vào lệnh. Tài liệu ghi rõ đây không phải sandbox |
+| [x] T16 | T08 | `compaction` và `ai.compact()` ở gateway: bỏ kết quả tool cũ, rồi tóm tắt. Nguồn ý tưởng: `K/sdk/src/agent/in-task-compaction.ts` | Không tách tool call khỏi kết quả. Câu hỏi đang trả lời và kết quả model chưa đọc giữ nguyên. Tóm tắt lỗi không làm hỏng lượt chat |
 
 **T14 không đợi T11:** `authorize` có thể chờ người duyệt trong cùng lượt chat, đủ cho terminal và ứng dụng một tiến trình. Vì vậy effect `write` đã mở, với điều kiện bắt buộc có `authorize`. Sửa file không ghi trùng khi chạy lại vì phải khớp `expected_sha256`. T10 và T11 vẫn cần cho web, nơi việc duyệt nằm ở một request khác. `codingPolicy()` nay là `editingTools().authorize`.
 
@@ -225,7 +226,7 @@ Chiều phụ thuộc: `tools` → `policy`, `config` → `workspace` → `messa
 | Keelson có, ở đây chưa có | Hướng |
 |---|---|
 | `policy/engine.ts` (allow/deny, tự duyệt) | Nên có. Hiện host tự ghép `edits.authorize` với `commands.authorize` |
-| `context/`, `sdk/agent/in-task-compaction.ts` | Nên có, ở gateway. Hiện lịch sử gửi nguyên vẹn |
+| `context/` | Phần rút gọn đã có ở gateway (T16). Chưa có: ghim kết quả còn cần, đính kèm lại file vừa sửa sau khi tóm tắt |
 | `prompts/` (prompt coding, `AGENTS.md`) | Nên có. Hiện mỗi host tự viết |
 | `verification/` | Sau. Cần theo dõi thay đổi trong một lượt |
 | `session/`, `sessions/` | Không đưa vào. Host lưu `messages` |
@@ -255,5 +256,7 @@ Chiều phụ thuộc: `tools` → `policy`, `config` → `workspace` → `messa
 | R01, R02 | Mục 7 |
 
 ## 9. Bước tiếp theo
+
+**Kế tiếp:** một hàm ghép sẵn tool đọc, sửa, chạy lệnh, luật cho phép/từ chối, prompt coding và `AGENTS.md`, vì mỗi host đang phải tự nối các phần này (xem bản đồ ở mục 6).
 
 Đã thử với `qwen2.5:1.5b` qua Ollama và `free-stack` qua OmniRoute: stream, tool, nhớ hội thoại, hai tenant song song, tool lỗi, từ chối quyền, hủy. Chưa thử việc gửi lại `reasoning_content` với chính DeepSeek. Để phát hành 0.1: thử prompt với một agent ở repo trống, và xác nhận scope `@turnweave`. Sau đó bản 0.2 bắt đầu từ **T10**.

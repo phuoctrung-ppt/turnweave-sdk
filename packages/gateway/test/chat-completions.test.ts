@@ -227,6 +227,19 @@ describe('ChatCompletionsAdapter', () => {
     expect(failure).toMatchObject({ code: 'unknown', status: 400 })
   })
 
+  it.each([
+    [400, { message: "This model's maximum context length is 8192 tokens.", code: 'context_length_exceeded' }],
+    [400, { message: 'prompt is too long: 210000 tokens > 200000 maximum' }],
+    [413, { message: 'nope' }],
+  ])('tells a request that does not fit the model from other failures (%i, %o)', async (status, error) => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ error }), { status, headers: { 'content-type': 'application/json' } }))
+    const failure = await collect(new ChatCompletionsAdapter({ endpoint }).stream(request, signal())).catch(e => e)
+    expect(failure).toMatchObject({ code: 'context_exceeded', status, retryable: false })
+    if (status !== 400) return
+    fetchMock.mockResolvedValue(response(frame({ error })))
+    expect(await collect(new ChatCompletionsAdapter({ endpoint }).stream(request, signal())).catch(e => e)).toMatchObject({ code: 'context_exceeded' })
+  })
+
   it('redacts, flattens and bounds gateway error details', async () => {
     const message = 'key-bearer leaked\n\u001b[31m' + 'x'.repeat(1000)
     fetchMock.mockResolvedValue(response(frame({ error: { message, type: 'server_error' } })))

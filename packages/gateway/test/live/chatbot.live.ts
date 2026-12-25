@@ -105,4 +105,20 @@ describe.concurrent(`${LIVE_MODEL}`, () => {
     await expect(reading).rejects.toMatchObject({ name: 'AbortError' })
     expect(pieces).toBe(3)
   })
+
+  it('remembers what matters after a long conversation was summarized', async () => {
+    const filler = Array.from({ length: 200 }, (_, n) => `Line ${n}: nothing of interest here.`).join('\n')
+    const history: ModelMessage[] = [
+      { role: 'user', content: 'My customer number is KX-4471. Please remember it. Here is a log.\n' + filler },
+      { role: 'assistant', content: 'Noted. The log shows nothing special.' },
+    ]
+    const { ai } = setup({ tools: [], compaction: { maxInputTokens: 1_500 } })
+    const events: GatewayEvent[] = []
+    for await (const event of ai.stream({ messages: ask('What is my customer number? Answer with the number only.', history), context: A })) events.push(event)
+    expect(events[0]).toMatchObject({ type: 'compaction', summarized: true })
+    const done = events.at(-1)!
+    if (done.type !== 'done') throw new Error('Expected done')
+    expect(done.text).toContain('KX-4471')
+    expect(JSON.stringify(done.messages)).not.toContain('Line 150')
+  })
 })
