@@ -1,6 +1,11 @@
 {
   "name": "turnweave-workspace",
   "private": true,
+  "description": "Stateless TypeScript SDK for chatbots and coding agents: agent loop, tools, streaming, approvals and recovery.",
+  "license": "MIT",
+  "contributors": [
+    "phuoctrung-ppt"
+  ],
   "workspaces": [
     "packages/*"
   ],
@@ -9,9 +14,14 @@
     "node": ">=22"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^25.9.12",
     "@types/proper-lockfile": "^4.1.4",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "prettier": "^3.10.3",
     "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   },
   "scripts": {
@@ -20,6 +30,9 @@
     "test": "vitest run",
     "test:live": "vitest run --config vitest.live.config.ts",
     "check:pack": "node scripts/check-pack.mjs",
-    "check": "npm run build && npm run typecheck && npm test && npm run check:pack"
+    "lint": "eslint . --max-warnings 0",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check": "npm run format:check && npm run lint && npm run build && npm run typecheck && npm test && npm run check:pack"
   }
 }

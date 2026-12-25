@@ -22,6 +22,7 @@ export function openWorkspace<C>({ workspaceRoot, allowSecretFiles = false }: Wo
 
 export function toolMaker<C, E extends Tool<C>['effect']>(effect: E, open: OpenWorkspace<C>) {
   return (name: string, description: string, properties: Record<string, object>, required: string[],
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the schema has checked it
     run: (input: Record<string, any>, workspace: Workspace, signal: AbortSignal) => Promise<ToolResult>): Tool<C> & { effect: E } => ({
     name, description, effect,
     inputSchema: { type: 'object', properties, required, additionalProperties: false },
