@@ -171,7 +171,7 @@ const ai = createGateway({
 | Quyền root | `sudo`, `su`, `chmod u+s`, `docker run --privileged` | Luôn từ chối. Trên Linux có `setpriv` thì kernel cũng chặn, kể cả khi `sudo` nằm trong script |
 | Nguy hiểm | `rm -rf src`, `git reset --hard`, `git push`, `psql`, `DROP TABLE`, `curl … \| sh`, `ssh`, ghi ra ngoài workspace | Gọi `approve` với `danger` là lý do. Đừng tự động duyệt những lệnh này |
 
-`approve` trả `{ deny: lý do }` để nói cho model biết vì sao. Giá trị trong các file `.env` ở gốc workspace và ở `cwd`, cùng những gì bạn đưa vào `secrets`, được thay bằng `[secret]` trong output.
+`approve` trả `{ deny: lý do }` để nói cho model biết vì sao. Giá trị trong `.env`, khóa riêng và `.npmrc` ở mọi thư mục của workspace (trừ `node_modules`), cùng những gì bạn đưa vào `secrets`, được thay bằng `[secret]` trong output.
 
 Bộ lọc này đọc nội dung lệnh, nên nó chặn được sơ suất chứ không chặn được lệnh cố tình giấu mình, ví dụ trong một script. Muốn chắc chắn, hãy chạy trong container và đừng để khóa thật ở đó.
 

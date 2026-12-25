@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it, vi } from 'vitest'
-import { createGateway, type Decision, type GatewayOptions, type GatewayResult, type RunState, type Tool, type ToolCall, type ToolMeta } from '@turnweave/gateway'
+import { conversationOf, createGateway, type Decision, type GatewayOptions, type GatewayResult, type RunState, type Tool, type ToolCall, type ToolMeta } from '@turnweave/gateway'
 import { ScriptedProvider, call, collect, end, text, type Round } from './scripted.js'
 
 const inputSchema = { type: 'object', properties: { code: { type: 'string' } }, required: ['code'], additionalProperties: false }
@@ -184,6 +184,28 @@ describe('a call whose outcome is unknown', () => {
     await again.ai.run({ state: running(asking.saved), decisions: [{ callId: 'a', type: 'result', output: 'x' }], context: undefined })
     expect(again.log).toEqual([])
     expect(again.provider.requests[0].messages.at(-1)!.content).toMatch(/the user refused/)
+  })
+})
+
+describe('a turn that broke off, when the user asks something else', () => {
+  it('leaves a conversation with what was done, what is unknown and what did not run', async () => {
+    const { state } = await broken()
+    const before = structuredClone(state)
+    const messages = conversationOf(state)
+    expect(messages.slice(2).map(({ content }) => content)).toEqual([
+      expect.stringMatching(/not known whether pay took effect/), expect.stringMatching(/not executed.*find/), expect.stringMatching(/not executed.*pay/),
+    ])
+    expect(state).toEqual(before)
+    const { ai, log } = host([[text('ok'), end]])
+    expect((await ai.run({ messages: [...messages, { role: 'user', content: 'And now?' }], context: undefined })).type).toBe('done')
+    expect(log).toEqual([])
+  })
+
+  it('needs nothing added when every tool had finished, and refuses a broken state', async () => {
+    const { ai, saved } = host([[...ask('a', 'pay'), end], [end]])
+    await ai.run(input)
+    expect(conversationOf(saved.at(-1)!).map(({ content }) => content)).toEqual(['Pay it', '', 'pay a ok'])
+    expect(() => conversationOf({ ...saved[0], schemaVersion: 2 as 1 })).toThrow(TypeError)
   })
 })
 

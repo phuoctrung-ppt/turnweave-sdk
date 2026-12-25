@@ -88,10 +88,18 @@ export function applyDecisions(state: RunState, decisions: readonly Decision[]):
   })
 }
 
-/** The conversation for a user who asks something else instead of deciding. The model learns what is known of the open calls. */
+/**
+ * The conversation of a turn that nobody goes on with, for a user who asks something else after it broke off. It keeps what the tools have done,
+ * and the model learns what is known of the other calls. Add the new question and pass it as `messages`. The `state` is over then.
+ */
+export function conversationOf(state: RunState): ModelMessage[] {
+  assertState(state)
+  return structuredClone(withoutAnswers(state.messages, state.calls))
+}
+
 export function withoutAnswers(messages: readonly ModelMessage[], calls: readonly OpenCall[]): ModelMessage[] {
-  return [...messages, ...calls.map(({ id, name, started }): ModelMessage => (
-    { role: 'tool', toolCallId: id, toolName: name, content: started ? MSG.unknownOutcome(name) : MSG.givenUp(name), toolSuccess: false }))]
+  return [...messages, ...calls.map(({ id, name, started, refused }): ModelMessage => (
+    { role: 'tool', toolCallId: id, toolName: name, content: refused?.content ?? (started ? MSG.unknownOutcome(name) : MSG.givenUp(name)), toolSuccess: false }))]
 }
 
 function assertState(state: RunState): void {

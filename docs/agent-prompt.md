@@ -2,10 +2,10 @@
 
 Chép khối dưới vào agent đang mở ở repo của bạn (Claude Code, Codex, Cursor...), điền phần **Yêu cầu của tôi**, rồi gửi. Agent không cần đọc tài liệu SDK.
 
-Prompt này đúng với **`@turnweave/gateway` 0.1.0-rc.11**.
+Prompt này đúng với **`@turnweave/gateway` 0.1.0-rc.12**.
 
 ````text
-Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.11 vào dự án này để làm chatbot AI.
+Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.12 vào dự án này để làm chatbot AI.
 
 ## Yêu cầu của tôi
 - Chatbot dùng để: <mô tả, ví dụ: khách hỏi trạng thái đơn hàng>

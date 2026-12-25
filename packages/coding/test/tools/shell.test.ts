@@ -83,6 +83,19 @@ describe.skipIf(process.platform === 'win32')('run_command', () => {
     expect((await use({ command: 'true' })).approve.mock.calls[0][0]).not.toHaveProperty('danger')
   })
 
+  it('takes out what secret files in any directory hold, though the command names none', async () => {
+    mkdirSync(join(root, 'packages/api'), { recursive: true })
+    writeFileSync(join(root, 'packages/api/.env'), 'DEEP=deep-secret-981\n')
+    writeFileSync(join(root, 'packages/server.pem'), '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQ\ncH5kZmRzZ0pYbXVQd2Vy\n-----END PRIVATE KEY-----\n')
+    writeFileSync(join(root, 'packages/.npmrc'), '//registry.npmjs.org/:_authToken=npm_a1b2c3d4e5f6\n')
+    writeFileSync(join(root, 'packages/plain.txt'), 'nothing to hide\n')
+    for (const command of ['grep -r "" .', 'find . -type f | xargs cat']) {
+      const { result } = await use({ command })
+      expect(result?.content).toContain('nothing to hide')
+      expect(result?.content).not.toMatch(/deep-secret-981|MIIEvQ|cH5kZmRzZ0pYbXVQd2Vy|npm_a1b2/)
+    }
+  })
+
   it('takes secrets out of what a program prints', async () => {
     writeFileSync(join(root, '.env'), 'PORT=3000\nMODE=development\nexport TOKEN="zebra-981-x" # mine\nURL=postgres://a:b@c/d\n')
     writeFileSync(join(root, 'app.sh'), 'cat .env; echo given-key-1')
