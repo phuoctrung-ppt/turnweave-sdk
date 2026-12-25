@@ -52,7 +52,7 @@ export function resolveRetry(retry: false | Retry): Required<Retry> {
   return resolved
 }
 
-function check(name: string, value: number, least: number): void {
+export function check(name: string, value: number, least: number): void {
   const most = name.endsWith('Ms') ? LONGEST_TIMER : Number.MAX_SAFE_INTEGER
   if (!Number.isSafeInteger(value) || value < least || value > most) throw new ConfigError(MSG.invalidNumber(name, least, most))
 }

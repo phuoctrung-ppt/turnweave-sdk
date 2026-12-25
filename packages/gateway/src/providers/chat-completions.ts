@@ -438,6 +438,9 @@ function invalidStream(reason: string): ProviderError {
   );
 }
 
+/** How servers say that a request does not fit the model. There is no common code for it. */
+const TOO_LONG = /context[ _](length|window|size)|maximum context|(prompt|input|request) is too long|too many (input )?tokens/i;
+
 function httpError(status: number, detail?: string, retryAfterMs?: number): ProviderError {
   const message = MSG.chatHttpError(status, detail);
   if (status === 401 || status === 403)
@@ -445,6 +448,8 @@ function httpError(status: number, detail?: string, retryAfterMs?: number): Prov
   if (status === 404)
     return new ProviderError("model_not_found", message, false, { status });
   if (status === 429) return new ProviderError("rate_limit", message, true, { retryAfterMs, status });
+  if (status === 413 || (status === 400 && detail && TOO_LONG.test(detail)))
+    return new ProviderError("context_exceeded", message, false, { status });
   if (status >= 500) return new ProviderError("server", message, true, { retryAfterMs, status });
   return new ProviderError("unknown", message, false, { status });
 }
@@ -485,6 +490,8 @@ function streamError(chunk: unknown): ProviderError | undefined {
     return new ProviderError("auth", message, false, options);
   if (status === 404 || /model_not_found|not_found/.test(label))
     return new ProviderError("model_not_found", message, false, options);
+  if (/context_length_exceeded/.test(label) || ((status === undefined || status === 400) && TOO_LONG.test(message)))
+    return new ProviderError("context_exceeded", message, false, options);
   if (status === 429 || /rate_limit|quota|too_many/.test(label))
     return new ProviderError("rate_limit", message, true, options);
   if ((status !== undefined && status >= 500) || /server_error|overloaded|unavailable|timeout|internal/.test(label))

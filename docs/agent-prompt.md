@@ -2,10 +2,10 @@
 
 Chép khối dưới vào agent đang mở ở repo của bạn (Claude Code, Codex, Cursor...), điền phần **Yêu cầu của tôi**, rồi gửi. Agent không cần đọc tài liệu SDK.
 
-Prompt này đúng với **`@turnweave/gateway` 0.1.0-rc.3**.
+Prompt này đúng với **`@turnweave/gateway` 0.1.0-rc.4**.
 
 ````text
-Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.3 vào dự án này để làm chatbot AI.
+Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.4 vào dự án này để làm chatbot AI.
 
 ## Yêu cầu của tôi
 - Chatbot dùng để: <mô tả, ví dụ: khách hỏi trạng thái đơn hàng>
@@ -28,7 +28,7 @@ const ai = createGateway<Context>({
   instructions,   // system prompt: chuỗi, hoặc (context) => chuỗi
   tools, overrides,
   beforeTool, authorize, afterTool, onToolError,
-  limits, retry,
+  limits, retry, compaction,
 })
 for await (const event of ai.stream({ messages, context, signal })) { ... }
 const { text, messages, usage } = await ai.run({ messages, context, signal })  // khi không cần stream
@@ -44,10 +44,11 @@ const { text, messages, usage } = await ai.run({ messages, context, signal })  /
 - authorize(call, tool, context, signal) trả 'allow' hoặc { deny: 'lý do cho model' }. beforeTool trả { arguments } để đổi tham số, { output } để trả lời thay tool, hoặc không trả gì. afterTool(call, result, context, signal) trả kết quả thay thế.
 - overrides: { ten_tool: { execute } } thay một phần của tool có sẵn.
 - limits: maxRounds 5, maxToolCalls 20, toolTimeoutMs 30000, maxToolOutputBytes 32768. maxOutputTokens và deadlineMs mặc định không đặt. Vượt giới hạn của cả lượt thì throw LimitError có code.
+- compaction: { maxInputTokens } rút gọn hội thoại dài, mặc định tắt. Đặt khoảng 80% cửa sổ ngữ cảnh của model. Khi đó done.messages là bản đã rút gọn, và có thêm sự kiện compaction { summarized, beforeTokens, afterTokens }. Đừng tự viết hàm cắt hay tóm tắt lịch sử.
 - retry: mặc định thử lại 2 lần khi model quá tải và chưa có gì được phát. Đừng tự viết thêm retry.
 
 ## Bản này KHÔNG có
-Tool ghi, chờ phê duyệt, lưu hội thoại, đếm hay cắt token của lịch sử. Đừng gọi API không có trong .d.ts, đừng tự viết vòng lặp gọi tool.
+Tool ghi, chờ phê duyệt, lưu hội thoại. Đừng gọi API không có trong .d.ts, đừng tự viết vòng lặp gọi tool.
 
 ## Quy tắc bắt buộc
 1. SDK chỉ chạy ở backend. Khóa model không xuống trình duyệt.

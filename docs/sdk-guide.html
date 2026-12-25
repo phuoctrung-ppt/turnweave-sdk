@@ -144,7 +144,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#top"><span class="logo" aria-hidden="true"></span>Turnweave SDK</a>
-  <span class="brand-version">v0.1.0-rc.3</span>
+  <span class="brand-version">v0.1.0-rc.4</span>
   <div class="topbar-actions"><a href="#prompt">Prompt</a></div>
 </header>
 <div class="shell" id="top">
@@ -152,19 +152,19 @@
     <p class="nav-label">Bắt đầu</p>
     <ul><li><a href="#install">Cài đặt</a></li><li><a href="#quickstart">Chạy thử</a></li><li><a href="#how">SDK làm gì</a></li><li><a href="#chatbot">Chatbot hoàn chỉnh</a></li></ul>
     <p class="nav-label">Tham chiếu</p>
-    <ul><li><a href="#create-gateway">createGateway</a></li><li><a href="#stream">stream và run</a></li><li><a href="#tools">Khai báo tool</a></li><li><a href="#override">Kiểm soát tool call</a></li><li><a href="#bounds">Giới hạn, thử lại</a></li><li><a href="#config">Cấu hình model</a></li><li><a href="#errors">Xử lý lỗi</a></li></ul>
+    <ul><li><a href="#create-gateway">createGateway</a></li><li><a href="#stream">stream và run</a></li><li><a href="#tools">Khai báo tool</a></li><li><a href="#override">Kiểm soát tool call</a></li><li><a href="#bounds">Giới hạn, thử lại</a></li><li><a href="#long">Hội thoại dài</a></li><li><a href="#config">Cấu hình model</a></li><li><a href="#errors">Xử lý lỗi</a></li></ul>
     <p class="nav-label">Thêm</p>
     <ul><li><a href="#coding">Agent coding</a></li><li><a href="#limits">Chưa có</a></li><li><a href="#prompt">Prompt cho agent</a></li></ul>
   </nav></aside>
   <main class="main"><article class="content">
 <h1>Thêm chatbot AI vào ứng dụng của bạn</h1>
 <p class="lead">Cài <code>@turnweave/gateway</code>, khai báo model và tool. SDK lo vòng lặp, tool call, stream, thử lại và giới hạn. Bạn giữ dữ liệu, quyền và nơi lưu lịch sử chat.</p>
-<div class="note"><p>Trang này viết cho bản <strong>0.1.0-rc.3</strong>. Phần chưa có nằm ở <a href="#limits">Chưa có trong bản này</a>.</p></div>
+<div class="note"><p>Trang này viết cho bản <strong>0.1.0-rc.4</strong>. Phần chưa có nằm ở <a href="#limits">Chưa có trong bản này</a>.</p></div>
 <p>Muốn agent làm thay? Chép <a href="#prompt">prompt có sẵn</a> vào Claude Code, Codex hoặc Cursor.</p>
 
 <h2 id="install">Cài đặt</h2>
 <p>Cần Node.js 22 trở lên và dự án dùng ESM (<code>"type": "module"</code>). Gói chưa có trên npm, nên cài từ file:</p>
-<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-gateway-0.1.0-rc.3.tgz</code></pre>
+<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-gateway-0.1.0-rc.4.tgz</code></pre>
 <p>SDK chạy ở backend. Đừng gọi từ trình duyệt, vì khóa model sẽ bị lộ.</p>
 
 <h2 id="quickstart">Chạy thử</h2>
@@ -355,6 +355,7 @@ export async function chat(url: string, token: string, body: { conversationId: s
 <tr><td><code>tools</code></td><td><code>[]</code></td><td>Các tool model được gọi. Khai báo sai thì báo lỗi ngay</td></tr>
 <tr><td><code>overrides</code></td><td><code>{}</code></td><td>Thay từng phần của tool theo tên. Xem <a href="#override">Kiểm soát tool call</a></td></tr>
 <tr><td><code>authorize</code>, <code>beforeTool</code>, <code>afterTool</code>, <code>onToolError</code></td><td>Không</td><td>Xem <a href="#override">Kiểm soát tool call</a></td></tr>
+<tr><td><code>compaction</code></td><td>Tắt</td><td>Rút gọn hội thoại dài. Xem <a href="#long">Hội thoại dài</a></td></tr>
 <tr><td><code>limits</code></td><td>Xem <a href="#bounds">Giới hạn và thử lại</a></td><td>Số vòng, số tool call, thời gian và độ dài</td></tr>
 <tr><td><code>retry</code></td><td>2 lần</td><td>Thử lại khi model quá tải. <code>false</code> để tắt</td></tr>
 </tbody></table>
@@ -375,6 +376,7 @@ const { text, messages: next, usage } = await ai.run({ messages, context, signal
 <tr><td><code>tool-call</code></td><td><code>id</code>, <code>name</code></td><td>Hiện “đang tra cứu”. SDK tự gọi tool, bạn không gọi lại. Không có tham số, vì sự kiện thường đi thẳng ra trình duyệt. Cần hiện tham số thì truyền một callback trong <code>context</code> và gọi nó từ <code>beforeTool</code></td></tr>
 <tr><td><code>tool-result</code></td><td><code>id</code>, <code>name</code>, <code>ok</code>, <code>data</code></td><td>Tắt trạng thái chờ. <code>data</code> là dữ liệu tool trả riêng cho giao diện</td></tr>
 <tr><td><code>usage</code></td><td><code>usage</code></td><td>Số token provider báo, có thể phát nhiều lần. Tổng nằm trong <code>done</code></td></tr>
+<tr><td><code>compaction</code></td><td><code>summarized</code>, <code>beforeTokens</code>, <code>afterTokens</code></td><td>Lịch sử vừa được rút gọn. Chỉ có khi bạn bật <code>compaction</code></td></tr>
 <tr><td><code>done</code></td><td><code>text</code>, <code>messages</code>, <code>usage</code></td><td>Lượt chat hoàn tất. Lưu <code>messages</code> cho lượt sau</td></tr>
 </tbody></table>
 <p>Khi có lỗi, vòng <code>for await</code> throw và không có <code>done</code>.</p>
@@ -444,6 +446,18 @@ const tool: ReadTool&lt;Principal&gt; = {
 </tbody></table>
 <p>SDK chỉ thử lại khi lỗi có khả năng tự hết và chưa phát gì của câu trả lời đó, nên người dùng không thấy chữ bị lặp.</p>
 
+<h2 id="long">Hội thoại dài</h2>
+<pre><code>createGateway({
+  model, provider,
+  compaction: { maxInputTokens: 100_000 }, // khoảng 80% cửa sổ ngữ cảnh của model
+})</code></pre>
+<p>Mặc định SDK gửi nguyên lịch sử, nên hội thoại đủ dài sẽ vượt giới hạn của model. Khi bật <code>compaction</code>, trước mỗi lần gọi model mà yêu cầu vượt <code>maxInputTokens</code>, SDK thay kết quả dài của các tool call cũ bằng một ghi chú. Nếu vẫn còn hơn một nửa mức đó, SDK nhờ model tóm tắt phần cũ. Câu hỏi đang trả lời và các bước mới nhất luôn giữ nguyên văn.</p>
+<div class="warn"><p><strong><code>done.messages</code> khi đó là bản đã rút gọn.</strong> Cứ lưu cho lượt sau như thường. Muốn hiện lại đủ hội thoại cho người dùng thì tự lưu một bản riêng.</p></div>
+<p>Số token là ước lượng, và được chỉnh theo số provider báo. Lần tóm tắt tốn thêm một lần gọi model, được cộng vào <code>done.usage</code> nhưng không tính vào <code>maxRounds</code>. Tóm tắt lỗi thì lượt chat vẫn đi tiếp. <code>maxInputTokens</code> nhận cả hàm <code>(context) =&gt; number | undefined</code>, <code>undefined</code> là tắt cho lượt đó.</p>
+<p>Muốn tóm tắt ngay, ví dụ khi người dùng bấm nút, gọi giữa hai lượt:</p>
+<pre><code>const { messages, summarized } = await ai.compact({ messages: history, focus: 'đơn hàng DH001', signal })</code></pre>
+<p><code>focus</code> không bắt buộc. <code>compact</code> giữ nguyên tin nhắn cuối, dùng được cả khi không bật <code>compaction</code>, và throw khi model lỗi.</p>
+
 <h2 id="config">Cấu hình model</h2>
 <p>SDK không đọc biến môi trường. Bạn đọc rồi truyền vào <code>ChatCompletionsAdapter</code>:</p>
 <table><thead><tr><th>Tham số</th><th>Ý nghĩa</th></tr></thead><tbody>
@@ -470,7 +484,7 @@ const tool: ReadTool&lt;Principal&gt; = {
 <tr><td><code>ConfigError</code></td><td>Endpoint, khóa, header hoặc giới hạn sai</td><td>Sửa cấu hình</td></tr>
 <tr><td><code>ToolConfigError</code></td><td>Tool hoặc <code>overrides</code> khai báo sai, báo ngay lúc khởi tạo</td><td>Xem <code>code</code> và <code>tool</code></td></tr>
 <tr><td><code>TypeError</code></td><td><code>messages</code> trống, có message <code>system</code>, hoặc thiếu cặp tool call và kết quả</td><td>Kiểm tra chỗ lưu và cắt lịch sử</td></tr>
-<tr><td><code>ProviderError</code></td><td>Model từ chối, vẫn quá tải sau khi thử lại, hoặc stream hỏng</td><td>Xem <code>code</code>, <code>status</code>, <code>retryAfterMs</code></td></tr>
+<tr><td><code>ProviderError</code></td><td>Model từ chối, vẫn quá tải sau khi thử lại, hoặc stream hỏng</td><td>Xem <code>code</code>, <code>status</code>, <code>retryAfterMs</code>. <code>context_exceeded</code> là hội thoại quá dài: bật hoặc hạ <a href="#long"><code>compaction</code></a></td></tr>
 <tr><td><code>LimitError</code></td><td>Vượt giới hạn của lượt, hoặc model lặp mãi một đoạn</td><td>Xem <code>code</code>: <code>max_rounds</code>, <code>max_tool_calls</code>, <code>max_output_tokens</code>, <code>deadline</code>, <code>repetition</code></td></tr>
 <tr><td><code>AbortError</code></td><td>Bạn đã hủy <code>signal</code></td><td>Bỏ qua</td></tr>
 </tbody></table>
@@ -518,13 +532,13 @@ const ai = createGateway({
 <table><thead><tr><th>Bạn cần</th><th>Dự kiến</th></tr></thead><tbody>
 <tr><td>Tool ghi, chờ người dùng phê duyệt, tool chạy ở trình duyệt</td><td>0.2. Hiện <code>authorize</code> trả <code>'ask'</code> bị coi là từ chối</td></tr>
 <tr><td>Adapter riêng cho Anthropic, Gemini, OpenAI Responses</td><td>0.2. Hiện dùng endpoint tương thích Chat Completions</td></tr>
-<tr><td>Lưu hội thoại, đếm token của lịch sử</td><td>Không làm. Phần này thuộc ứng dụng của bạn</td></tr>
+<tr><td>Lưu hội thoại</td><td>Không làm. Phần này thuộc ứng dụng của bạn</td></tr>
 </tbody></table>
 <p>Chi tiết trong <a href="05-stateless-sdk-plan.md">kế hoạch SDK stateless</a>.</p>
 
 <h2 id="prompt">Prompt cho agent</h2>
 <p>Chép vào coding agent đang mở ở repo của bạn, điền phần “Yêu cầu của tôi”, rồi gửi. Agent không cần đọc trang này.</p>
-<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.3 vào dự án này để làm chatbot AI.
+<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.4 vào dự án này để làm chatbot AI.
 
 ## Yêu cầu của tôi
 - Chatbot dùng để: &lt;mô tả, ví dụ: khách hỏi trạng thái đơn hàng&gt;
@@ -547,7 +561,7 @@ const ai = createGateway&lt;Context&gt;({
   instructions,   // system prompt: chuỗi, hoặc (context) =&gt; chuỗi
   tools, overrides,
   beforeTool, authorize, afterTool, onToolError,
-  limits, retry,
+  limits, retry, compaction,
 })
 for await (const event of ai.stream({ messages, context, signal })) { ... }
 const { text, messages, usage } = await ai.run({ messages, context, signal })  // khi không cần stream
@@ -563,10 +577,11 @@ const { text, messages, usage } = await ai.run({ messages, context, signal })  /
 - authorize(call, tool, context, signal) trả 'allow' hoặc { deny: 'lý do cho model' }. beforeTool trả { arguments } để đổi tham số, { output } để trả lời thay tool, hoặc không trả gì. afterTool(call, result, context, signal) trả kết quả thay thế.
 - overrides: { ten_tool: { execute } } thay một phần của tool có sẵn.
 - limits: maxRounds 5, maxToolCalls 20, toolTimeoutMs 30000, maxToolOutputBytes 32768. maxOutputTokens và deadlineMs mặc định không đặt. Vượt giới hạn của cả lượt thì throw LimitError có code.
+- compaction: { maxInputTokens } rút gọn hội thoại dài, mặc định tắt. Đặt khoảng 80% cửa sổ ngữ cảnh của model. Khi đó done.messages là bản đã rút gọn, và có thêm sự kiện compaction { summarized, beforeTokens, afterTokens }. Đừng tự viết hàm cắt hay tóm tắt lịch sử.
 - retry: mặc định thử lại 2 lần khi model quá tải và chưa có gì được phát. Đừng tự viết thêm retry.
 
 ## Bản này KHÔNG có
-Tool ghi, chờ phê duyệt, lưu hội thoại, đếm hay cắt token của lịch sử. Đừng gọi API không có trong .d.ts, đừng tự viết vòng lặp gọi tool.
+Tool ghi, chờ phê duyệt, lưu hội thoại. Đừng gọi API không có trong .d.ts, đừng tự viết vòng lặp gọi tool.
 
 ## Quy tắc bắt buộc
 1. SDK chỉ chạy ở backend. Khóa model không xuống trình duyệt.

@@ -2,7 +2,7 @@
 
 Vòng lặp chatbot cho Node.js 22+, TypeScript ESM: stream, tool call và lịch sử hội thoại. Không dependency, không lưu gì giữa hai lượt.
 
-Bản này là **0.1.0-rc.3**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
+Bản này là **0.1.0-rc.4**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
 
 ~~~ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
@@ -66,6 +66,26 @@ createGateway({ model, provider, limits: { maxRounds: 8, deadlineMs: 120_000 }, 
 | `maxToolOutputBytes` | 32768 | Cắt sau `afterTool`, và ghi rõ là đã cắt |
 
 `retry` mặc định thử lại 2 lần cho mỗi lần gọi model, chờ 500 ms rồi gấp đôi, tối đa 8 giây. Chỉ thử lại lỗi tạm thời và khi chưa phát gì của reply đó. `retry: false` để tắt.
+
+## Hội thoại dài
+
+~~~ts
+createGateway({ model, provider, compaction: { maxInputTokens: 100_000 } }) // khoảng 80% cửa sổ ngữ cảnh của model
+~~~
+
+Mặc định tắt: lịch sử được gửi nguyên vẹn. Khi bật, trước mỗi lần gọi model mà yêu cầu vượt `maxInputTokens`, SDK:
+
+1. Thay kết quả dài của các tool call cũ bằng một ghi chú.
+2. Nếu vẫn còn hơn một nửa mức đó, nhờ model tóm tắt phần cũ.
+
+Câu hỏi đang trả lời và các bước mới nhất luôn giữ nguyên văn. Số token là ước lượng, và được chỉnh theo số provider báo.
+
+- **`done.messages` là bản đã rút gọn.** Lưu nó cho lượt sau như thường. Muốn hiện đủ hội thoại cho người dùng thì tự lưu một bản riêng.
+- Sự kiện `compaction` có `summarized`, `beforeTokens`, `afterTokens`. Token của lần tóm tắt được cộng vào `done.usage`, nhưng không tính vào `maxRounds`.
+- Tóm tắt lỗi thì lượt chat vẫn đi tiếp, không thử tóm tắt lại trong lượt đó.
+- `maxInputTokens` nhận cả hàm `(context) => number | undefined`. `undefined` là tắt cho lượt đó.
+
+`await ai.compact({ messages, focus?, signal? })` tóm tắt ngay giữa hai lượt, không cần bật `compaction`. Nó trả `{ messages, summarized, beforeTokens, afterTokens, usage }`, và throw khi model lỗi.
 
 ## Hành vi cần biết
 

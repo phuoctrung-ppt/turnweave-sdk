@@ -1,14 +1,16 @@
-import type { ModelMessage, ModelUsage, ProviderAdapter, ProviderState } from './contracts/model.js'
+import type { ModelMessage, ModelRequest, ModelUsage, ProviderAdapter, ProviderState } from './contracts/model.js'
 import { abortable, sleep, timeLimit, untilAborted } from './agent/abortable.js'
-import { assertHistory } from './agent/history.js'
+import { TokenEstimate, budget, sizeOf, split, transcript, withSummary, type Compaction } from './agent/compaction.js'
+import { assertHistory, assertPairs } from './agent/history.js'
 import { LimitError } from './agent/limit-error.js'
 import { OutputGuard } from './agent/output-guard.js'
 import { retryDelay } from './agent/retry.js'
 import { appendToolDelta, toToolCall, type PendingToolCall } from './agent/tool-call.js'
 import { cutOutput, runTool } from './agent/tool-runner.js'
 import { addUsage } from './agent/usage.js'
-import { resolveLimits, resolveRetry, type Limits, type Retry } from './config/limits.js'
+import { check, resolveLimits, resolveRetry, type Limits, type Retry } from './config/limits.js'
 import { AGENT_MESSAGES as MSG } from './messages/agent.js'
+import { COMPACTION_MESSAGES } from './messages/compaction.js'
 import { createRegistry } from './tools/registry.js'
 import type { Tool, ToolHooks, ToolOverride } from './tools/tool.js'
 
@@ -21,15 +23,23 @@ export type GatewayEvent =
    * `data`: what the tool returned for the host.
    */
   | { type: 'tool-result'; id: string; name: string; ok: boolean; data?: unknown }
-  /** As the provider reports it, possibly several times per round. The total stands in `done`. */
+  /**
+   * The history got shorter, see `compaction`. Tokens are estimates for the whole request.
+   * `summarized`: older messages gave way to a summary. Otherwise only long results of older tool calls were removed.
+   */
+  | { type: 'compaction'; summarized: boolean; beforeTokens: number; afterTokens: number }
+  /** As the provider reports it, possibly several times per round, but not for a summary. The total stands in `done`. */
   | { type: 'usage'; usage: ModelUsage }
   | {
     type: 'done'
     /** The answer: the text of the last round. */
     text: string
-    /** The whole conversation without the instructions. Save it, add the next user message, and pass it to the next turn. */
+    /**
+     * The whole conversation without the instructions. Save it, add the next user message, and pass it to the next turn. After a
+     * `compaction` it is the shorter one: to show the user everything, keep a record of your own.
+     */
     messages: ModelMessage[]
-    /** Of all rounds together. Input or output tokens are missing when a round did not report them. */
+    /** Of all rounds together, and of summaries. Input or output tokens are missing when a round did not report them. */
     usage: ModelUsage
   }
 
@@ -44,6 +54,8 @@ export interface GatewayOptions<C> extends ToolHooks<C> {
   /** Replaces parts of tools, by their names. A name without a tool is an error. */
   overrides?: Readonly<Record<string, ToolOverride<C>>>
   limits?: Limits
+  /** Keeps long conversations within the context window of the model. Unset: the history is sent as it is, however long. */
+  compaction?: Compaction<C>
   /** `false` turns it off. */
   retry?: false | Retry
   /** @deprecated Use `limits.maxRounds`. */
@@ -58,6 +70,24 @@ export interface RunInput<C> {
   signal?: AbortSignal
 }
 
+export interface CompactInput {
+  /** The conversation so far, such as `messages` of the last `done`. It is copied, never changed. */
+  messages: readonly ModelMessage[]
+  /** What the summary must not miss, in the words of the user. */
+  focus?: string
+  signal?: AbortSignal
+}
+
+export interface CompactResult {
+  /** The summary and the last exchange. The same as before when there is nothing to summarize, or when a summary would not be shorter. */
+  messages: ModelMessage[]
+  summarized: boolean
+  /** Estimates for the messages alone, without instructions and tools. */
+  beforeTokens: number
+  afterTokens: number
+  usage: ModelUsage
+}
+
 export interface Gateway<C> {
   /** Throws when the turn cannot be finished; then there is no `done`. */
   stream(input: RunInput<C>): AsyncGenerator<GatewayEvent>
@@ -65,7 +95,12 @@ export interface Gateway<C> {
   stream(input: string, ctx: C, signal?: AbortSignal): AsyncGenerator<GatewayEvent>
   /** Reads the stream to its end and returns `done`. */
   run(input: RunInput<C>): Promise<GatewayResult>
+  /** Summarizes the conversation now, between two turns. It needs no `compaction` option. Throws when the model fails. */
+  compact(input: CompactInput): Promise<CompactResult>
 }
+
+/** For `compact` when no longest request is known. */
+const TRANSCRIPT_BYTES = 200_000
 
 /** One reply of the model, read to its end. */
 interface Reply {
@@ -76,18 +111,19 @@ interface Reply {
 }
 
 export function createGateway<C = undefined>(options: GatewayOptions<C>): Gateway<C> {
-  const { model, provider, instructions, tools = [], overrides = {} } = options
+  const { model, provider, instructions, tools = [], overrides = {}, compaction } = options
   const limits = resolveLimits({ ...options.limits, maxRounds: options.limits?.maxRounds ?? options.maxRounds })
   const { maxRounds, maxToolCalls, maxOutputTokens, maxToolOutputBytes, toolTimeoutMs, deadlineMs } = limits
   const retry = resolveRetry(options.retry ?? {})
+  if (compaction && typeof compaction.maxInputTokens !== 'function') check(COMPACTION_MESSAGES.invalidMaximum, compaction.maxInputTokens, 1)
   const registry = createRegistry(tools, overrides, typeof options.authorize === 'function')
   const specs = [...registry.values()].map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))
 
-  async function* readReply(messages: ModelMessage[], round: number, signal: AbortSignal): AsyncGenerator<GatewayEvent, Reply> {
+  async function* readReply(asked: Pick<ModelRequest, 'messages' | 'tools' | 'maxOutputTokens'>, round: number, signal: AbortSignal): AsyncGenerator<GatewayEvent, Reply> {
     const pending = new Map<string, PendingToolCall>()
     const reply: Reply = { text: '', pending: [], usage: {} }
-    const guard = new OutputGuard(maxOutputTokens)
-    const request = { model, messages, tools: specs, ...(maxOutputTokens !== undefined && { maxOutputTokens }) }
+    const guard = new OutputGuard(asked.maxOutputTokens)
+    const request = { model, ...asked }
     let ended = false
     for await (const event of untilAborted(provider.stream(request, signal), signal)) {
       signal.throwIfAborted()
@@ -120,9 +156,9 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
   }
 
   /** Reads a reply, from a new request when one failed before the host saw anything of it. */
-  async function* requestReply(messages: ModelMessage[], round: number, signal: AbortSignal): AsyncGenerator<GatewayEvent, Reply> {
+  async function* requestReply(asked: Pick<ModelRequest, 'messages' | 'tools' | 'maxOutputTokens'>, round: number, signal: AbortSignal): AsyncGenerator<GatewayEvent, Reply> {
     for (let attempt = 0; ; attempt++) {
-      const events = readReply(messages, round, signal)
+      const events = readReply(asked, round, signal)
       let shown = false
       try {
         for (;;) {
@@ -143,6 +179,38 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     }
   }
 
+  async function summarize(older: readonly ModelMessage[], maxBytes: number, signal: AbortSignal, focus?: string) {
+    const events = requestReply({
+      messages: [
+        { role: 'system', content: COMPACTION_MESSAGES.instructions },
+        { role: 'user', content: COMPACTION_MESSAGES.request(transcript(older, maxBytes), focus) },
+      ],
+      tools: [],
+    }, 0, signal)
+    for (;;) {
+      const next = await events.next()
+      if (!next.done) continue
+      const text = next.value.text.trim()
+      if (!text || next.value.pending.length) throw new Error(COMPACTION_MESSAGES.noSummary)
+      return { text, usage: next.value.usage }
+    }
+  }
+
+  async function compact({ messages: given, focus, signal = new AbortController().signal }: CompactInput): Promise<CompactResult> {
+    const messages = structuredClone([...given])
+    assertPairs(messages)
+    signal.throwIfAborted()
+    const estimate = new TokenEstimate()
+    const beforeTokens = estimate.of(sizeOf(messages))
+    const { older, kept, replaced } = split(messages, 0)
+    if (!replaced) return { messages, summarized: false, beforeTokens, afterTokens: beforeTokens, usage: {} }
+    const { text, usage } = await summarize(older, TRANSCRIPT_BYTES, signal, focus)
+    const shorter = withSummary(text, kept)
+    const afterTokens = estimate.of(sizeOf(shorter))
+    if (afterTokens >= beforeTokens) return { messages, summarized: false, beforeTokens, afterTokens: beforeTokens, usage }
+    return { messages: shorter, summarized: true, beforeTokens, afterTokens, usage }
+  }
+
   async function* runTurn(input: RunInput<C>): AsyncGenerator<GatewayEvent> {
     if (deadlineMs === undefined) return yield* runRounds(input, input.signal ?? new AbortController().signal)
     const deadline = timeLimit(deadlineMs, () => new LimitError('deadline', MSG.deadline(deadlineMs)), input.signal)
@@ -153,17 +221,52 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
   }
 
   async function* runRounds({ messages: given, context }: RunInput<C>, signal: AbortSignal): AsyncGenerator<GatewayEvent> {
-    const messages = structuredClone([...given])
+    let messages = structuredClone([...given])
     assertHistory(messages)
     signal.throwIfAborted()
     const content = typeof instructions === 'function' ? await abortable(instructions(context), signal) : instructions
     const system: ModelMessage[] = content ? [{ role: 'system', content }] : []
+    const maxInputTokens = typeof compaction?.maxInputTokens === 'function' ? compaction.maxInputTokens(context) : compaction?.maxInputTokens
+    if (maxInputTokens !== undefined) check(COMPACTION_MESSAGES.invalidMaximum, maxInputTokens, 1)
+    const fixed = sizeOf(system, specs)
+    const estimate = new TokenEstimate()
     const seen = new Set<string>()
     let usage: ModelUsage | undefined
+    let summaries = true
+
+    /** Whatever goes wrong with the summary, the turn goes on: the request may still be short enough. */
+    async function* shortenHistory(max: number): AsyncGenerator<GatewayEvent> {
+      const size = fixed + sizeOf(messages)
+      const beforeTokens = estimate.of(size)
+      if (beforeTokens <= max) return
+      const bounds = budget(size, beforeTokens, max)
+      const { older, kept, shortened, replaced } = split(messages, bounds.recent)
+      let result = shortened
+      let summarized = false
+      const least = sizeOf(shortened)
+      if (summaries && fixed + least > bounds.enough && replaced >= bounds.worth) {
+        try {
+          const summary = await summarize(older, bounds.transcript, signal)
+          usage = addUsage(usage, summary.usage)
+          const shorter = withSummary(summary.text, kept)
+          summarized = sizeOf(shorter) < least
+          if (summarized) result = shorter
+        } catch { signal.throwIfAborted() }
+        // Asking again in every round would cost much and hardly end better.
+        summaries = summarized
+      }
+      const after = fixed + sizeOf(result)
+      if (after >= size) return
+      messages = result
+      yield { type: 'compaction', summarized, beforeTokens, afterTokens: estimate.of(after) }
+    }
+
     for (let round = 1; round <= maxRounds; round++) {
       signal.throwIfAborted()
-      const reply = yield* requestReply([...system, ...messages], round, signal)
+      if (maxInputTokens !== undefined) yield* shortenHistory(maxInputTokens)
+      const reply = yield* requestReply({ messages: [...system, ...messages], tools: specs, ...(maxOutputTokens !== undefined && { maxOutputTokens }) }, round, signal)
       const { text, providerState } = reply
+      estimate.learn(fixed + sizeOf(messages), reply.usage.inputTokens)
       usage = addUsage(usage, reply.usage)
       if (!reply.pending.length) {
         // Some providers refuse a history that holds an empty answer.
@@ -200,5 +303,5 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     throw new Error('The turn ended without a result')
   }
 
-  return { stream, run }
+  return { stream, run, compact }
 }
