@@ -2,10 +2,15 @@ import { describe, expect, it } from 'vitest'
 import { checkCommand } from '../../src/policy/guards.ts'
 
 const check = (command: string) => checkCommand(command, '/work/repo', '/work/repo', false)
-const all = (text: string) => text.trim().split('\n').map(line => line.trim())
+const all = (text: string) =>
+  text
+    .trim()
+    .split('\n')
+    .map(line => line.trim())
 
 describe('never runs, whoever approves it', () => {
-  it.each(all(String.raw`
+  it.each(
+    all(String.raw`
     cat .env
     cat ./.env.local
     cat config/.env.production
@@ -38,9 +43,11 @@ describe('never runs, whoever approves it', () => {
     env | sort
     export -p
     set
-  `))('for its secrets: %s', command => expect(check(command).forbidden).toMatch(/mocks/))
+  `),
+  )('for its secrets: %s', command => expect(check(command).forbidden).toMatch(/mocks/))
 
-  it.each(all(String.raw`
+  it.each(
+    all(String.raw`
     sudo rm -rf /
     sudo rm -rf dist
     sudo -n true
@@ -67,10 +74,12 @@ describe('never runs, whoever approves it', () => {
     docker run -v /:/host alpine ls
     docker run --privileged alpine
     docker run -v /var/run/docker.sock:/var/run/docker.sock x
-  `))('for the rights it asks for: %s', command => expect(check(command).forbidden).toMatch(/rights of root/))
+  `),
+  )('for the rights it asks for: %s', command => expect(check(command).forbidden).toMatch(/rights of root/))
 })
 
-it.each(all(String.raw`
+it.each(
+  all(String.raw`
   rm -rf /
   rm -rf ~
   rm -rf $HOME
@@ -161,12 +170,14 @@ it.each(all(String.raw`
   node -e "require('child_process').execSync('ls')"
   cat <<EOF
   echo 'never ends
-`))('needs the consent of the user: %s', command => {
+`),
+)('needs the consent of the user: %s', command => {
   expect(check(command).forbidden).toBeUndefined()
   expect(check(command).dangerous).toBeTruthy()
 })
 
-it.each(all(String.raw`
+it.each(
+  all(String.raw`
   npm test
   npm test -- --run src/a.test.ts 2>&1 | tail -n 50
   npm run build && npm run lint
@@ -232,7 +243,8 @@ it.each(all(String.raw`
   env NODE_ENV=test npm test
   export FOO=1; npm test
   set -e; npm test
-`))('simply runs: %s', command => expect(check(command)).toEqual({}))
+`),
+)('simply runs: %s', command => expect(check(command)).toEqual({}))
 
 it('opens files with secrets when the host allows them, but not root', () => {
   expect(checkCommand('cat .env; printenv', '/work', '/work', true)).toEqual({})
@@ -240,11 +252,43 @@ it('opens files with secrets when the host allows them, but not root', () => {
 })
 
 it('comes to an end for any text', () => {
-  const pieces = ['$(', ')', '`', '"', "'", '\\', '\n', ' ', ';', '|', '&', '>', '<', '{', '}', ',', 'rm', '-rf', '.env', 'sudo', '$X', '#', '*', '=', 'sh -c ', 'env ', 'xargs ']
+  const pieces = [
+    '$(',
+    ')',
+    '`',
+    '"',
+    "'",
+    '\\',
+    '\n',
+    ' ',
+    ';',
+    '|',
+    '&',
+    '>',
+    '<',
+    '{',
+    '}',
+    ',',
+    'rm',
+    '-rf',
+    '.env',
+    'sudo',
+    '$X',
+    '#',
+    '*',
+    '=',
+    'sh -c ',
+    'env ',
+    'xargs ',
+  ]
   let seed = 11
   const random = (n: number) => (seed = (seed * 48271) % 2147483647) % n
   const started = Date.now()
   for (let run = 0; run < 5000; run++) check(Array.from({ length: random(30) }, () => pieces[random(pieces.length)]).join(''))
-  check('('.repeat(20_000)); check('$('.repeat(20_000)); check('{a,'.repeat(2_000)); check('sudo'.repeat(20_000)); check('a '.repeat(50_000))
+  check('('.repeat(20_000))
+  check('$('.repeat(20_000))
+  check('{a,'.repeat(2_000))
+  check('sudo'.repeat(20_000))
+  check('a '.repeat(50_000))
   expect(Date.now() - started).toBeLessThan(4_000)
 })

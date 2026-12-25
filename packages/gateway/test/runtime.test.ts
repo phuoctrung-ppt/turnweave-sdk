@@ -46,8 +46,7 @@ it('continues a rejected request without executing it', async () => {
     authorize: () => 'ask',
     provider: {
       async *stream(request) {
-        if (request.messages.at(-1)?.role === 'user')
-          yield { type: 'tool-call-delta', id: 'one', name: 'save', argumentsDelta: '{}' }
+        if (request.messages.at(-1)?.role === 'user') yield { type: 'tool-call-delta', id: 'one', name: 'save', argumentsDelta: '{}' }
         else yield { type: 'text-delta', text: 'declined' }
         yield { type: 'end' }
       },
@@ -122,7 +121,7 @@ it('reports partial usage once on a failed subagent', async () => {
       new AbortController().signal,
       () => {},
       100,
-      (usage) => {
+      usage => {
         count = usage.inputTokens
       },
     ),
@@ -145,7 +144,7 @@ it('does not blame the provider for a slow reader', async () => {
   let events = 0
   for await (const _ of provider.stream({ model: 'test', tools: [], messages: [] }, new AbortController().signal)) {
     events++
-    await new Promise((resolve) => setTimeout(resolve, 50))
+    await new Promise(resolve => setTimeout(resolve, 50))
   }
   expect(events).toBe(3)
 })

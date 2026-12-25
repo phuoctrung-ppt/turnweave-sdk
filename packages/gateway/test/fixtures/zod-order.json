@@ -38,10 +38,7 @@
       "anyOf": [
         {
           "type": "string",
-          "enum": [
-            "open",
-            "done"
-          ]
+          "enum": ["open", "done"]
         },
         {
           "type": "null"
@@ -61,10 +58,7 @@
       }
     },
     "ref": {
-      "type": [
-        "string",
-        "number"
-      ]
+      "type": ["string", "number"]
     },
     "pay": {
       "oneOf": [
@@ -76,9 +70,7 @@
               "const": "card"
             }
           },
-          "required": [
-            "by"
-          ],
+          "required": ["by"],
           "additionalProperties": false
         },
         {
@@ -92,10 +84,7 @@
               "type": "string"
             }
           },
-          "required": [
-            "by",
-            "note"
-          ],
+          "required": ["by", "note"],
           "additionalProperties": false
         }
       ]
@@ -110,11 +99,6 @@
       }
     }
   },
-  "required": [
-    "code",
-    "count",
-    "status",
-    "kind"
-  ],
+  "required": ["code", "count", "status", "kind"],
   "additionalProperties": false
 }

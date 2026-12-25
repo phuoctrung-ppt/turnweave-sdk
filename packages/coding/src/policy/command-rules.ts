@@ -66,8 +66,9 @@ export function simpleCommands(source: string, depth = 0): Simple[] | undefined 
       word ??= ''
       for (i++; source[i] !== '"'; i++) {
         if (i >= source.length) return undefined
-        if (source[i] === '\\' && /["\\$`\n]/.test(source[i + 1] ?? '')) { if (source[++i] !== '\n') word += source[i] }
-        else if (source[i] === '`' || source.startsWith('$(', i)) {
+        if (source[i] === '\\' && /["\\$`\n]/.test(source[i + 1] ?? '')) {
+          if (source[++i] !== '\n') word += source[i]
+        } else if (source[i] === '`' || source.startsWith('$(', i)) {
           const end = substitution(i)
           if (end === undefined) return undefined
           word += UNKNOWN
@@ -88,10 +89,16 @@ export function simpleCommands(source: string, depth = 0): Simple[] | undefined 
       if (word !== undefined && /^\d+$/.test(word)) word = undefined
       endWord()
       while (/[<>|]/.test(source[i + 1] ?? '')) i++
-      if (source[i + 1] === '&') { i++; while (/[\d-]/.test(source[i + 1] ?? '')) i++ } else redirect = char === '>' ? 'write' : 'read'
+      if (source[i + 1] === '&') {
+        i++
+        while (/[\d-]/.test(source[i + 1] ?? '')) i++
+      } else redirect = char === '>' ? 'write' : 'read'
     } else if (char === '&' && source[i + 1] === '>') endWord()
-    else if (char === '|') { const piped = source[i + 1] !== '|'; if (!piped || source[i + 1] === '&') i++; endCommand(piped) }
-    else if (/[;&\n()]/.test(char)) endCommand()
+    else if (char === '|') {
+      const piped = source[i + 1] !== '|'
+      if (!piped || source[i + 1] === '&') i++
+      endCommand(piped)
+    } else if (/[;&\n()]/.test(char)) endCommand()
     else if (/\s/.test(char)) endWord()
     else word = (word ?? '') + char
   }

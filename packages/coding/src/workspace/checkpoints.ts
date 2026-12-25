@@ -75,7 +75,7 @@ export class Checkpoints {
 
   /** The files that `undo` would change. `deleted`: gone now, as far as the history knows. */
   preview(id: string) {
-    const from = this.all.findIndex((item) => item.id === id)
+    const from = this.all.findIndex(item => item.id === id)
     if (from < 0) throw Error('This checkpoint is gone')
     const files = new Map<string, { source: 'shell' | 'tool'; deleted: boolean }>()
     for (const checkpoint of this.all.slice(from)) {
@@ -148,10 +148,10 @@ export class Checkpoints {
   }
 
   private async restore(id: string, confirmedShellPaths: readonly string[]) {
-    const from = this.all.findIndex((checkpoint) => checkpoint.id === id)
+    const from = this.all.findIndex(checkpoint => checkpoint.id === id)
     if (from < 0) throw Error('This checkpoint is gone')
     const approved = new Set(confirmedShellPaths)
-    if (this.preview(id).some((file) => file.source === 'shell' && !approved.has(file.path))) {
+    if (this.preview(id).some(file => file.source === 'shell' && !approved.has(file.path))) {
       throw Error('Review and confirm shell changes before restoring files')
     }
     const undone = this.all.slice(from)
@@ -179,8 +179,7 @@ export class Checkpoints {
       if (broken || now !== expected) changed.push(path)
       else todo.push({ full, before, expected, mode })
     }
-    if (changed.length)
-      throw Error('Nothing was undone. Changed by you or a command in the meantime: ' + changed.join(', '))
+    if (changed.length) throw Error('Nothing was undone. Changed by you or a command in the meantime: ' + changed.join(', '))
     for (const { full, before, expected, mode } of todo) {
       if (!(await isPlace(full, expected === undefined)) || (await current(full)) !== expected)
         throw Error('Restore stopped because a file changed during undo. Check the working tree.')
@@ -195,8 +194,7 @@ export class Checkpoints {
   }
 
   private trim() {
-    const size = () =>
-      this.all.flatMap(({ changes }) => changes).reduce((sum, { before }) => sum + (before?.length ?? 0), 0)
+    const size = () => this.all.flatMap(({ changes }) => changes).reduce((sum, { before }) => sum + (before?.length ?? 0), 0)
     // A checkpoint is dropped as a whole, or undoing it would leave a mixture.
     while (this.all.length > 1 && size() > this.maxBytes) this.all.shift()
   }
@@ -209,7 +207,10 @@ async function isPlace(full: string, missing: boolean): Promise<boolean> {
       return (await realpath(parent)) === parent && (await lstat(parent)).isDirectory()
     } catch (error) {
       // Also a link that leads nowhere has no real path.
-      const gone = await lstat(parent).then(() => false, () => true)
+      const gone = await lstat(parent).then(
+        () => false,
+        () => true,
+      )
       if (!missing || !gone || (error as NodeJS.ErrnoException).code !== 'ENOENT') return false
     }
   }

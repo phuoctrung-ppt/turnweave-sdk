@@ -35,9 +35,13 @@ export interface ImageRef {
 
 export type ModelMessage = (
   | { role: 'system'; content: string }
-  | { role: 'user'; content: string; /** Runtime-only raw goal, retained in history for retry/resume. */ retrievalQuery?: string
+  | {
+      role: 'user'
+      content: string
+      /** Runtime-only raw goal, retained in history for retry/resume. */ retrievalQuery?: string
       /** `data` (base64) is set only on the request handed to an adapter, never in history. */
-      images?: Array<ImageRef & { data?: string }> }
+      images?: Array<ImageRef & { data?: string }>
+    }
   | { role: 'assistant'; content: string; toolCalls?: ToolCall[]; providerState?: ProviderState }
   | { role: 'tool'; content: string; toolCallId: string; toolName: string; toolSuccess?: boolean; toolCompletionUnknown?: boolean }
 ) & { /** Runtime audit visibility; never sent to the provider. */ internal?: boolean }
@@ -92,15 +96,7 @@ export interface ProviderAdapter {
 }
 
 export type ProviderErrorCode =
-  | 'auth'
-  | 'model_not_found'
-  | 'rate_limit'
-  | 'server'
-  | 'unavailable'
-  | 'invalid_stream'
-  | 'incompatible_history'
-  | 'context_exceeded'
-  | 'unknown'
+  'auth' | 'model_not_found' | 'rate_limit' | 'server' | 'unavailable' | 'invalid_stream' | 'incompatible_history' | 'context_exceeded' | 'unknown'
 
 export class ProviderError extends Error {
   /** Wait the provider asked for (HTTP Retry-After), when it sent one. */

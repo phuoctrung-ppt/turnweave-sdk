@@ -22,14 +22,23 @@ function shell(command: string): [string, string[]] {
 }
 
 const running = new Set<ChildProcess>()
-const killAll = () => { for (const child of running) signalGroup(child, 'SIGKILL') }
+const killAll = () => {
+  for (const child of running) signalGroup(child, 'SIGKILL')
+}
 
 function signalGroup({ pid }: ChildProcess, signal: NodeJS.Signals) {
-  try { if (pid) process.kill(-pid, signal) } catch { /* All of them have ended. */ }
+  try {
+    if (pid) process.kill(-pid, signal)
+  } catch {
+    /* All of them have ended. */
+  }
 }
 
 /** Runs a command in a shell. When it ends, times out or is cancelled, everything that it started ends too. */
-export function runShell(command: string, options: { cwd: string; env: NodeJS.ProcessEnv; timeoutMs: number; maxBytes: number; signal: AbortSignal }): Promise<Outcome> {
+export function runShell(
+  command: string,
+  options: { cwd: string; env: NodeJS.ProcessEnv; timeoutMs: number; maxBytes: number; signal: AbortSignal },
+): Promise<Outcome> {
   const { cwd, env, timeoutMs, maxBytes, signal } = options
   signal.throwIfAborted()
   return new Promise((resolve, reject) => {
@@ -46,7 +55,10 @@ export function runShell(command: string, options: { cwd: string; env: NodeJS.Pr
       signalGroup(child, 'SIGTERM')
       force ??= setTimeout(() => signalGroup(child, 'SIGKILL'), GRACE_MS)
     }
-    const timer = setTimeout(() => { timedOut = true; stop() }, timeoutMs)
+    const timer = setTimeout(() => {
+      timedOut = true
+      stop()
+    }, timeoutMs)
     signal.addEventListener('abort', stop, { once: true })
     const settle = (finish: () => void) => {
       for (const pending of [timer, force, drain]) clearTimeout(pending)
@@ -62,13 +74,20 @@ export function runShell(command: string, options: { cwd: string; env: NodeJS.Pr
     child.on('exit', () => {
       // What it left running in the background.
       signalGroup(child, 'SIGKILL')
-      drain = setTimeout(() => { child.stdout.destroy(); child.stderr.destroy() }, DRAIN_MS)
+      drain = setTimeout(() => {
+        child.stdout.destroy()
+        child.stderr.destroy()
+      }, DRAIN_MS)
     })
     child.on('close', async exitCode => {
       // Pipe closure can precede the kernel removing the last member of the group.
       if ((timedOut || signal.aborted) && child.pid) {
         for (let n = 0; n < 25; n++) {
-          try { process.kill(-child.pid, 0) } catch { break }
+          try {
+            process.kill(-child.pid, 0)
+          } catch {
+            break
+          }
           await new Promise(resolve => setTimeout(resolve, 10))
         }
       }
@@ -88,7 +107,9 @@ export class HeadAndTail {
   private omitted = 0
   private readonly headBytes: number
 
-  constructor(private readonly maxBytes: number) { this.headBytes = Math.floor(maxBytes / 4) }
+  constructor(private readonly maxBytes: number) {
+    this.headBytes = Math.floor(maxBytes / 4)
+  }
 
   push(data: Buffer) {
     const room = this.headBytes - this.head.length

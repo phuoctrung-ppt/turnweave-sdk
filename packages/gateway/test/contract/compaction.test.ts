@@ -1,5 +1,14 @@
 import { describe, expect, it, vi } from 'vitest'
-import { ConfigError, ProviderError, createGateway, type GatewayEvent, type GatewayOptions, type ModelMessage, type ModelRequest, type ReadTool } from '@turnweave/gateway'
+import {
+  ConfigError,
+  ProviderError,
+  createGateway,
+  type GatewayEvent,
+  type GatewayOptions,
+  type ModelMessage,
+  type ModelRequest,
+  type ReadTool,
+} from '@turnweave/gateway'
 import { TokenEstimate, sizeOf, split, transcript } from '../../src/agent/compaction.ts'
 import { ScriptedProvider, call, collect, end, failure, text, type Round } from './scripted.ts'
 
@@ -58,7 +67,9 @@ describe('compaction', () => {
     const given = [...old, user('?')]
     const copy = structuredClone(given)
     const events = await turn(given)
-    expect(compactions(events)).toEqual([{ type: 'compaction', summarized: false, beforeTokens: expect.any(Number), afterTokens: expect.any(Number) }])
+    expect(compactions(events)).toEqual([
+      { type: 'compaction', summarized: false, beforeTokens: expect.any(Number), afterTokens: expect.any(Number) },
+    ])
     expect(provider.requests).toHaveLength(1)
     const sent = provider.requests[0].messages
     expect(sent.map(({ role }) => role)).toEqual(given.map(({ role }) => role))
@@ -70,8 +81,13 @@ describe('compaction', () => {
 
   it('then lets the model summarize, and goes on with the summary', async () => {
     const history = [user('Never touch main.'), answer(big('x')), user('second'), answer(big('y'))]
-    const { turn, provider } = setup([[usage(50), text('User: never touch main.'), end], [usage(20), text('ok'), end]],
-      { compaction: { maxInputTokens: 1_000 }, instructions: 'SYSTEM', limits: { maxOutputTokens: 300 } })
+    const { turn, provider } = setup(
+      [
+        [usage(50), text('User: never touch main.'), end],
+        [usage(20), text('ok'), end],
+      ],
+      { compaction: { maxInputTokens: 1_000 }, instructions: 'SYSTEM', limits: { maxOutputTokens: 300 } },
+    )
     const events = await turn([...history, user('now?')])
     const [summary, main] = provider.requests
     expect(isSummary(summary)).toBe(true)
@@ -93,13 +109,18 @@ describe('compaction', () => {
     const question = user('Fix the parser')
     const rounds: Round[] = []
     const seen: ModelRequest[] = []
-    for (let i = 0; i < 12; i++) rounds.push(async function* (request) {
-      if (isSummary(request)) { yield text(`summary ${i}`); yield end; return }
-      seen.push(structuredClone(request))
-      if (seen.length < 8) yield* call(`c${i}`, 't', '{}')
-      else yield text('fixed')
-      yield end
-    })
+    for (let i = 0; i < 12; i++)
+      rounds.push(async function* (request) {
+        if (isSummary(request)) {
+          yield text(`summary ${i}`)
+          yield end
+          return
+        }
+        seen.push(structuredClone(request))
+        if (seen.length < 8) yield* call(`c${i}`, 't', '{}')
+        else yield text('fixed')
+        yield end
+      })
     const { turn, provider } = setup(rounds, { compaction: { maxInputTokens: 2_000 }, limits: { maxRounds: 20 } }, big('R', 2_000))
     const events = await turn([user('hi'), answer('hello'), question])
     expect(done(events).text).toBe('fixed')
@@ -121,7 +142,9 @@ describe('compaction', () => {
 
   it('goes on when the summary fails, and does not ask for another one in that turn', async () => {
     const broken: Round[] = [
-      () => { throw new ProviderError('unknown', 'no', false) },
+      () => {
+        throw new ProviderError('unknown', 'no', false)
+      },
       [end],
       [text('half'), { type: 'end', truncated: true }],
       [text(big('z', 9_000).replace(/zzz/g, 'z y')), end],
@@ -138,7 +161,17 @@ describe('compaction', () => {
 
   it('stops at once when the host aborts during the summary', async () => {
     const abort = new AbortController()
-    const { ai, provider } = setup([async function* () { abort.abort(); yield text('x'); yield end }, [text('ok'), end]], { compaction: { maxInputTokens: 500 } })
+    const { ai, provider } = setup(
+      [
+        async function* () {
+          abort.abort()
+          yield text('x')
+          yield end
+        },
+        [text('ok'), end],
+      ],
+      { compaction: { maxInputTokens: 500 } },
+    )
     const { seen, error } = await failure(ai.stream({ messages: [user('a'), answer(big('x')), user('?')], context: 0, signal: abort.signal }))
     expect(error.name).toBe('AbortError')
     expect(seen).toEqual([])
@@ -146,7 +179,14 @@ describe('compaction', () => {
   })
 
   it('does not summarize again and again when only the question or the last result is too long', async () => {
-    const { turn, provider } = setup([[...call('c', 't', '{}'), end], [text('ok'), end]], { compaction: { maxInputTokens: 500 } }, big('R', 9_000))
+    const { turn, provider } = setup(
+      [
+        [...call('c', 't', '{}'), end],
+        [text('ok'), end],
+      ],
+      { compaction: { maxInputTokens: 500 } },
+      big('R', 9_000),
+    )
     const events = await turn([user('hi'), answer('hello'), user(big('q', 9_000))])
     expect(compactions(events)).toEqual([])
     expect(provider.requests).toHaveLength(2)
@@ -156,7 +196,11 @@ describe('compaction', () => {
     const round = (id: string, tokens: number): Round => [usage(tokens), ...call(id, 't', '{}'), end]
     const seldom = setup([round('a', 100), round('b', 200), [text('ok'), end]], { compaction: { maxInputTokens: 3_000 } }, big('R', 2_500))
     expect(compactions(await seldom.turn([user('?')]))).toEqual([])
-    const soon = setup([round('a', 100), round('b', 2_900), [text('SUM'), end], [text('ok'), end]], { compaction: { maxInputTokens: 3_000 } }, big('R', 2_500))
+    const soon = setup(
+      [round('a', 100), round('b', 2_900), [text('SUM'), end], [text('ok'), end]],
+      { compaction: { maxInputTokens: 3_000 } },
+      big('R', 2_500),
+    )
     expect(compactions(await soon.turn([user('?')]))).toHaveLength(1)
   })
 

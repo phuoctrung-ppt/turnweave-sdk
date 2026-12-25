@@ -37,6 +37,6 @@ export function createAssistant(orders: OrderService, config: { endpoint: string
 
 /** Giữ các lượt hỏi gần nhất. Cắt ngay trước câu hỏi để không tách tool call khỏi kết quả của nó. */
 export function recentTurns(messages: readonly ModelMessage[], turns: number): ModelMessage[] {
-  const questions = messages.flatMap((message, index) => message.role === 'user' ? [index] : [])
+  const questions = messages.flatMap((message, index) => (message.role === 'user' ? [index] : []))
   return messages.slice(questions.at(-turns) ?? 0)
 }

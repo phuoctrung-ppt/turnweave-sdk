@@ -31,7 +31,9 @@ async function readMessage(req: IncomingMessage): Promise<{ conversationId: stri
   try {
     const { conversationId, message } = JSON.parse(raw)
     if (typeof conversationId === 'string' && typeof message === 'string' && message.trim()) return { conversationId, message }
-  } catch { /* trả 400 ở dưới */ }
+  } catch {
+    /* trả 400 ở dưới */
+  }
 }
 
 export const server = createServer(async (req, res) => {

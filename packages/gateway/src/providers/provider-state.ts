@@ -17,9 +17,17 @@ export function validateHistory(request: ModelRequest, provider: string, endpoin
     if (pending.size) throw incompatibleHistory()
     if (message.role !== 'assistant') continue
     const state = message.providerState
-    if (state !== undefined && (!state || state.version !== 1 || state.provider !== provider
-      || state.endpoint !== endpoint || state.model !== request.model || state.text !== message.content
-      || JSON.stringify(state.toolCalls) !== JSON.stringify(message.toolCalls ?? []))) throw incompatibleHistory()
+    if (
+      state !== undefined &&
+      (!state ||
+        state.version !== 1 ||
+        state.provider !== provider ||
+        state.endpoint !== endpoint ||
+        state.model !== request.model ||
+        state.text !== message.content ||
+        JSON.stringify(state.toolCalls) !== JSON.stringify(message.toolCalls ?? []))
+    )
+      throw incompatibleHistory()
     for (const call of message.toolCalls ?? []) {
       if (!call.id || !call.name || ids.has(call.id)) throw incompatibleHistory()
       ids.add(call.id)

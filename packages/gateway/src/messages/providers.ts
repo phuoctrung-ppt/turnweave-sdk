@@ -26,8 +26,7 @@ export const PROVIDER_MESSAGES = {
   usageMustBeCumulative: 'Usage must be a non-decreasing cumulative token count',
   usageOverflow: 'Usage exceeds the supported numeric range',
   invalidModelPrice: 'Model price must be a non-negative USD number',
-  emptyApiKey:
-    'apiKey is empty; edit ~/.config/keelson/config.json or remove apiKey if authentication is not needed',
+  emptyApiKey: 'apiKey is empty; edit ~/.config/keelson/config.json or remove apiKey if authentication is not needed',
   invalidHeader: 'Invalid header or one managed by the adapter',
   headerMustBeString: 'Header must be an explicit config string',
   emptyModel: 'Model must not be empty',
@@ -102,8 +101,7 @@ export const PROVIDER_MESSAGES = {
   openaiOutputIncomplete: 'output is incomplete or does not match',
   openaiUnsupportedEvent: 'unsupported OpenAI event',
   openaiMissingCompleted: 'missing response.completed',
-  incompatibleHistory:
-    'History contains data from an incompatible provider/model/endpoint or was modified; start a new conversation',
+  incompatibleHistory: 'History contains data from an incompatible provider/model/endpoint or was modified; start a new conversation',
   invalidProviderId: 'Provider ID is empty or duplicated',
   invalidProviderEndpoint: 'Provider endpoint must be HTTP(S), without credentials or fragment',
   invalidModelId: 'Model ID is empty or duplicated',

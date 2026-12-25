@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import { ProviderError, createGateway, type GatewayOptions, type ModelEvent } from '@turnweave/gateway'
 import { ScriptedProvider, call, collect, end, failure, text, type Round } from './scripted.ts'
 
-const fails = (error: Error, ...before: ModelEvent[]): Round => async function* () { yield* before; throw error }
+const fails = (error: Error, ...before: ModelEvent[]): Round =>
+  async function* () {
+    yield* before
+    throw error
+  }
 const overloaded = (retryAfterMs?: number) => new ProviderError('server', 'overloaded', true, { retryAfterMs })
 
 function setup(rounds: readonly Round[], retry: GatewayOptions<undefined>['retry'] = { baseDelayMs: 1 }) {
@@ -23,7 +27,10 @@ describe('retry', () => {
     expect(provider.requests).toHaveLength(2)
   })
 
-  it.each<[string, ModelEvent]>([['text', text('Hel')], ['usage', { type: 'usage', usage: { inputTokens: 1 } }]])('never asks again once %s has reached the host', async (_name, event) => {
+  it.each<[string, ModelEvent]>([
+    ['text', text('Hel')],
+    ['usage', { type: 'usage', usage: { inputTokens: 1 } }],
+  ])('never asks again once %s has reached the host', async (_name, event) => {
     const { provider, stream } = setup([fails(overloaded(), event), [text('Hello'), end]])
     const { seen, error } = await failure(stream())
     expect(seen).toHaveLength(1)

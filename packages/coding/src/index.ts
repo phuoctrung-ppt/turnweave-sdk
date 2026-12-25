@@ -6,9 +6,7 @@ export type { PermissionRules } from './policy/permissions.ts'
 export { initPrompt, reviewPrompt, type CodingMode, type ReviewRequest } from './prompts/prompt.ts'
 export { loadProjectInstructions, type ProjectInstructions } from './prompts/project-instructions.ts'
 export { isSecretFile } from './workspace/workspace-paths.ts'
-export {
-  builtinSkills, loadSkills, skillPrompt, skillsPrompt, type Skill, type SkillCatalog, type SkillDirectory,
-} from './skills/catalog.ts'
+export { builtinSkills, loadSkills, skillPrompt, skillsPrompt, type Skill, type SkillCatalog, type SkillDirectory } from './skills/catalog.ts'
 export { skillUsage, type SkillUsage } from './skills/usage.ts'
 
 export * from './workspace/checkpoints.ts'

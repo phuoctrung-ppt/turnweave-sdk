@@ -10,7 +10,12 @@ export interface ChatStore {
   takeWaiting(chat: string, runId: string): Promise<RunState | undefined>
 }
 
-export function createOrderDesk(provider: ProviderAdapter, model: string, store: ChatStore, cancel: (code: string, user: Principal) => Promise<string>) {
+export function createOrderDesk(
+  provider: ProviderAdapter,
+  model: string,
+  store: ChatStore,
+  cancel: (code: string, user: Principal) => Promise<string>,
+) {
   const ordersCancel: Tool<Principal> = {
     name: 'orders_cancel',
     description: 'Hủy một đơn hàng theo mã. Người dùng sẽ được hỏi trước khi hủy, nên cứ gọi khi họ yêu cầu',
@@ -19,10 +24,11 @@ export function createOrderDesk(provider: ProviderAdapter, model: string, store:
     execute: ({ code }, user) => cancel(String(code), user),
   }
   const ai = createGateway<Principal>({
-    model, provider,
+    model,
+    provider,
     instructions: 'Bạn là trợ lý bán hàng.',
     tools: [ordersCancel],
-    authorize: (_call, tool) => tool.effect === 'write' ? 'ask' : 'allow',
+    authorize: (_call, tool) => (tool.effect === 'write' ? 'ask' : 'allow'),
   })
   const keyOf = (user: Principal, conversationId: string) => JSON.stringify([user.tenantId, user.userId, conversationId])
 
@@ -36,7 +42,7 @@ export function createOrderDesk(provider: ProviderAdapter, model: string, store:
   return {
     async ask(user: Principal, conversationId: string, question: string) {
       const chat = keyOf(user, conversationId)
-      const messages: ModelMessage[] = [...await store.load(chat), { role: 'user', content: question }]
+      const messages: ModelMessage[] = [...(await store.load(chat)), { role: 'user', content: question }]
       return finish(chat, await ai.run({ messages, context: user }))
     },
 
@@ -45,7 +51,7 @@ export function createOrderDesk(provider: ProviderAdapter, model: string, store:
       const chat = keyOf(user, conversationId)
       const state = await store.takeWaiting(chat, runId)
       if (!state) return undefined // Đã duyệt rồi, hoặc cuộc trò chuyện đã đi tiếp
-      const decisions = Object.entries(approved).map(([callId, yes]) => ({ callId, type: yes ? 'approve' as const : 'reject' as const }))
+      const decisions = Object.entries(approved).map(([callId, yes]) => ({ callId, type: yes ? ('approve' as const) : ('reject' as const) }))
       return finish(chat, await ai.run({ state, decisions, context: user }))
     },
   }

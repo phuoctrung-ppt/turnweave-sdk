@@ -51,7 +51,7 @@ export function assertSupportedSchema(schema: Schema, path = '$'): void {
     else if (schema[key] !== undefined && key !== 'additionalProperties') throw new Error(MSG.notASchema(`${path}.${key}`))
   }
   for (const key of ['anyOf', 'oneOf']) {
-    ((schema[key] ?? []) as Schema[]).forEach((option, index) => assertSupportedSchema(option, `${path}.${key}[${index}]`))
+    ;((schema[key] ?? []) as Schema[]).forEach((option, index) => assertSupportedSchema(option, `${path}.${key}[${index}]`))
   }
 }
 
@@ -76,7 +76,13 @@ export function validateInput(schema: Schema, value: unknown, path = '$'): strin
     if (!Array.isArray(options)) continue
     const results = options.map(option => validateInput(option, value, path))
     const fitting = results.filter(result => !result.length).length
-    if (!fitting) errors.push(MSG.noOption(path, results.map(result => result.join(', '))))
+    if (!fitting)
+      errors.push(
+        MSG.noOption(
+          path,
+          results.map(result => result.join(', ')),
+        ),
+      )
     else if (key === 'oneOf' && fitting > 1) errors.push(MSG.severalOptions(path))
   }
   return errors
@@ -123,7 +129,12 @@ function checkSize(size: number, least: unknown, most: unknown, unit: string, pa
 
 /** JSON Schema asks for Unicode expressions, but many that are in use are only valid without. */
 function toRegExp(pattern: string): RegExp | undefined {
-  for (const flags of ['u', '']) try { return new RegExp(pattern, flags) } catch { /* try the next */ }
+  for (const flags of ['u', ''])
+    try {
+      return new RegExp(pattern, flags)
+    } catch {
+      /* try the next */
+    }
   return undefined
 }
 

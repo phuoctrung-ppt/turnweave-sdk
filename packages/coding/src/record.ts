@@ -37,14 +37,10 @@ export function recordChanges<C extends ChangeObserver | undefined>(
     ...tool,
     async execute(input, watcher, signal, meta) {
       // The tool refuses a file that is not in this state, so this is what it replaces. Without a state it creates the file.
-      const before =
-        input.expected_sha256 === undefined
-          ? undefined
-          : await readFile(resolve(root, String(input.path))).catch(() => undefined)
+      const before = input.expected_sha256 === undefined ? undefined : await readFile(resolve(root, String(input.path))).catch(() => undefined)
       signal.throwIfAborted()
       const result = await tool.execute(input, watcher, signal, meta)
-      const data = (typeof result === 'object' ? result.data : undefined) as
-        { path: string; created: boolean; sha256: string } | undefined
+      const data = (typeof result === 'object' ? result.data : undefined) as { path: string; created: boolean; sha256: string } | undefined
       if (data && (data.created || (before && sha256(before) === input.expected_sha256)))
         await watcher?.wrote?.({
           full: join(await realpath(root), data.path),

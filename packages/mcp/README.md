@@ -2,15 +2,15 @@
 
 Cho model dùng MCP server chạy qua stdio. Bản này là **0.1.0-rc.2**.
 
-~~~ts
+```ts
 import { mcpTool, parseServers, requestServer } from '@turnweave/mcp'
 
 const servers = parseServers('{ "mcpServers": { "docs": { "command": "/usr/bin/node", "args": ["/opt/docs/server.mjs"] } } }')
 const ai = createGateway({ model, provider, tools: [mcpTool(servers)], authorize })
 
-await requestServer(servers.get('docs')!, signal)                    // liệt kê tool
+await requestServer(servers.get('docs')!, signal) // liệt kê tool
 await requestServer(servers.get('docs')!, signal, 'search', { q: 'x' }) // gọi một tool
-~~~
+```
 
 - **`command` phải là đường dẫn tuyệt đối.** Chỉ nhận cấu hình từ nguồn bạn tin.
 - **`mcpTool` là tool `write`**, nên `authorize` quyết định từng lần gọi. Chương trình chạy với quyền của người dùng hệ điều hành.

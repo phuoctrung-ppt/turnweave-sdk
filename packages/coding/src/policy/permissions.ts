@@ -19,8 +19,15 @@ export interface PermissionRules {
 /** What a call works on. All paths name the same file: as it was asked for, and after links. */
 export type Subject = { command: string } | { paths: string[] }
 
-interface Rule { tool: string; pattern?: string; source: string }
-export interface ParsedRules { allow: Rule[]; deny: Rule[] }
+interface Rule {
+  tool: string
+  pattern?: string
+  source: string
+}
+export interface ParsedRules {
+  allow: Rule[]
+  deny: Rule[]
+}
 
 /** A rule that names no tool is an error, because a typing mistake would open what it should close. `own`: tools of the host. */
 export function parseRules({ allow = [], deny = [] }: PermissionRules, builtin: readonly string[], own: readonly string[]): ParsedRules {
@@ -50,7 +57,8 @@ export function denial({ deny }: ParsedRules, tool: string, subject?: Subject): 
       if (!parts) return MSG.unread(source)
       if ([subject.command, ...parts].some(part => isCommand(pattern, part))) return MSG.denied(source)
       // A directory counts when the pattern covers what is in it. Some file systems ignore case.
-    } else if (subject.paths.some(path => [path, `${path}/x`].some(name => minimatch(name, pattern, { dot: true, nocase: true })))) return MSG.denied(source)
+    } else if (subject.paths.some(path => [path, `${path}/x`].some(name => minimatch(name, pattern, { dot: true, nocase: true }))))
+      return MSG.denied(source)
   }
   return undefined
 }

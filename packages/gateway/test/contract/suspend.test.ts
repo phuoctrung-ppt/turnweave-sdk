@@ -1,6 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
 import {
-  LimitError, createGateway, type ClientTool, type Decision, type GatewayOptions, type GatewayResult, type RunState, type Tool, type ToolCall, type Verdict,
+  LimitError,
+  createGateway,
+  type ClientTool,
+  type Decision,
+  type GatewayOptions,
+  type GatewayResult,
+  type RunState,
+  type Tool,
+  type ToolCall,
+  type Verdict,
 } from '@turnweave/gateway'
 import { ScriptedProvider, call, collect, end, text, type Round } from './scripted.ts'
 
@@ -14,13 +23,23 @@ const usage = { type: 'usage', usage: { inputTokens: 10, outputTokens: 1 } } as 
 function host(rounds: Round[], options: Partial<GatewayOptions<User>> = {}) {
   const ran: string[] = []
   const tool = (name: string, effect: 'read' | 'write'): Tool<User> => ({
-    name, description: '', effect, inputSchema, execute: async ({ code }) => { ran.push(`${name} ${code}`); return `${name} ${code} ok` },
+    name,
+    description: '',
+    effect,
+    inputSchema,
+    execute: async ({ code }) => {
+      ran.push(`${name} ${code}`)
+      return `${name} ${code} ok`
+    },
   })
   const locate: ClientTool = { name: 'locate', description: '', effect: 'read', inputSchema }
   const provider = new ScriptedProvider(rounds)
   const ai = createGateway<User>({
-    model: 'm', provider, tools: [tool('cancel', 'write'), tool('find', 'read'), locate],
-    authorize: (_call, { effect }) => effect === 'write' ? 'ask' : 'allow', ...options,
+    model: 'm',
+    provider,
+    tools: [tool('cancel', 'write'), tool('find', 'read'), locate],
+    authorize: (_call, { effect }) => (effect === 'write' ? 'ask' : 'allow'),
+    ...options,
   })
   return { ai, provider, ran }
 }
@@ -40,7 +59,8 @@ describe('a call that needs an approval', () => {
     expect(events.map(({ type }) => type)).toEqual(['text-delta', 'usage', 'tool-call', 'suspended'])
     const result = events.at(-1) as Extract<GatewayResult, { type: 'suspended' }>
     expect(result).toMatchObject({
-      text: 'I will cancel it.', usage: { inputTokens: 10, outputTokens: 1 },
+      text: 'I will cancel it.',
+      usage: { inputTokens: 10, outputTokens: 1 },
       pending: [{ id: 'a', name: 'cancel', arguments: { code: 'a-checked' }, reason: 'approval' }],
     })
     expect(first.ran).toEqual([])
@@ -51,16 +71,23 @@ describe('a call that needs an approval', () => {
     expect(beforeTool).toHaveBeenCalledOnce()
     // The first request has told of the call already.
     expect(rest).toMatchObject([
-      { type: 'tool-result', id: 'a', name: 'cancel', ok: true }, { type: 'text-delta', text: 'Done.', round: 2 }, { type: 'usage' },
+      { type: 'tool-result', id: 'a', name: 'cancel', ok: true },
+      { type: 'text-delta', text: 'Done.', round: 2 },
+      { type: 'usage' },
       { type: 'done', text: 'Done.', usage: { inputTokens: 20, outputTokens: 2 } },
     ])
     expect(second.provider.requests[0].messages).toMatchObject([
-      { role: 'user' }, { role: 'assistant', toolCalls: [{ id: 'a', arguments: { code: 'a' } }] }, { role: 'tool', toolCallId: 'a', content: 'cancel a-checked ok' },
+      { role: 'user' },
+      { role: 'assistant', toolCalls: [{ id: 'a', arguments: { code: 'a' } }] },
+      { role: 'tool', toolCallId: 'a', content: 'cancel a-checked ok' },
     ])
   })
 
   it('does not run when it is rejected, and the model learns why', async () => {
-    const { ai, provider, ran } = host([[...ask('a', 'cancel'), end], [text('All right.'), end]])
+    const { ai, provider, ran } = host([
+      [...ask('a', 'cancel'), end],
+      [text('All right.'), end],
+    ])
     const state = stored(await ai.run({ messages: question, context }))
     const events = await collect(ai.stream({ state, decisions: [{ callId: 'a', type: 'reject', reason: 'Wrong order.' }], context }))
     expect(ran).toEqual([])
@@ -69,7 +96,12 @@ describe('a call that needs an approval', () => {
   })
 
   it('is denied after all when the rights are gone by then, or when they cannot be checked', async () => {
-    for (const authorize of [() => ({ deny: 'No rights.' }), () => { throw new Error('x') }] as Array<() => Verdict>) {
+    for (const authorize of [
+      () => ({ deny: 'No rights.' }),
+      () => {
+        throw new Error('x')
+      },
+    ] as Array<() => Verdict>) {
       const { ai } = host([[...ask('a', 'cancel'), end]])
       const state = stored(await ai.run({ messages: question, context }))
       const later = host([[end]], { authorize })
@@ -84,10 +116,15 @@ describe('a call that needs an approval', () => {
     for (const inputSchema of [{ type: 'object', required: ['reason'] }, undefined]) {
       const run = vi.fn(async () => '')
       const later = createGateway<User>({
-        model: 'm', provider: new ScriptedProvider([[text('ok'), end]]), authorize: () => 'allow',
+        model: 'm',
+        provider: new ScriptedProvider([[text('ok'), end]]),
+        authorize: () => 'allow',
         tools: inputSchema ? [{ name: 'cancel', description: '', effect: 'write', inputSchema, execute: run }] : [],
       })
-      expect(await later.run({ state, decisions: approve('a'), context })).toMatchObject({ type: 'done', messages: expect.arrayContaining([expect.objectContaining({ toolSuccess: false })]) })
+      expect(await later.run({ state, decisions: approve('a'), context })).toMatchObject({
+        type: 'done',
+        messages: expect.arrayContaining([expect.objectContaining({ toolSuccess: false })]),
+      })
       expect(run).not.toHaveBeenCalled()
     }
   })
@@ -102,7 +139,10 @@ describe('a call that needs an approval', () => {
 
 describe('several calls', () => {
   it('run in the order of the model, and all questions are asked at once', async () => {
-    const { ai, ran, provider } = host([[...ask('1', 'find'), ...ask('2', 'cancel'), ...ask('3', 'find'), ...ask('4', 'cancel'), ...ask('5', 'nope'), end], [text('ok'), end]])
+    const { ai, ran, provider } = host([
+      [...ask('1', 'find'), ...ask('2', 'cancel'), ...ask('3', 'find'), ...ask('4', 'cancel'), ...ask('5', 'nope'), end],
+      [text('ok'), end],
+    ])
     const first = await ai.run({ messages: question, context })
     expect(ran).toEqual(['find 1'])
     expect(first).toMatchObject({ type: 'suspended', pending: [{ id: '2' }, { id: '4' }] })
@@ -123,7 +163,13 @@ describe('a tool of the client', () => {
   const result = (output: Extract<Decision, { type: 'result' }>['output']): Decision[] => [{ callId: 'a', type: 'result', output }]
 
   it('suspends the turn until the result is there, which passes afterTool like any other', async () => {
-    const { ai, provider } = host([[...ask('a', 'locate'), end], [text('ok'), end]], { afterTool: async (_call, { content }) => content.toUpperCase() })
+    const { ai, provider } = host(
+      [
+        [...ask('a', 'locate'), end],
+        [text('ok'), end],
+      ],
+      { afterTool: async (_call, { content }) => content.toUpperCase() },
+    )
     const first = await ai.run({ messages: question, context })
     expect(first).toMatchObject({ pending: [{ id: 'a', name: 'locate', reason: 'client-tool' }] })
     expect((await ai.run({ state: stored(first), decisions: result('hanoi'), context })).type).toBe('done')
@@ -131,7 +177,13 @@ describe('a tool of the client', () => {
   })
 
   it('may need an approval first', async () => {
-    const { ai } = host([[...ask('a', 'locate'), end], [text('ok'), end]], { authorize: () => 'ask' })
+    const { ai } = host(
+      [
+        [...ask('a', 'locate'), end],
+        [text('ok'), end],
+      ],
+      { authorize: () => 'ask' },
+    )
     const first = await ai.run({ messages: question, context })
     expect(first).toMatchObject({ pending: [{ reason: 'approval' }] })
     const second = await ai.run({ state: stored(first), decisions: approve('a'), context })
@@ -177,7 +229,13 @@ describe('the state', () => {
 
   it('keeps the bounds of the turn', async () => {
     const limits = { maxRounds: 2, maxToolCalls: 2 }
-    const { ai } = host([[...ask('a', 'cancel'), end], [...ask('b', 'cancel'), end]], { limits })
+    const { ai } = host(
+      [
+        [...ask('a', 'cancel'), end],
+        [...ask('b', 'cancel'), end],
+      ],
+      { limits },
+    )
     const state = stored(await ai.run({ messages: question, context }))
     await expect(ai.run({ state, decisions: approve('a'), context })).rejects.toMatchObject({ code: 'max_rounds' })
     const many = host([[...ask('b', 'find'), ...ask('c', 'find'), end]], { limits: { ...limits, maxRounds: 9 } })
@@ -187,7 +245,10 @@ describe('the state', () => {
 })
 
 it('gives a conversation to go on with when the user asks something else', async () => {
-  const { ai, provider, ran } = host([[...ask('a', 'cancel'), ...ask('b', 'find'), end], [text('Hi.'), end]])
+  const { ai, provider, ran } = host([
+    [...ask('a', 'cancel'), ...ask('b', 'find'), end],
+    [text('Hi.'), end],
+  ])
   const { messages } = await ai.run({ messages: question, context })
   expect((await ai.run({ messages: [...messages, { role: 'user', content: 'Hello?' }], context })).text).toBe('Hi.')
   expect(ran).toEqual([])

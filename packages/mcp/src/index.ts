@@ -27,19 +27,14 @@ export function parseServers(raw: string): Servers {
       typeof command !== 'string' ||
       !isAbsolute(command) ||
       !Array.isArray(args) ||
-      args.some((a) => typeof a !== 'string')
+      args.some(a => typeof a !== 'string')
     )
       throw Error('Expected named MCP servers with absolute command paths and string args')
     servers.set(name, { command, args })
   }
   return servers
 }
-export async function requestServer(
-  server: Server,
-  signal: AbortSignal,
-  name?: string,
-  args: Record<string, unknown> = {},
-) {
+export async function requestServer(server: Server, signal: AbortSignal, name?: string, args: Record<string, unknown> = {}) {
   const [{ Client }, { StdioClientTransport }] = await Promise.all([
     import('@modelcontextprotocol/sdk/client/index.js'),
     import('@modelcontextprotocol/sdk/client/stdio.js'),
@@ -59,15 +54,17 @@ export async function requestServer(
     if (!name) {
       const { tools } = await client.listTools({}, options)
       return {
-        content: cut(JSON.stringify(
-          tools.map(({ name, description, inputSchema }) => ({
-            name,
-            description,
-            inputSchema,
-          })),
-          null,
-          2,
-        )),
+        content: cut(
+          JSON.stringify(
+            tools.map(({ name, description, inputSchema }) => ({
+              name,
+              description,
+              inputSchema,
+            })),
+            null,
+            2,
+          ),
+        ),
       }
     }
     const result = await client.callTool({ name, arguments: args }, undefined, options)

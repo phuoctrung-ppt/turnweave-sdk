@@ -20,7 +20,12 @@ describe('validateInput', () => {
     ['oneOf, which exactly one may fit', { oneOf: [{ minimum: 5 }, { maximum: 10 }] }, [1, 20], [7]],
     ['the names of properties', { propertyNames: { pattern: '^x' } }, [{ x1: 1 }], [{ y: 1 }]],
     ['a schema for further properties', { properties: { a: {} }, additionalProperties: { type: 'number' } }, [{ a: 'x', b: 1 }], [{ b: 'x' }]],
-    ['keywords beside anyOf', { type: 'object', required: ['a'], anyOf: [{ required: ['b'] }, { required: ['c'] }] }, [{ a: 1, b: 1 }], [{ b: 1 }, { a: 1 }]],
+    [
+      'keywords beside anyOf',
+      { type: 'object', required: ['a'], anyOf: [{ required: ['b'] }, { required: ['c'] }] },
+      [{ a: 1, b: 1 }],
+      [{ b: 1 }, { a: 1 }],
+    ],
     ['no format, which is only a note', { type: 'string', format: 'email' }, ['nobody'], [1]],
   ])('checks %s', (_name, schema, right, wrong) => {
     assertSupportedSchema(schema)
@@ -29,7 +34,14 @@ describe('validateInput', () => {
   })
 
   it('names the place and the bound, so that a model can repair the call', () => {
-    const schema = { type: 'object', properties: { code: { type: 'string', pattern: '^DH' }, limit: { type: 'integer', maximum: 50 }, by: { anyOf: [{ type: 'string' }, { type: 'null' }] } } }
+    const schema = {
+      type: 'object',
+      properties: {
+        code: { type: 'string', pattern: '^DH' },
+        limit: { type: 'integer', maximum: 50 },
+        by: { anyOf: [{ type: 'string' }, { type: 'null' }] },
+      },
+    }
     const errors = validateInput(schema, { code: 'X', limit: 99, by: 1 }).join('\n')
     expect(errors).toMatch(/\$\.code: .*\^DH/)
     expect(errors).toMatch(/\$\.limit: .*50/)
@@ -61,8 +73,32 @@ it('takes what Zod 4 writes for an ordinary object', () => {
   assertSupportedSchema(schema)
   const order = { code: 'DH001', count: 5, status: null, kind: 'order' }
   expect(validateInput(schema, order)).toEqual([])
-  expect(validateInput(schema, { ...order, email: 'a@b.vn', day: '2026-02-28', price: 0.5, tags: ['x'], ref: 1, pay: { by: 'cash', note: '' }, extra: { a: 1 } })).toEqual([])
-  for (const wrong of [{ code: 'X1' }, { count: 0 }, { status: 'gone' }, { kind: 'x' }, { email: 'a' }, { day: '2026-02-30' }, { price: 0 }, { tags: [] }, { ref: null }, { pay: { by: 'cash' } }, { extra: { a: 'b' } }, { other: 1 }]) {
+  expect(
+    validateInput(schema, {
+      ...order,
+      email: 'a@b.vn',
+      day: '2026-02-28',
+      price: 0.5,
+      tags: ['x'],
+      ref: 1,
+      pay: { by: 'cash', note: '' },
+      extra: { a: 1 },
+    }),
+  ).toEqual([])
+  for (const wrong of [
+    { code: 'X1' },
+    { count: 0 },
+    { status: 'gone' },
+    { kind: 'x' },
+    { email: 'a' },
+    { day: '2026-02-30' },
+    { price: 0 },
+    { tags: [] },
+    { ref: null },
+    { pay: { by: 'cash' } },
+    { extra: { a: 'b' } },
+    { other: 1 },
+  ]) {
     expect(validateInput(schema, { ...order, ...wrong }), JSON.stringify(wrong)).not.toEqual([])
   }
 })

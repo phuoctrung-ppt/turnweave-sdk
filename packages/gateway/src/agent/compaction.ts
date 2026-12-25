@@ -60,7 +60,7 @@ export class TokenEstimate {
   of(size: number): number {
     if (!this.known) return Math.ceil(size / BYTES_PER_TOKEN)
     const { size: before, tokens } = this.known
-    return Math.ceil(size >= before ? tokens + (size - before) / BYTES_PER_TOKEN : tokens * size / before)
+    return Math.ceil(size >= before ? tokens + (size - before) / BYTES_PER_TOKEN : (tokens * size) / before)
   }
 }
 
@@ -94,7 +94,7 @@ export function split(messages: readonly ModelMessage[], recentBytes: number): S
     older,
     replaced: sizeOf(older) - sizeOf(question),
     kept: [...question, ...messages.slice(cut)],
-    shortened: messages.map((message, index) => index < cut ? withoutResult(message) : message),
+    shortened: messages.map((message, index) => (index < cut ? withoutResult(message) : message)),
   }
 }
 
@@ -114,7 +114,7 @@ export function withSummary(summary: string, kept: readonly ModelMessage[]): Mod
 
 /** Sizes in bytes, taken from a request that has `size` bytes and `tokens` tokens. */
 export function budget(size: number, tokens: number, maxTokens: number) {
-  const max = size * maxTokens / tokens
+  const max = (size * maxTokens) / tokens
   return { recent: max * RECENT_SHARE, enough: max * ENOUGH_SHARE, worth: max * WORTH_SHARE, transcript: max * ENOUGH_SHARE }
 }
 
@@ -133,9 +133,12 @@ function written(message: ModelMessage, most: number): string {
   // What the user wrote matters most, so more of it stays.
   if (message.role === 'user') return `${MSG.user}\n${shorten(message.content, most * 4)}`
   if (message.role === 'tool') return `${MSG.result(message.toolName, message.toolSuccess !== false)}\n${shorten(message.content, most)}`
-  const calls = message.role === 'assistant' ? message.toolCalls ?? [] : []
-  return [MSG.assistant, ...(message.content ? [shorten(message.content, most * 2)] : []),
-    ...calls.map(({ name, arguments: input }) => MSG.call(name, shorten(JSON.stringify(input), most)))].join('\n')
+  const calls = message.role === 'assistant' ? (message.toolCalls ?? []) : []
+  return [
+    MSG.assistant,
+    ...(message.content ? [shorten(message.content, most * 2)] : []),
+    ...calls.map(({ name, arguments: input }) => MSG.call(name, shorten(JSON.stringify(input), most))),
+  ].join('\n')
 }
 
 /** Leaves out the middle. */

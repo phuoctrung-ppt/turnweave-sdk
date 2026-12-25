@@ -30,8 +30,11 @@ export async function valuesOfSecretFiles(...directories: string[]): Promise<str
       entries++
       const full = join(directory, entry.name)
       if (entry.isDirectory()) {
-        if (!SKIPPED.has(entry.name) && !seen.has(full)) { seen.add(full); queue.push(full) }
-      } else if (isSecretFile(entry.name)) values.push(...await secretsIn(full, entry.name))
+        if (!SKIPPED.has(entry.name) && !seen.has(full)) {
+          seen.add(full)
+          queue.push(full)
+        }
+      } else if (isSecretFile(entry.name)) values.push(...(await secretsIn(full, entry.name)))
     }
   }
   return values
@@ -43,15 +46,21 @@ async function secretsIn(full: string, name: string): Promise<string[]> {
   const text = await readFile(full, 'utf8').catch(() => '')
   if (text.includes('\0')) return []
   if (/^\.env/i.test(name)) {
-    return [...text.matchAll(/^\s*(?:export\s+)?[\w.-]+\s*=\s*(.*?)\s*$/gm)].map(([, value]) => value.replace(/^(["'`])(.*)\1.*$/, '$2').replace(/\s+#.*$/, ''))
+    return [...text.matchAll(/^\s*(?:export\s+)?[\w.-]+\s*=\s*(.*?)\s*$/gm)].map(([, value]) =>
+      value.replace(/^(["'`])(.*)\1.*$/, '$2').replace(/\s+#.*$/, ''),
+    )
   }
   // The lines of a key, or the token next to the address in files such as .npmrc.
-  return text.split(/[\s=:@/"']+/).filter(piece => piece.length >= 12 && /\d/.test(piece)).concat(text.split(/\s+/).filter(line => /^[\w+/=]{16,}$/.test(line)))
+  return text
+    .split(/[\s=:@/"']+/)
+    .filter(piece => piece.length >= 12 && /\d/.test(piece))
+    .concat(text.split(/\s+/).filter(line => /^[\w+/=]{16,}$/.test(line)))
 }
 
 /** Short values and plain words, such as 3000 or development, stand in every output and give nothing away. */
 export function redact(output: string, secrets: readonly string[]): string {
-  return secrets.filter(value => value.length >= 8 && !/^([a-z]+|\d+)$/.test(value))
+  return secrets
+    .filter(value => value.length >= 8 && !/^([a-z]+|\d+)$/.test(value))
     .sort((a, b) => b.length - a.length)
     .reduce((text, value) => text.replaceAll(value, '[secret]'), output)
 }

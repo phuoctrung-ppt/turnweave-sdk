@@ -14,10 +14,19 @@ const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf
 
 describe('the guide', () => {
   const entities: Record<string, string> = { '&lt;': '<', '&gt;': '>', '&quot;': '"', '&amp;': '&' }
-  const blocks = [...read('../docs/sdk-guide.html').matchAll(/<pre[^>]*><code>([\s\S]*?)<\/code><\/pre>/g)]
-    .map(([, code]) => code.replace(/&(?:lt|gt|quot|amp);/g, entity => entities[entity]).trim())
+  const blocks = [...read('../docs/sdk-guide.html').matchAll(/<pre[^>]*><code>([\s\S]*?)<\/code><\/pre>/g)].map(([, code]) =>
+    code.replace(/&(?:lt|gt|quot|amp);/g, entity => entities[entity]).trim(),
+  )
 
-  it.each(['chatbot/quickstart.mjs', 'chatbot/assistant.ts', 'chatbot/server.ts', 'chatbot/client.ts', 'chatbot/approval.ts', 'chatbot/checkpoint.ts', 'coding/ask.mjs'])('shows %s as it is', file => {
+  it.each([
+    'chatbot/quickstart.mjs',
+    'chatbot/assistant.ts',
+    'chatbot/server.ts',
+    'chatbot/client.ts',
+    'chatbot/approval.ts',
+    'chatbot/checkpoint.ts',
+    'coding/ask.mjs',
+  ])('shows %s as it is', file => {
     expect(blocks).toContain(read(`./${file}`).trim())
   })
 
@@ -45,11 +54,16 @@ describe('the chatbot of the guide', () => {
       for await (const chunk of req.setEncoding('utf8')) raw += chunk
       const request: Request = JSON.parse(raw)
       requests.push(request)
-      const send = (delta: object, finish_reason: string | null) => res.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason }] })}\n\n`)
+      const send = (delta: object, finish_reason: string | null) =>
+        res.write(`data: ${JSON.stringify({ choices: [{ index: 0, delta, finish_reason }] })}\n\n`)
       res.writeHead(200, { 'Content-Type': 'text/event-stream' })
       const last = request.messages.at(-1)!
       const code = last.role === 'user' && /DH\d+/.exec(last.content)?.[0]
-      if (code) send({ tool_calls: [{ index: 0, id: 'c1', type: 'function', function: { name: 'orders_find', arguments: JSON.stringify({ code }) } }] }, 'tool_calls')
+      if (code)
+        send(
+          { tool_calls: [{ index: 0, id: 'c1', type: 'function', function: { name: 'orders_find', arguments: JSON.stringify({ code }) } }] },
+          'tool_calls',
+        )
       else send({ content: `Trả lời: ${last.content}` }, 'stop')
       res.end('data: [DONE]\n\n')
     }).listen(0, '127.0.0.1')
@@ -61,7 +75,11 @@ describe('the chatbot of the guide', () => {
     if (!app.listening) await new Promise(resolve => app.once('listening', resolve))
     url = `http://127.0.0.1:${(app.address() as AddressInfo).port}/chat`
   })
-  afterAll(() => { app.close(); model.close(); vi.unstubAllEnvs() })
+  afterAll(() => {
+    app.close()
+    model.close()
+    vi.unstubAllEnvs()
+  })
 
   it('looks an order up, streams the answer and remembers the conversation', async () => {
     const events: Array<Parameters<Parameters<typeof chat>[3]>[0]> = []
@@ -102,7 +120,9 @@ describe('the approval of the guide', () => {
     const read = (chat: string) => JSON.parse(chats.get(chat) ?? '{"messages":[]}')
     const store: ChatStore = {
       load: async chat => read(chat).messages,
-      save: async (chat, messages, waiting) => { chats.set(chat, JSON.stringify({ messages, waiting })) },
+      save: async (chat, messages, waiting) => {
+        chats.set(chat, JSON.stringify({ messages, waiting }))
+      },
       async takeWaiting(chat, runId) {
         const { messages, waiting } = read(chat)
         if (waiting?.runId !== runId) return undefined
@@ -111,13 +131,15 @@ describe('the approval of the guide', () => {
       },
     }
     let calls = 0
-    const provider: ProviderAdapter = { async *stream({ messages }) {
-      const { role, content } = messages.at(-1)!
-      const code = role === 'user' && /DH\d+/.exec(content)?.[0]
-      if (code) yield { type: 'tool-call-delta', id: `c${++calls}`, name: 'orders_cancel', argumentsDelta: JSON.stringify({ code }) }
-      else yield { type: 'text-delta', text: content }
-      yield { type: 'end' }
-    } }
+    const provider: ProviderAdapter = {
+      async *stream({ messages }) {
+        const { role, content } = messages.at(-1)!
+        const code = role === 'user' && /DH\d+/.exec(content)?.[0]
+        if (code) yield { type: 'tool-call-delta', id: `c${++calls}`, name: 'orders_cancel', argumentsDelta: JSON.stringify({ code }) }
+        else yield { type: 'text-delta', text: content }
+        yield { type: 'end' }
+      },
+    }
     const cancel = vi.fn(async (code: string) => `Đã hủy ${code}`)
     return { cancel, ...createOrderDesk(provider, 'm', store, cancel) }
   }
@@ -152,20 +174,28 @@ describe('the recovery of the guide', () => {
     const turns = new Map<string, string>()
     const refunds = new Map<string, string>()
     const store: TurnStore = {
-      save: async (id, state) => { turns.set(id, JSON.stringify(state)) },
-      load: async id => turns.has(id) ? JSON.parse(turns.get(id)!) : undefined,
-      remove: async id => { turns.delete(id) },
+      save: async (id, state) => {
+        turns.set(id, JSON.stringify(state))
+      },
+      load: async id => (turns.has(id) ? JSON.parse(turns.get(id)!) : undefined),
+      remove: async id => {
+        turns.delete(id)
+      },
     }
     const payments: Payments = {
-      async refund(code, tenant, key) { return refunds.get(tenant + key) ?? refunds.set(tenant + key, `Đã hoàn ${code}`).get(tenant + key)! },
+      async refund(code, tenant, key) {
+        return refunds.get(tenant + key) ?? refunds.set(tenant + key, `Đã hoàn ${code}`).get(tenant + key)!
+      },
       find: async (tenant, key) => refunds.get(tenant + key),
     }
-    const provider: ProviderAdapter = { async *stream({ messages }) {
-      const { role, content } = messages.at(-1)!
-      if (role === 'user') yield { type: 'tool-call-delta', id: 'c1', name: 'orders_refund', argumentsDelta: '{"code":"DH001"}' }
-      else yield { type: 'text-delta', text: content }
-      yield { type: 'end' }
-    } }
+    const provider: ProviderAdapter = {
+      async *stream({ messages }) {
+        const { role, content } = messages.at(-1)!
+        if (role === 'user') yield { type: 'tool-call-delta', id: 'c1', name: 'orders_refund', argumentsDelta: '{"code":"DH001"}' }
+        else yield { type: 'text-delta', text: content }
+        yield { type: 'end' }
+      },
+    }
     const running = vi.fn(async (...given: Parameters<Payments['refund']>) => {
       if (crash === 'after the write') await payments.refund(...given)
       return never
@@ -176,7 +206,10 @@ describe('the recovery of the guide', () => {
     return { ...createRefundDesk(provider, 'm', store, payments), refund, refunds, turns }
   }
 
-  it.each([['before the write', 1], ['after the write', 0]] as const)('refunds once when the server stopped %s', async (crash, again) => {
+  it.each([
+    ['before the write', 1],
+    ['after the write', 0],
+  ] as const)('refunds once when the server stopped %s', async (crash, again) => {
     const { recover, refund, refunds, turns } = await crashed(crash)
     expect(await recover(turn)).toBe('Đã hoàn DH001')
     expect(refund).toHaveBeenCalledTimes(again)

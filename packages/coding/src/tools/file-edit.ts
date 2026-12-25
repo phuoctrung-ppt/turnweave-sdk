@@ -56,21 +56,36 @@ export function editingTools<C = unknown>(options: EditingToolsOptions<C>): Edit
   const sha256 = { type: 'string', pattern: '^[0-9a-f]{64}$' }
 
   const tools = [
-    tool('edit_file', MSG.editDescription, {
-      path: { type: 'string', minLength: 1, description: MSG.editPath },
-      old_text: { type: 'string', minLength: 1, description: MSG.oldText },
-      new_text: { type: 'string', description: MSG.newText },
-      expected_sha256: { ...sha256, description: MSG.expected },
-      replace_all: { type: 'boolean', description: MSG.replaceAll },
-    }, ['path', 'old_text', 'new_text', 'expected_sha256'], async (input, workspace, signal) => write(await planEdit(input, workspace), signal)),
+    tool(
+      'edit_file',
+      MSG.editDescription,
+      {
+        path: { type: 'string', minLength: 1, description: MSG.editPath },
+        old_text: { type: 'string', minLength: 1, description: MSG.oldText },
+        new_text: { type: 'string', description: MSG.newText },
+        expected_sha256: { ...sha256, description: MSG.expected },
+        replace_all: { type: 'boolean', description: MSG.replaceAll },
+      },
+      ['path', 'old_text', 'new_text', 'expected_sha256'],
+      async (input, workspace, signal) => write(await planEdit(input, workspace), signal),
+    ),
 
-    tool('write_file', MSG.writeDescription, {
-      path: { type: 'string', minLength: 1, description: MSG.writePath },
-      content: { type: 'string', description: MSG.content },
-      expected_sha256: { ...sha256, description: MSG.expectedToReplace },
-    }, ['path', 'content'], async (input, workspace, signal) => write(await planWrite(input, workspace), signal)),
+    tool(
+      'write_file',
+      MSG.writeDescription,
+      {
+        path: { type: 'string', minLength: 1, description: MSG.writePath },
+        content: { type: 'string', description: MSG.content },
+        expected_sha256: { ...sha256, description: MSG.expectedToReplace },
+      },
+      ['path', 'content'],
+      async (input, workspace, signal) => write(await planWrite(input, workspace), signal),
+    ),
   ]
-  const plans = new Map([['edit_file', planEdit], ['write_file', planWrite]])
+  const plans = new Map([
+    ['edit_file', planEdit],
+    ['write_file', planWrite],
+  ])
 
   return {
     tools,
@@ -78,7 +93,9 @@ export function editingTools<C = unknown>(options: EditingToolsOptions<C>): Edit
       const plan = plans.get(name)
       if (!plan) return effect === 'read' ? 'allow' : { deny: MSG.needsUser }
       let change: Plan
-      try { change = await plan(input, await open(context)) } catch (error) {
+      try {
+        change = await plan(input, await open(context))
+      } catch (error) {
         // Not left to the tool: by then the file may have changed so that the call works, and nobody was asked.
         if (error instanceof ToolFailure) return { deny: error.message }
         throw error
@@ -120,7 +137,9 @@ async function current(full: string, path: string, expected: string): Promise<{ 
   const text = bytes.toString('utf8')
   if (!Buffer.from(text).equals(bytes)) throw new ToolFailure(MSG.notUtf8(path))
   // Replacing the file would get around its protection.
-  await access(full, constants.W_OK).catch(() => { throw new ToolFailure(MSG.readOnly(path)) })
+  await access(full, constants.W_OK).catch(() => {
+    throw new ToolFailure(MSG.readOnly(path))
+  })
   return { text, sha256 }
 }
 
@@ -140,7 +159,9 @@ function plan(full: string, path: string, before: string, after: string, sha256?
 async function write({ full, path, created, added, removed, after, sha256: before }: Plan, signal: AbortSignal) {
   signal.throwIfAborted()
   if (created) {
-    await mkdir(dirname(full), { recursive: true }).catch(() => { throw new ToolFailure(MSG.notWritten(path)) })
+    await mkdir(dirname(full), { recursive: true }).catch(() => {
+      throw new ToolFailure(MSG.notWritten(path))
+    })
     // `wx` fails when the file has appeared in the meantime.
     await writeFile(full, after, { flag: 'wx' }).catch((error: NodeJS.ErrnoException) => {
       throw new ToolFailure(error.code === 'EEXIST' ? MSG.exists(path) : MSG.notWritten(path))

@@ -16,12 +16,22 @@ afterEach(() => rmSync(base, { recursive: true, force: true }))
 
 async function use(input: Record<string, unknown>, options: Partial<CommandToolsOptions<undefined>> = {}, signal = new AbortController().signal) {
   const approve = vi.fn<(request: CommandRequest) => boolean>(() => true)
-  const { tools: [tool], authorize } = commandTools<undefined>({ workspaceRoot: root, approve, ...options })
+  const {
+    tools: [tool],
+    authorize,
+  } = commandTools<undefined>({ workspaceRoot: root, approve, ...options })
   const verdict = await authorize({ id: 'a', name: 'run_command', arguments: input }, tool, undefined, signal)
-  const result = verdict === 'allow' ? await tool.execute(input, undefined, signal, { callId: 'c', operationKey: 'k' }) as ToolResult : undefined
+  const result = verdict === 'allow' ? ((await tool.execute(input, undefined, signal, { callId: 'c', operationKey: 'k' })) as ToolResult) : undefined
   return { approve, result, denied: typeof verdict === 'object' ? verdict.deny : undefined }
 }
-const alive = (pid: number) => { try { process.kill(pid, 0); return true } catch { return false } }
+const alive = (pid: number) => {
+  try {
+    process.kill(pid, 0)
+    return true
+  } catch {
+    return false
+  }
+}
 const pidIn = async (file: string) => {
   await vi.waitFor(() => expect(readFileSync(join(root, file), 'utf8')).toMatch(/^\d+\n/))
   return Number(readFileSync(join(root, file), 'utf8'))
@@ -31,12 +41,20 @@ describe.skipIf(process.platform === 'win32')('run_command', () => {
   it('runs in the workspace and returns the output of both streams', async () => {
     const { result, approve } = await use({ command: 'pwd; echo oops >&2' })
     expect(result).toEqual({ content: `Exit code 0\n${root}\noops`, data: { command: 'pwd; echo oops >&2', exitCode: 0, timedOut: false } })
-    expect(approve).toHaveBeenCalledExactlyOnceWith({ command: 'pwd; echo oops >&2', cwd: '.', timeoutMs: 120_000 }, undefined, expect.any(AbortSignal))
+    expect(approve).toHaveBeenCalledExactlyOnceWith(
+      { command: 'pwd; echo oops >&2', cwd: '.', timeoutMs: 120_000 },
+      undefined,
+      expect.any(AbortSignal),
+    )
     expect((await use({ command: 'pwd', cwd: 'sub' })).result?.content).toContain(join(root, 'sub'))
   })
 
   it('reports a failure with the output that explains it', async () => {
-    expect((await use({ command: 'echo broken; exit 3' })).result).toEqual({ content: 'Exit code 3\nbroken', isError: true, data: expect.objectContaining({ exitCode: 3 }) })
+    expect((await use({ command: 'echo broken; exit 3' })).result).toEqual({
+      content: 'Exit code 3\nbroken',
+      isError: true,
+      data: expect.objectContaining({ exitCode: 3 }),
+    })
     expect((await use({ command: 'kill -9 $$' })).result).toMatchObject({ isError: true, data: { exitCode: null } })
     expect((await use({ command: 'true' })).result?.content).toBe('Exit code 0\n(no output)')
   })
@@ -62,11 +80,28 @@ describe.skipIf(process.platform === 'win32')('run_command', () => {
     try {
       expect((await use({ command: 'echo "[$MY_API_KEY]"; test -n "$PATH"' })).result?.content).toBe('Exit code 0\n[]')
       expect((await use({ command: 'echo "[$MY_API_KEY]"' }, { env: { MY_API_KEY: 'given' } })).result?.content).toContain('[given]')
-    } finally { vi.unstubAllEnvs() }
-    expect(Object.keys(withoutSecrets({
-      PATH: '/bin', HOME: '/h', PWD: '/', LANG: 'C', GITHUB_TOKEN: 'x', AWS_SECRET_ACCESS_KEY: 'x', DB_PASSWORD: 'x', MYSQL_PWD: 'x', DB_PASS: 'x',
-      SSH_AUTH_SOCK: 'x', DATABASE_URL: 'postgres://me:pw@host/db', REDIS_URL: 'redis://:pw@host', HOMEPAGE: 'https://a.b/c',
-    }))).toEqual(['PATH', 'HOME', 'PWD', 'LANG', 'HOMEPAGE'])
+    } finally {
+      vi.unstubAllEnvs()
+    }
+    expect(
+      Object.keys(
+        withoutSecrets({
+          PATH: '/bin',
+          HOME: '/h',
+          PWD: '/',
+          LANG: 'C',
+          GITHUB_TOKEN: 'x',
+          AWS_SECRET_ACCESS_KEY: 'x',
+          DB_PASSWORD: 'x',
+          MYSQL_PWD: 'x',
+          DB_PASS: 'x',
+          SSH_AUTH_SOCK: 'x',
+          DATABASE_URL: 'postgres://me:pw@host/db',
+          REDIS_URL: 'redis://:pw@host',
+          HOMEPAGE: 'https://a.b/c',
+        }),
+      ),
+    ).toEqual(['PATH', 'HOME', 'PWD', 'LANG', 'HOMEPAGE'])
   })
 
   it('refuses secrets and root before anybody is asked, and marks what is dangerous', async () => {
@@ -76,7 +111,7 @@ describe.skipIf(process.platform === 'win32')('run_command', () => {
       expect(denied).toMatch(/^Not run: /)
       expect(approve).not.toHaveBeenCalled()
     }
-    const { denied, approve } = await use({ command: 'rm -rf sub' }, { approve: ({ danger }) => danger ? { deny: danger } : true })
+    const { denied, approve } = await use({ command: 'rm -rf sub' }, { approve: ({ danger }) => (danger ? { deny: danger } : true) })
     expect(denied).toMatch(/cannot be made again/)
     expect(existsSync(join(root, 'sub'))).toBe(true)
     expect(approve).not.toHaveBeenCalled()
@@ -86,7 +121,10 @@ describe.skipIf(process.platform === 'win32')('run_command', () => {
   it('takes out what secret files in any directory hold, though the command names none', async () => {
     mkdirSync(join(root, 'packages/api'), { recursive: true })
     writeFileSync(join(root, 'packages/api/.env'), 'DEEP=deep-secret-981\n')
-    writeFileSync(join(root, 'packages/server.pem'), '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQ\ncH5kZmRzZ0pYbXVQd2Vy\n-----END PRIVATE KEY-----\n')
+    writeFileSync(
+      join(root, 'packages/server.pem'),
+      '-----BEGIN PRIVATE KEY-----\nMIIEvQIBADANBgkqhkiG9w0BAQ\ncH5kZmRzZ0pYbXVQd2Vy\n-----END PRIVATE KEY-----\n',
+    )
     writeFileSync(join(root, 'packages/.npmrc'), '//registry.npmjs.org/:_authToken=npm_a1b2c3d4e5f6\n')
     writeFileSync(join(root, 'packages/plain.txt'), 'nothing to hide\n')
     for (const command of ['grep -r "" .', 'find . -type f | xargs cat']) {

@@ -16,13 +16,15 @@ export type PendingReason = 'approval' | 'client-tool' | 'unknown-outcome'
  */
 export type Pending = ToolCall & { reason: PendingReason; operationKey: string }
 
-export type Decision = { callId: string } & (
+export type Decision = { callId: string } &
   /** An `unknown-outcome` runs again, with the same `operationKey`. Do so only if your backend refuses repetitions. */
-  | { type: 'approve' }
-  /** `reason`: for the model to read. */
-  | { type: 'reject'; reason?: string }
-  /** What the client made of a `client-tool` call, or what you have found out about an `unknown-outcome`. */
-  | { type: 'result'; output: ToolOutput })
+  (
+    | { type: 'approve' }
+    /** `reason`: for the model to read. */
+    | { type: 'reject'; reason?: string }
+    /** What the client made of a `client-tool` call, or what you have found out about an `unknown-outcome`. */
+    | { type: 'result'; output: ToolOutput }
+  )
 
 /** A call without a result. Without a `reason` it waits only for its turn, behind another one. */
 export interface OpenCall extends ToolCall {
@@ -54,7 +56,9 @@ export interface RunState {
 }
 
 const FITTING: Record<PendingReason, readonly Decision['type'][]> = {
-  approval: ['approve', 'reject'], 'client-tool': ['result', 'reject'], 'unknown-outcome': ['result', 'approve', 'reject'],
+  approval: ['approve', 'reject'],
+  'client-tool': ['result', 'reject'],
+  'unknown-outcome': ['result', 'approve', 'reject'],
 }
 
 /** Hashed, because the ID of a call comes from the provider and may be of any length and script. */
@@ -81,7 +85,10 @@ export function applyDecisions(state: RunState, decisions: readonly Decision[]):
     const { reason: _, ...rest } = call
     if (decision.type === 'reject') {
       const { name, started } = call
-      return { ...rest, refused: { content: started ? MSG.unknownOutcome(name, decision.reason) : MSG.rejected(name, decision.reason), isError: true } }
+      return {
+        ...rest,
+        refused: { content: started ? MSG.unknownOutcome(name, decision.reason) : MSG.rejected(name, decision.reason), isError: true },
+      }
     }
     // Whoever has run the tool needs no approval any more. A `deny` still counts.
     return { ...rest, approved: true, ...(decision.type === 'result' && { answer: toResult(call.name, structuredClone(decision.output)) }) }
@@ -98,8 +105,16 @@ export function conversationOf(state: RunState): ModelMessage[] {
 }
 
 export function withoutAnswers(messages: readonly ModelMessage[], calls: readonly OpenCall[]): ModelMessage[] {
-  return [...messages, ...calls.map(({ id, name, started, refused }): ModelMessage => (
-    { role: 'tool', toolCallId: id, toolName: name, content: refused?.content ?? (started ? MSG.unknownOutcome(name) : MSG.givenUp(name)), toolSuccess: false }))]
+  return [
+    ...messages,
+    ...calls.map(({ id, name, started, refused }): ModelMessage => ({
+      role: 'tool',
+      toolCallId: id,
+      toolName: name,
+      content: refused?.content ?? (started ? MSG.unknownOutcome(name) : MSG.givenUp(name)),
+      toolSuccess: false,
+    })),
+  ]
 }
 
 function assertState(state: RunState): void {

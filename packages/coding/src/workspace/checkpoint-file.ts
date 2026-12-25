@@ -12,21 +12,15 @@ export class CheckpointFile {
   ) {}
   async read() {
     const { file, base } = this
-    const raw = await readFile(file, 'utf8').catch((error) => {
+    const raw = await readFile(file, 'utf8').catch(error => {
       if (error.code !== 'ENOENT') throw error
     })
     if (raw === undefined) return { revision: undefined, entries: [] as Checkpoint[] }
 
     const data = JSON.parse(raw)
-    if (data.version !== 1 || data.root !== base || !Array.isArray(data.entries))
-      throw Error('Invalid checkpoint history')
+    if (data.version !== 1 || data.root !== base || !Array.isArray(data.entries)) throw Error('Invalid checkpoint history')
     const entries: Checkpoint[] = data.entries.map((entry: Checkpoint) => {
-      if (
-        typeof entry.id !== 'string' ||
-        typeof entry.title !== 'string' ||
-        typeof entry.at !== 'string' ||
-        !Number.isSafeInteger(entry.commands)
-      )
+      if (typeof entry.id !== 'string' || typeof entry.title !== 'string' || typeof entry.at !== 'string' || !Number.isSafeInteger(entry.commands))
         throw Error('Invalid checkpoint')
       return {
         ...entry,
@@ -60,8 +54,8 @@ export class CheckpointFile {
   async write(all: Checkpoint[]) {
     const { file, base } = this
     const entries = all
-      .filter((e) => e.commands || e.changes.length)
-      .map((e) => ({
+      .filter(e => e.commands || e.changes.length)
+      .map(e => ({
         ...e,
         changes: e.changes.map(({ path, source, after, before, mode }) => ({
           path,
