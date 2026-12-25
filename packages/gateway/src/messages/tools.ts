@@ -1,6 +1,14 @@
 export const TOOL_SCHEMA_MESSAGES = {
   unsupportedKeyword: (path: string, key: string) =>
     `Schema at ${path} uses an unsupported keyword: "${key}"`,
+  invalidKeyword: (path: string, key: string) => `Schema at ${path} has a value for "${key}" that cannot be used`,
+  notASchema: (path: string) => `Schema at ${path} must be an object`,
+  notConst: (path: string, expected: string) => `${path}: must be ${expected}`,
+  bound: (path: string, relation: string, bound: number) => `${path}: must be ${relation} ${bound}`,
+  size: (path: string, relation: string, bound: number, unit: string) => `${path}: must have ${relation} ${bound} ${unit}`,
+  pattern: (path: string, pattern: string) => `${path}: does not match the pattern ${pattern}`,
+  noOption: (path: string, options: readonly string[]) => `${path}: fits none of the options (${options.join(' | ')})`,
+  severalOptions: (path: string) => `${path}: fits more than one of the options, but must fit exactly one`,
   expectedType: (path: string, type: string) => `${path}: expected type ${type}`,
   notAllowed: (path: string) => `${path}: value is not in the allowed set`,
   required: (path: string, key: string) => `${path}.${key}: required`,
