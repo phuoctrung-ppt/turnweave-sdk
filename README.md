@@ -66,6 +66,7 @@ node examples/orders.mjs
 | `npm run format`    | Formats the code with Prettier                                                                                            |
 | `npm run lint`      | Runs ESLint                                                                                                               |
 | `npm test`          | Runs the tests only                                                                                                       |
+| `npm run docs`      | Rebuilds the SDK guide from `docs/guide` and the examples                                                                 |
 | `npm run pack`      | Builds the packages into `artifacts/`                                                                                     |
 | `npm run test:live` | Tests against a real model                                                                                                |
 

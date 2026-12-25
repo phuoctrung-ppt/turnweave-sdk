@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnweave SDK documentation</title>
+<script>
+document.documentElement.classList.add('js')
+try { const theme = localStorage.getItem('theme'); if (theme) document.documentElement.dataset.theme = theme } catch { /* storage is off for some local files */ }
+</script>
+<style>
+{{style}}
+</style>
+</head>
+<body>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c6 0 6 10 12 10h6M3 17c6 0 6-10 12-10h6"/></svg>Turnweave<span>Docs</span></a>
+  <div class="find">
+    <input id="search" type="search" placeholder="Search" aria-label="Search the documentation" autocomplete="off"><kbd>Ctrl K</kbd>
+    <div id="results" hidden></div>
+  </div>
+  <div class="actions"><span class="version">v{{version}}</span><button id="theme" type="button" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500Z"/></svg></button><a class="cta" href="#prompt">Full prompt</a><button id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button></div>
+</header>
+<div class="grid">
+<nav id="nav" class="side" aria-label="Documentation">{{nav}}</nav>
+<main id="content" tabindex="-1">
+{{pages}}
+</main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><div id="toc"></div></aside>
+</div>
+<script>
+{{script}}
+</script>
+</body>
+</html>

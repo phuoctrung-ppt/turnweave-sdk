@@ -3,362 +3,705 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Turnweave SDK Guide</title>
+<title>Turnweave SDK documentation</title>
+<script>
+document.documentElement.classList.add('js')
+try { const theme = localStorage.getItem('theme'); if (theme) document.documentElement.dataset.theme = theme } catch { /* storage is off for some local files */ }
+</script>
 <style>
-    :root {
-    --bg: #0a0c0e;
-    --surface: #121417;
-    --surface-2: #171a1e;
-    --border: #262a30;
-    --border-strong: #33383f;
-    --text: #e8eaec;
-    --text-muted: #9aa2aa;
-    --text-faint: #6b737c;
-    --accent: #10b981;
-    --accent-strong: #34d399;
-    --accent-ink: #04251a;
-    --accent-tint: rgb(16 185 129 / 0.12);
-    --warn: #fbbf24;
-    --code-bg: #0f1215;
-    --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
-    --radius: 8px;
-    --sidebar-w: 15rem;
-    --toc-w: 14rem;
-    --topbar-h: 3.25rem;
-    color-scheme: dark;
-  }
-  *, *::before, *::after { box-sizing: border-box; }
-  html { scroll-padding-top: calc(var(--topbar-h) + 1rem); }
-  body {
-    margin: 0; background: var(--bg); color: var(--text);
-    font-family: var(--font-sans); font-size: 16px; line-height: 1.6;
-    -webkit-font-smoothing: antialiased;
-  }
-  a { color: var(--accent); text-decoration: none; }
-  a:hover { color: var(--accent-strong); }
+:root {
+  --bg: #f6f8f4; --side: #ecefe8; --raised: #fbfcfa; --code: #e8ece4; --line: #cbd1c5; --ink: #1c211d; --text: #3a423b; --muted: #5d665e;
+  --link: #0b6b50; --agent: #dcebe3; --agent-line: #b5d2c3; --cta: #b7ef7a; --warn: #f3e7c8; --warn-line: #d9bf7d; --hatch: rgb(28 33 29 / 5%);
+  --string: #8a5a00; --keyword: #a02c5a; --number: #1c6284; --comment: #667067;
+  --sans: Inter, ui-sans-serif, system-ui, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --mono: 'Geist Mono', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  --bg: #141714; --side: #1a1e1a; --raised: #1d221e; --code: #202620; --line: #353d36; --ink: #eef2ec; --text: #c6cec6; --muted: #98a399;
+  --link: #6fd6ae; --agent: #1b2d25; --agent-line: #2f5142; --cta: #b7ef7a; --warn: #322b18; --warn-line: #66562b; --hatch: rgb(255 255 255 / 4%);
+  --string: #e2b464; --keyword: #ee8fb3; --number: #83c5e4; --comment: #8b968c;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html { scroll-padding-top: 5rem; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 0.9375rem/1.75 var(--sans); }
+a { color: var(--link); text-underline-offset: 3px; text-decoration-thickness: 1px; }
+h1, h2, strong, b { color: var(--ink); }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+.skip { position: absolute; left: -99rem; }
+.skip:focus { left: 1rem; top: 1rem; z-index: 9; background: var(--bg); padding: 0.5rem; }
 
-  /* ── Top bar ─────────────────────────────── */
-  .topbar {
-    position: sticky; top: 0; z-index: 30;
-    display: flex; align-items: center; gap: 0.75rem;
-    height: var(--topbar-h); padding: 0 1.25rem;
-    background: rgb(10 12 14 / 0.82);
-    backdrop-filter: blur(10px);
-    border-bottom: 1px solid var(--border);
-  }
-  .brand { display: flex; align-items: center; gap: 0.6rem; color: var(--text); font-weight: 600; }
-  .brand:hover { color: var(--text); }
-  .logo { width: 22px; height: 22px; border-radius: 5px; background: linear-gradient(135deg, var(--accent), var(--accent-strong)); }
-  .brand-version { font-family: var(--font-mono); font-size: 0.7rem; color: var(--text-faint); padding: 0.1rem 0.4rem; border: 1px solid var(--border); border-radius: 5px; }
-  .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 0.5rem; }
+.top { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 15rem minmax(0, 1fr) auto; align-items: center; height: 3.75rem; background: var(--side); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 0.6rem; height: 100%; padding: 0 1rem; border-right: 1px solid var(--line); color: var(--ink); font-size: 1.1rem; font-weight: 650; letter-spacing: -0.02em; text-decoration: none; }
+.brand svg { width: 1.6rem; fill: none; stroke: var(--link); stroke-width: 2.6; stroke-linecap: round; }
+.brand span { color: var(--muted); font-size: 0.875rem; font-weight: 450; letter-spacing: 0; }
+.find { position: relative; justify-self: end; display: flex; align-items: center; width: min(16rem, 100% - 2rem); margin: 0 1rem; border-bottom: 1px solid var(--line); }
+.find input { flex: 1; min-width: 0; padding: 0.3rem 0; background: none; border: 0; }
+.find:focus-within { border-color: var(--link); }
+.find input:focus { outline: none; }
+kbd, .version { color: var(--muted); font: 0.75rem var(--mono); white-space: nowrap; }
+#results { position: absolute; top: 2.4rem; right: 0; width: 24rem; max-width: 90vw; background: var(--raised); border: 1px solid var(--line); box-shadow: 0 8px 24px rgb(0 0 0 / 12%); }
+#results a, #results p { display: block; margin: 0; padding: 0.55rem 0.9rem; border-bottom: 1px solid var(--line); color: var(--text); font-size: 0.8125rem; line-height: 1.5; text-decoration: none; }
+#results a:hover, #results a:focus { background: var(--agent); }
+#results b { display: block; }
+.actions { display: flex; align-items: center; gap: 0.75rem; height: 100%; padding: 0 1rem; border-left: 1px solid var(--line); }
+.actions button, .cta { display: inline-flex; align-items: center; height: 1.9rem; padding: 0 0.7rem; background: var(--raised); border: 1px solid var(--line); font-size: 0.8125rem; font-weight: 550; }
+.cta { background: var(--cta); border-color: transparent; color: #1c211d; text-decoration: none; }
+#theme svg { width: 1rem; fill: none; stroke: currentcolor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+#menu { display: none; }
 
-  /* ── Shell ───────────────────────────────── */
-  .shell { display: grid; grid-template-columns: var(--sidebar-w) minmax(0, 1fr); max-width: 72rem; margin: 0 auto; }
-  .sidebar, .toc-column {
-    position: sticky; top: var(--topbar-h); height: calc(100vh - var(--topbar-h));
-    overflow-y: auto; padding: 1.5rem 1rem;
-  }
-  .sidebar ul { list-style: none; margin: 0; padding: 0; }
-  .sidebar li { margin-bottom: 2px; }
-  .sidebar a { display: block; padding: 0.35rem 0.75rem; font-size: 0.9rem; color: var(--text-muted); border-radius: 6px; }
-  .sidebar a:hover { color: var(--text); }
-  .sidebar a.active { color: var(--accent-strong); background: var(--accent-tint); }
-  .nav-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); padding: 0 0.75rem 0.5rem; }
+.grid { display: grid; grid-template-columns: 15rem minmax(0, 1fr) 15rem; }
+.side, .toc { position: sticky; top: 3.75rem; align-self: start; height: calc(100vh - 3.75rem); overflow: auto; background: var(--side); font-size: 0.8125rem; }
+.side { border-right: 1px solid var(--line); }
+.toc { border-left: 1px solid var(--line); padding: 1rem; }
+.side section { padding: 0.9rem 0.6rem; border-bottom: 1px solid var(--line); }
+.side h2, .toc h2 { margin: 0 0 0.35rem; font-size: 0.8125rem; font-weight: 650; }
+.side h2 { padding: 0 0.45rem; }
+.side a, .toc a { display: block; padding: 0.22rem 0.45rem; color: var(--muted); line-height: 1.5; text-decoration: none; }
+.side a:hover, .toc a:hover { color: var(--ink); }
+.corners, .side a[aria-current], .number, .agent .code {
+  --c: var(--ink); --s: 7px;
+  background-image: linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0), linear-gradient(var(--c) 0 0);
+  background-position: 0 0, 0 0, 100% 0, 100% 0, 0 100%, 0 100%, 100% 100%, 100% 100%;
+  background-size: var(--s) 1px, 1px var(--s), var(--s) 1px, 1px var(--s), var(--s) 1px, 1px var(--s), var(--s) 1px, 1px var(--s);
+  background-repeat: no-repeat;
+}
+.side a[aria-current] { background-color: var(--raised); color: var(--ink); font-weight: 600; }
+.toc div { border-left: 1px solid var(--line); }
+.toc a { margin-left: -1px; padding-left: 0.8rem; border-left: 1px solid transparent; }
+.toc a.on { border-color: var(--ink); color: var(--ink); }
 
-  .toc-column .toc a { display: block; padding: 2px 0.75rem; font-size: 0.85rem; color: var(--text-faint); }
-  .toc-column .toc a:hover { color: var(--text); }
-  .toc-column .toc a.active { color: var(--accent); }
-  .toc-label { font-size: 0.72rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-faint); padding: 0 0.75rem 0.5rem; }
+main { min-width: 0; outline: none; }
+article { max-width: 44.5rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+.js article { display: none; }
+.js article.open { display: block; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0 0 1.75rem; color: var(--muted); font-size: 0.875rem; }
+.crumbs b { font-weight: 550; }
+h1 { margin: 0 0 1rem; font-size: 2rem; font-weight: 560; line-height: 1.2; letter-spacing: -0.03em; text-wrap: balance; }
+article h2 { margin: 2.75rem 0 0.75rem; font-size: 1.3rem; font-weight: 560; line-height: 1.35; letter-spacing: -0.02em; }
+.lead { margin: 0 0 1.75rem; font-size: 1rem; }
+article p { margin: 0 0 1rem; }
+article li { margin: 0.45rem 0; }
+article li > p { margin: 0; }
+article :not(pre) > code { padding: 0.1rem 0.32rem; background: var(--code); border: 1px solid var(--line); border-radius: 3px; color: var(--ink); font: 0.8125em var(--mono); overflow-wrap: anywhere; }
+h1 code { font-weight: 500; }
 
-  /* ── Main ────────────────────────────────── */
-  .main { min-width: 0; padding: 2.5rem 2rem 4rem; }
-  .content { max-width: 46rem; }
-  .content h1 { font-size: 2rem; line-height: 1.2; letter-spacing: -0.02em; margin: 0 0 0.75rem; }
-  .content h2 { font-size: 1.3rem; margin: 2.5rem 0 0.75rem; padding-top: 1.25rem; border-top: 1px solid var(--border); }
-  .content h3 { font-size: 1.05rem; margin: 1.75rem 0 0.5rem; }
-  .content p { margin: 0 0 1rem; }
-  .content .lead { font-size: 1.1rem; color: var(--text-muted); margin-bottom: 1.75rem; }
-  .content strong { color: var(--text); }
-  .content code {
-    font-family: var(--font-mono); font-size: 0.85em;
-    color: var(--accent-strong); background: var(--accent-tint);
-    padding: 0.1em 0.35em; border-radius: 4px; overflow-wrap: anywhere;
-  }
-  .content pre {
-    margin: 0 0 1.25rem; padding: 1rem 1.25rem; overflow-x: auto;
-    background: var(--code-bg); border: 1px solid var(--border);
-    border-left: 2px solid var(--accent); border-radius: var(--radius);
-    font-size: 0.85rem; line-height: 1.55;
-  }
-  .content pre code { background: none; color: var(--text); padding: 0; }
+.code { margin: 1.1rem 0 1.5rem; background: var(--code); border: 1px solid var(--line); }
+.code figcaption { display: flex; align-items: center; justify-content: space-between; padding: 0.3rem 0.4rem 0.3rem 0.95rem; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 0.8125rem; }
+.code pre { margin: 0; padding: 0.95rem; overflow-x: auto; color: var(--ink); font: 0.8125rem/1.6 var(--mono); }
+.copy { padding: 0.1rem 0.6rem; background: var(--raised); border: 1px solid var(--line); color: var(--ink); font-size: 0.75rem; font-weight: 550; }
+.copy:hover { border-color: var(--link); }
+.string { color: var(--string); } .keyword { color: var(--keyword); } .number:not(h2 *) { color: var(--number); } .comment { color: var(--comment); font-style: italic; }
+.prompt pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-  .note, .warn { margin: 0 0 1.25rem; padding: 0.75rem 1rem; border-radius: var(--radius); border-left: 2px solid var(--accent); background: var(--accent-tint); }
-  .warn { border-left-color: var(--warn); background: rgb(251 191 36 / 0.08); }
-  .note > :last-child, .warn > :last-child { margin-bottom: 0; }
+.agent { margin: 0 0 2.5rem; padding: 1.25rem 1.4rem 1.4rem; background: var(--agent); border: 1px solid var(--agent-line); border-radius: 6px; }
+.agent p { margin-bottom: 0.9rem; }
+.agent .code { margin: 0; background-color: var(--raised); }
+.agent .code figcaption { background: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 6px); background-clip: padding-box; margin: 1px 1px 0; }
+.agent pre { max-height: 30rem; overflow: auto; }
 
-  .content table { width: 100%; border-collapse: collapse; margin: 0 0 1.25rem; font-size: 0.9rem; display: block; overflow-x: auto; }
-  .content th, .content td { text-align: left; vertical-align: top; padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--border); }
-  .content th { font-size: 0.78rem; color: var(--text-muted); white-space: nowrap; }
-  .content td code { white-space: nowrap; }
+.note, .warn { margin: 1.5rem 0; padding: 0.9rem 1.1rem; background: var(--warn); border: 1px solid var(--warn-line); }
+.note p:last-child, .warn p:last-child { margin: 0; }
+.table { margin: 1.1rem 0 1.5rem; overflow-x: auto; border: 1px solid var(--line); }
+table { width: 100%; border-collapse: collapse; font-size: 0.875rem; line-height: 1.6; }
+th, td { padding: 0.6rem 0.9rem; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+th { background: var(--side); color: var(--ink); font-weight: 600; }
+tr:last-child td { border-bottom: 0; }
+td:first-child code { overflow-wrap: normal; }
 
-  .steps { list-style: none; counter-reset: step; padding: 0; margin: 0 0 1.25rem; }
-  .steps > li { counter-increment: step; position: relative; padding: 0 0 1.5rem 2.5rem; }
-  .steps > li::before {
-    content: counter(step);
-    position: absolute; left: 0; top: 0;
-    width: 1.6rem; height: 1.6rem; border-radius: 50%;
-    background: var(--accent-tint); color: var(--accent-strong);
-    font-family: var(--font-mono); font-size: 0.8rem; font-weight: 600;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .steps > li:not(:last-child)::after {
-    content: ""; position: absolute; left: 0.78rem; top: 1.75rem; bottom: 0;
-    width: 1px; background: var(--border);
-  }
+.walk { margin: 0; padding: 0; list-style: none; }
+.walk > li { position: relative; margin: 0; padding: 0 0 1.25rem 2.9rem; }
+.walk > li::before { content: ''; position: absolute; left: 0.875rem; top: 2.4rem; bottom: 0; border-left: 1px solid var(--line); }
+.walk > li:last-child::before { display: none; }
+.walk h2 { margin: 0 0 0.9rem; font-size: 1.15rem; line-height: 1.8rem; }
+.walk > li > p { margin-bottom: 1rem; }
+.walk .number { position: absolute; left: 0; width: 1.8rem; height: 1.8rem; text-align: center; font: 0.875rem/1.8rem var(--mono); }
+.steps { padding-left: 1.4rem; }
 
-  /* ── Responsive ──────────────────────────── */
-  @media (max-width: 70rem) {
-    .shell { grid-template-columns: var(--sidebar-w) minmax(0, 1fr); }
-    .toc-column { display: none; }
-  }
-  @media (max-width: 52rem) {
-    .shell { grid-template-columns: minmax(0, 1fr); }
-    .sidebar { display: none; }
-    .main { padding: 1.75rem 1.25rem 3rem; }
-  }
+.turn { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3.5rem; }
+.turn a { padding: 0.8rem 1rem; background: var(--raised); border: 1px solid var(--line); color: var(--ink); font-weight: 550; text-decoration: none; }
+.turn a:hover { border-color: var(--link); }
+.turn a:last-child { text-align: right; }
+.turn small { display: block; color: var(--muted); font-weight: 400; }
 
-  :focus-visible { outline: 2px solid var(--accent-strong); outline-offset: 2px; }
-  .content h2 code, .content h1 code { font-size: 0.9em; }
-  .nav-label { margin: 0; }
-  .sidebar ul + .nav-label { margin-top: 1.5rem; }
-  .brand { white-space: nowrap; }
-  .code { position: relative; }
-  .copy { position: absolute; top: 0.5rem; right: 0.5rem; padding: 0.3rem 0.7rem; font: 500 0.78rem var(--font-sans); color: var(--text); background: var(--surface-2); border: 1px solid var(--border-strong); border-radius: 6px; cursor: pointer; }
-  .copy:hover { border-color: var(--accent); }
-  .content pre { padding-top: 2.6rem; }
-  .content pre.prompt { max-height: 32rem; overflow: auto; }
-  .content pre.prompt code { white-space: pre-wrap; }
+@media (max-width: 75rem) {
+  .grid { grid-template-columns: 15rem minmax(0, 1fr); }
+  .toc { display: none; }
+}
+@media (max-width: 52rem) {
+  .top { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .brand { border: 0; }
+  .brand span, .version, .top .cta, kbd { display: none; }
+  .actions { padding: 0 0.75rem; gap: 0.5rem; border: 0; }
+  .find { width: auto; justify-self: stretch; margin: 0; }
+  #menu { display: inline-flex; }
+  .grid { grid-template-columns: minmax(0, 1fr); }
+  .js .side { display: none; position: fixed; inset: 3.75rem 0 0; z-index: 4; height: auto; border: 0; }
+  .js .side.open { display: block; }
+  .side a { padding-block: 0.5rem; }
+  article { padding-top: 1.75rem; }
+  h1 { font-size: 1.7rem; }
+  .agent { padding: 1rem; }
+}
+@media print {
+  .top, .side, .toc, .turn, .copy { display: none; }
+  .grid { display: block; }
+  .js article { display: block; break-before: page; }
+}
 </style>
 </head>
 <body>
-<header class="topbar">
-  <a class="brand" href="#top"><span class="logo" aria-hidden="true"></span>Turnweave SDK</a>
-  <span class="brand-version">v0.1.2</span>
-  <div class="topbar-actions"><a href="#prompt">Prompt</a></div>
+<a class="skip" href="#content">Skip to content</a>
+<header class="top">
+  <a class="brand" href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c6 0 6 10 12 10h6M3 17c6 0 6-10 12-10h6"/></svg>Turnweave<span>Docs</span></a>
+  <div class="find">
+    <input id="search" type="search" placeholder="Search" aria-label="Search the documentation" autocomplete="off"><kbd>Ctrl K</kbd>
+    <div id="results" hidden></div>
+  </div>
+  <div class="actions"><span class="version">v0.1.2</span><button id="theme" type="button" aria-label="Switch between light and dark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.500 10.500Z"/></svg></button><a class="cta" href="#prompt">Full prompt</a><button id="menu" type="button" aria-expanded="false" aria-controls="nav">Menu</button></div>
 </header>
-<div class="shell" id="top">
-  <aside class="sidebar"><nav aria-label="Contents">
-    <p class="nav-label">Get started</p>
-    <ul><li><a href="#install">Installation</a></li><li><a href="#quickstart">Quickstart</a></li><li><a href="#how">How it works</a></li><li><a href="#chatbot">Complete chatbot</a></li></ul>
-    <p class="nav-label">Reference</p>
-    <ul><li><a href="#create-gateway">createGateway</a></li><li><a href="#stream">stream and run</a></li><li><a href="#tools">Defining tools</a></li><li><a href="#override">Controlling tool calls</a></li><li><a href="#approval">User approval</a></li><li><a href="#checkpoint">Duplicate writes</a></li><li><a href="#bounds">Limits and retries</a></li><li><a href="#long">Long conversations</a></li><li><a href="#config">Model configuration</a></li><li><a href="#errors">Error handling</a></li></ul>
-    <p class="nav-label">More</p>
-    <ul><li><a href="#coding">Coding agents</a></li><li><a href="#limits">Not included</a></li><li><a href="#prompt">Prompt template</a></li></ul>
-  </nav></aside>
-  <main class="main"><article class="content">
-<h1>Add an AI chatbot to your application</h1>
-<p class="lead">Install <code>@turnweave/gateway</code> and declare a model and tools. The SDK handles the agent loop, tool calls, streaming, retries, and limits. You keep control of the data, permissions, and chat history.</p>
-<div class="note"><p>This guide covers version <strong>0.1.2</strong>. See <a href="#limits">Not included in this version</a> for what is missing.</p></div>
-<p>Would you rather have an agent do the work? Copy the <a href="#prompt">prompt template</a> into Claude Code, Codex, or Cursor.</p>
+<div class="grid">
+<nav id="nav" class="side" aria-label="Documentation"><section><h2>Get started</h2><a href="#overview">Overview</a><a href="#install">Installation and quickstart</a><a href="#how">How a turn works</a><a href="#chatbot">Complete chatbot</a></section><section><h2>Build</h2><a href="#tools">Defining tools</a><a href="#override">Controlling tool calls</a><a href="#approval">Waiting for user approval</a><a href="#checkpoint">Preventing duplicate writes</a><a href="#long">Long conversations</a></section><section><h2>Reference</h2><a href="#create-gateway">createGateway</a><a href="#stream">stream and run</a><a href="#bounds">Limits and retries</a><a href="#config">Model configuration</a><a href="#errors">Error handling</a></section><section><h2>Agents</h2><a href="#coding">Coding agents</a><a href="#mcp">MCP servers</a><a href="#prompt">Full prompt</a></section></nav>
+<main id="content" tabindex="-1">
+<article id="overview"><p class="crumbs">Docs<span>›</span>Get started<span>›</span><b>Overview</b></p><h1>Add an AI chatbot to your application</h1><p class="lead">Turnweave is a stateless SDK for chatbots and coding agents. You declare a model and tools. The SDK runs the agent loop, streaming, retries, and limits, while your application keeps the data, permissions, and chat history.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>Evaluate whether @turnweave/gateway fits this project. Do not change any files yet.
 
-<h2 id="install">Installation</h2>
-<p>You need Node.js 22 or later and a project that uses ESM (<code>"type": "module"</code>). Install the package from npm:</p>
-<pre><code>npm install @turnweave/gateway</code></pre>
+1. Find the backend framework, the authentication, the database, and the services a chatbot could use.
+2. Check the requirements: Node.js 22 or later, ESM, and a Chat Completions-compatible endpoint.
+3. Propose the first use case: the tools it needs, whether each one reads or writes, and where the chat history would be stored.
+4. List anything that would block the integration, and the questions I have to answer.
+
+Package: https://www.npmjs.com/package/@turnweave/gateway (the unscoped "turnweave" package is unrelated).</code></pre></figure></section>
+<h2 id="packages">Packages</h2>
+<div class="table"><table><thead><tr><th>Package</th><th>Use it to</th></tr></thead><tbody>
+<tr><td><code>@turnweave/gateway</code></td><td>Run chat turns with streaming, tools, approvals, and recovery. No dependencies</td></tr>
+<tr><td><code>@turnweave/coding</code></td><td>Let an agent read, search, and edit a codebase and run commands. See <a href="#coding">Coding agents</a></td></tr>
+<tr><td><code>@turnweave/mcp</code></td><td>Give the model access to MCP servers. See <a href="#mcp">MCP servers</a></td></tr>
+</tbody></table></div>
+<h2 id="agent-prompts">Working with a coding agent</h2>
+<p>Every page of this guide starts with an <strong>agent prompt</strong> for that topic. Copy it into Claude Code, Codex, or Cursor in your own repository. To hand over the whole integration at once, use the <a href="#prompt">full prompt</a>.</p>
+<h2 id="limits">Not included in this version</h2>
+<div class="table"><table><thead><tr><th>Feature</th><th>Status</th></tr></thead><tbody>
+<tr><td>Dedicated adapters for Anthropic, Gemini, and OpenAI Responses</td><td>Not scheduled. Use a Chat Completions-compatible endpoint</td></tr>
+<tr><td>Conversation storage</td><td>Not planned. This belongs in your application</td></tr>
+</tbody></table></div>
+<nav class="turn" aria-label="Previous and next page"><span></span><a href="#install"><small>Next</small>Installation and quickstart</a></nav></article>
+<article id="install"><p class="crumbs">Docs<span>›</span>Get started<span>›</span><b>Installation and quickstart</b></p><h1>Installation and quickstart</h1><p class="lead">Install the package and stream your first answer. This takes a few minutes and one file.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>Install @turnweave/gateway in this project and prove that it works.
+
+1. Check that the project uses Node.js 22 or later and ESM. If it does not, stop and tell me.
+2. Run: npm install @turnweave/gateway (or the equivalent for our package manager). Keep the @turnweave/ scope.
+3. Read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+4. Create a small script on the backend that streams one answer to the terminal. Read CHAT_COMPLETIONS_URL, MODEL, and MODEL_KEY from the environment, and never hard-code a key.
+5. Add the variables to our example environment file, without values.
+
+Run the script if the variables are set. Otherwise give me the exact command.</code></pre></figure></section>
+<ol class="walk">
+<li><h2 id="step-install-1"><span class="number">1</span>Install the package</h2>
+<p>You need Node.js 22 or later and a project that uses ESM (<code>"type": "module"</code>).</p>
+<figure class="code"><figcaption>Terminal<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>npm install @turnweave/gateway</code></pre></figure>
 <p>Always include <code>@turnweave/</code>. The unscoped <code>turnweave</code> package on npm is an unrelated project.</p>
-<p>Run the SDK on your backend. Never call it from a browser, because that would expose your model key.</p>
+</li>
+<li><h2 id="quickstart"><span class="number">2</span>Create a script</h2>
+<figure class="code"><figcaption>quickstart.mjs<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { createGateway, ChatCompletionsAdapter } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
 
-<h2 id="quickstart">Quickstart</h2>
-<p>Create <code>quickstart.mjs</code>:</p>
-<pre><code>import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
-
-const ai = createGateway({
+<span class="keyword">const</span> ai = createGateway({
   model: process.env.MODEL,
-  provider: new ChatCompletionsAdapter({
+  provider: <span class="keyword">new</span> ChatCompletionsAdapter({
     endpoint: process.env.CHAT_COMPLETIONS_URL,
-    apiKey: process.env.MODEL_KEY, // omit if the endpoint needs no key
+    apiKey: process.env.MODEL_KEY, <span class="comment">// omit if the endpoint needs no key</span>
   }),
-  instructions: 'Keep your answers short.',
+  instructions: <span class="string">'Keep your answers short.'</span>,
 })
 
-for await (const event of ai.stream('Hello', undefined)) {
-  if (event.type === 'text-delta') process.stdout.write(event.text)
-}</code></pre>
-<p>Run it with your model, for example a local Ollama server:</p>
-<pre><code>CHAT_COMPLETIONS_URL=http://localhost:11434/v1/chat/completions \
-MODEL=qwen3 MODEL_KEY=ollama node quickstart.mjs</code></pre>
+<span class="keyword">for</span> <span class="keyword">await</span> (<span class="keyword">const</span> event <span class="keyword">of</span> ai.stream(<span class="string">'Hello'</span>, <span class="keyword">undefined</span>)) {
+  <span class="keyword">if</span> (event.type === <span class="string">'text-delta'</span>) process.stdout.write(event.text)
+}</code></pre></figure>
+</li>
+<li><h2 id="step-install-3"><span class="number">3</span>Run it with your model</h2>
+<p>For example, with a local Ollama server:</p>
+<figure class="code"><figcaption>Terminal<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>CHAT_COMPLETIONS_URL=http://localhost:11434/v1/chat/completions \
+MODEL=qwen3 MODEL_KEY=ollama node quickstart.mjs</code></pre></figure>
 <p>The answer appears in your terminal as it is generated.</p>
+</li>
+</ol>
+<div class="warn"><p><strong>Run the SDK on your backend.</strong> Never call it from a browser, because that would expose your model key.</p></div>
+<nav class="turn" aria-label="Previous and next page"><a href="#overview"><small>Previous</small>Overview</a><a href="#how"><small>Next</small>How a turn works</a></nav></article>
+<article id="how"><p class="crumbs">Docs<span>›</span>Get started<span>›</span><b>How a turn works</b></p><h1>How a turn works</h1><p class="lead">A turn starts with a question from the user and ends when the model has answered it. In between, the model may call tools several times.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
 
-<h2 id="how">How a turn works</h2>
+Then explain how a chat turn would run in this project. Do not change any files.
+
+- Trace one realistic question from the HTTP request to the final answer: authentication, loading the history, the model, each tool, saving, and the response.
+- For every step, name the existing file or function that would be involved, or say that it is missing.
+- Mark where identity comes from, and where a user could reach data of another user.</code></pre></figure></section>
+<h2 id="how-steps">Steps</h2>
 <ol class="steps">
 <li><p>The SDK sends the system prompt, conversation, and tool descriptions to the model, and retries if the model is overloaded.</p></li>
 <li><p>It passes each piece of text to you as soon as it arrives.</p></li>
 <li><p>If the model calls a tool, the SDK assembles the arguments, validates them against the schema, checks permissions, calls your function, and returns the result to the model. If the tool fails, the model is told so that it can correct itself.</p></li>
 <li><p>This repeats until the model finishes its answer. The SDK then emits <code>done</code> with the updated conversation.</p></li>
 </ol>
+<h2 id="how-what-stays-in-your-application">What stays in your application</h2>
 <p>The SDK does not store conversations and does not read configuration files or environment variables. Create the gateway once and share it between all users.</p>
+<nav class="turn" aria-label="Previous and next page"><a href="#install"><small>Previous</small>Installation and quickstart</a><a href="#chatbot"><small>Next</small>Complete chatbot</a></nav></article>
+<article id="chatbot"><p class="crumbs">Docs<span>›</span>Get started<span>›</span><b>Complete chatbot</b></p><h1>Complete chatbot</h1><p class="lead">Look up orders, remember the conversation, stream to the browser, and stop the model when the user closes the tab.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md. Then read the example in node_modules/@turnweave/gateway/examples/chatbot (assistant.ts, server.ts, client.ts).
 
-<h2 id="chatbot">Complete chatbot</h2>
-<p>This example looks up orders, remembers the conversation, streams to the browser, and stops the model when the user closes the tab.</p>
-<h3>1. Assistant and tool</h3>
-<p><code>assistant.ts</code>:</p>
-<pre><code>import { ChatCompletionsAdapter, createGateway, type ModelMessage, type ReadTool } from '@turnweave/gateway'
+Build a chatbot like it in this project:
+- Purpose: &lt;what users should be able to ask&gt;
+- Data to look up: &lt;existing service or function&gt;
 
-export type Principal = { tenantId: string; userId: string }
+Requirements:
+- Use our framework, authentication, and database instead of the demo parts at the top of server.ts.
+- The conversation key includes the tenant and the user. Save messages only after done.
+- Stream events to the UI, but never send messages or error details to the browser.
+- Abort the turn when the client disconnects.
+- Test with a fake provider: a lookup, a second turn with history, and a user who must not see data of another tenant.</code></pre></figure></section>
+<ol class="walk">
+<li><h2 id="step-chatbot-1"><span class="number">1</span>Assistant and tool</h2>
+<figure class="code"><figcaption>assistant.ts<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { ChatCompletionsAdapter, createGateway, <span class="keyword">type</span> ModelMessage, <span class="keyword">type</span> ReadTool } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
 
-/** Replace this with your existing service. It must check permissions on each record. */
-export interface OrderService {
+<span class="keyword">export</span> <span class="keyword">type</span> Principal = { tenantId: string; userId: string }
+
+<span class="comment">/** Replace this with your existing service. It must check permissions on each record. */</span>
+<span class="keyword">export</span> <span class="keyword">interface</span> OrderService {
   status(code: string, actor: Principal, signal: AbortSignal): Promise&lt;string&gt;
 }
 
-/** Create it once at startup and share it between all users. */
-export function createAssistant(orders: OrderService, config: { endpoint: string; apiKey?: string; model: string }) {
-  const ordersFind: ReadTool&lt;Principal&gt; = {
-    name: 'orders_find',
-    description: 'Look up the status of an order by the number the customer provides, such as ORD001',
-    effect: 'read',
+<span class="comment">/** Create it once at startup and share it between all users. */</span>
+<span class="keyword">export</span> <span class="keyword">function</span> createAssistant(orders: OrderService, config: { endpoint: string; apiKey?: string; model: string }) {
+  <span class="keyword">const</span> ordersFind: ReadTool&lt;Principal&gt; = {
+    name: <span class="string">'orders_find'</span>,
+    description: <span class="string">'Look up the status of an order by the number the customer provides, such as ORD001'</span>,
+    effect: <span class="string">'read'</span>,
     inputSchema: {
-      type: 'object',
-      properties: { code: { type: 'string', pattern: '^ORD\\d+$', description: 'Order number' } },
-      required: ['code'],
-      additionalProperties: false,
+      type: <span class="string">'object'</span>,
+      properties: { code: { type: <span class="string">'string'</span>, pattern: <span class="string">'^ORD\\d+$'</span>, description: <span class="string">'Order number'</span> } },
+      required: [<span class="string">'code'</span>],
+      additionalProperties: <span class="keyword">false</span>,
     },
     execute: (input, principal, signal) =&gt; orders.status(String(input.code), principal, signal),
   }
 
-  return createGateway&lt;Principal&gt;({
+  <span class="keyword">return</span> createGateway&lt;Principal&gt;({
     model: config.model,
-    provider: new ChatCompletionsAdapter({
+    provider: <span class="keyword">new</span> ChatCompletionsAdapter({
       endpoint: config.endpoint,
       ...(config.apiKey &amp;&amp; { apiKey: config.apiKey }),
     }),
-    instructions: 'You are a sales assistant. Only discuss an order after looking it up with the tool.',
+    instructions: <span class="string">'You are a sales assistant. Only discuss an order after looking it up with the tool.'</span>,
     tools: [ordersFind],
-    limits: { deadlineMs: 120_000 },
-    onToolError: (error, call) =&gt; console.error(`Tool ${call.name} failed`, error),
+    limits: { deadlineMs: <span class="number">120_000</span> },
+    onToolError: (error, call) =&gt; console.error(<span class="string">`Tool ${call.name} failed`</span>, error),
   })
 }
 
-/** Keeps the most recent turns. Cuts right before a question, so that no tool call is separated from its result. */
-export function recentTurns(messages: readonly ModelMessage[], turns: number): ModelMessage[] {
-  const questions = messages.flatMap((message, index) =&gt; (message.role === 'user' ? [index] : []))
-  return messages.slice(questions.at(-turns) ?? 0)
-}</code></pre>
-<h3>2. Streaming endpoint</h3>
-<p><code>server.ts</code>. Replace the three parts at the top with your own service, authentication, and database.</p>
-<pre><code>import { createServer, type IncomingMessage } from 'node:http'
-import type { ModelMessage } from '@turnweave/gateway'
-import { createAssistant, recentTurns, type OrderService, type Principal } from './assistant.ts'
+<span class="comment">/** Keeps the most recent turns. Cuts right before a question, so that no tool call is separated from its result. */</span>
+<span class="keyword">export</span> <span class="keyword">function</span> recentTurns(messages: readonly ModelMessage[], turns: number): ModelMessage[] {
+  <span class="keyword">const</span> questions = messages.flatMap((message, index) =&gt; (message.role === <span class="string">'user'</span> ? [index] : []))
+  <span class="keyword">return</span> messages.slice(questions.at(-turns) ?? <span class="number">0</span>)
+}</code></pre></figure>
+</li>
+<li><h2 id="step-chatbot-2"><span class="number">2</span>Streaming endpoint</h2>
+<p>Replace the three parts at the top with your own service, authentication, and database.</p>
+<figure class="code"><figcaption>server.ts<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { createServer, <span class="keyword">type</span> IncomingMessage } <span class="keyword">from</span> <span class="string">'node:http'</span>
+<span class="keyword">import</span> <span class="keyword">type</span> { ModelMessage } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
+<span class="keyword">import</span> { createAssistant, recentTurns, <span class="keyword">type</span> OrderService, <span class="keyword">type</span> Principal } <span class="keyword">from</span> <span class="string">'./assistant.ts'</span>
 
-// ── Replace these three parts with your own systems ─────────────────
-const orders: OrderService = {
-  async status(code, actor) {
-    return actor.tenantId === 'store_a' &amp;&amp; code === 'ORD001' ? 'ORD001: Processing' : 'Order not found'
+<span class="comment">// ── Replace these three parts with your own systems ─────────────────</span>
+<span class="keyword">const</span> orders: OrderService = {
+  <span class="keyword">async</span> status(code, actor) {
+    <span class="keyword">return</span> actor.tenantId === <span class="string">'store_a'</span> &amp;&amp; code === <span class="string">'ORD001'</span> ? <span class="string">'ORD001: Processing'</span> : <span class="string">'Order not found'</span>
   },
 }
-/** Take the identity from a verified session, never from the request body. */
-async function authenticate(req: IncomingMessage): Promise&lt;Principal | undefined&gt; {
-  return req.headers.authorization === 'Bearer demo' ? { tenantId: 'store_a', userId: 'u_1' } : undefined
+<span class="comment">/** Take the identity from a verified session, never from the request body. */</span>
+<span class="keyword">async</span> <span class="keyword">function</span> authenticate(req: IncomingMessage): Promise&lt;Principal | <span class="keyword">undefined</span>&gt; {
+  <span class="keyword">return</span> req.headers.authorization === <span class="string">'Bearer demo'</span> ? { tenantId: <span class="string">'store_a'</span>, userId: <span class="string">'u_1'</span> } : <span class="keyword">undefined</span>
 }
-/** The demo keeps the history in memory. Use your database in production. */
-const conversations = new Map&lt;string, ModelMessage[]&gt;()
-// ─────────────────────────────────────────────────────────────────────
+<span class="comment">/** The demo keeps the history in memory. Use your database in production. */</span>
+<span class="keyword">const</span> conversations = <span class="keyword">new</span> Map&lt;string, ModelMessage[]&gt;()
+<span class="comment">// ─────────────────────────────────────────────────────────────────────</span>
 
-const assistant = createAssistant(orders, {
+<span class="keyword">const</span> assistant = createAssistant(orders, {
   endpoint: process.env.CHAT_COMPLETIONS_URL!,
   apiKey: process.env.MODEL_KEY,
   model: process.env.MODEL!,
 })
 
-async function readMessage(req: IncomingMessage): Promise&lt;{ conversationId: string; message: string } | undefined&gt; {
-  let raw = ''
-  for await (const chunk of req.setEncoding('utf8')) {
+<span class="keyword">async</span> <span class="keyword">function</span> readMessage(req: IncomingMessage): Promise&lt;{ conversationId: string; message: string } | <span class="keyword">undefined</span>&gt; {
+  <span class="keyword">let</span> raw = <span class="string">''</span>
+  <span class="keyword">for</span> <span class="keyword">await</span> (<span class="keyword">const</span> chunk <span class="keyword">of</span> req.setEncoding(<span class="string">'utf8'</span>)) {
     raw += chunk
-    if (raw.length &gt; 32_000) return undefined
+    <span class="keyword">if</span> (raw.length &gt; <span class="number">32_000</span>) <span class="keyword">return</span> <span class="keyword">undefined</span>
   }
-  try {
-    const { conversationId, message } = JSON.parse(raw)
-    if (typeof conversationId === 'string' &amp;&amp; typeof message === 'string' &amp;&amp; message.trim()) return { conversationId, message }
-  } catch {
-    /* answered with 400 below */
+  <span class="keyword">try</span> {
+    <span class="keyword">const</span> { conversationId, message } = JSON.parse(raw)
+    <span class="keyword">if</span> (typeof conversationId === <span class="string">'string'</span> &amp;&amp; typeof message === <span class="string">'string'</span> &amp;&amp; message.trim()) <span class="keyword">return</span> { conversationId, message }
+  } <span class="keyword">catch</span> {
+    <span class="comment">/* answered with 400 below */</span>
   }
 }
 
-export const server = createServer(async (req, res) =&gt; {
-  if (req.method !== 'POST' || req.url !== '/chat') return void res.writeHead(404).end()
-  const principal = await authenticate(req)
-  if (!principal) return void res.writeHead(401).end()
-  const body = await readMessage(req)
-  if (!body) return void res.writeHead(400).end()
+<span class="keyword">export</span> <span class="keyword">const</span> server = createServer(<span class="keyword">async</span> (req, res) =&gt; {
+  <span class="keyword">if</span> (req.method !== <span class="string">'POST'</span> || req.url !== <span class="string">'/chat'</span>) <span class="keyword">return</span> <span class="keyword">void</span> res.writeHead(<span class="number">404</span>).end()
+  <span class="keyword">const</span> principal = <span class="keyword">await</span> authenticate(req)
+  <span class="keyword">if</span> (!principal) <span class="keyword">return</span> <span class="keyword">void</span> res.writeHead(<span class="number">401</span>).end()
+  <span class="keyword">const</span> body = <span class="keyword">await</span> readMessage(req)
+  <span class="keyword">if</span> (!body) <span class="keyword">return</span> <span class="keyword">void</span> res.writeHead(<span class="number">400</span>).end()
 
-  // Stop the model and the tools when the user closes the tab.
-  const abort = new AbortController()
-  res.on('close', () =&gt; abort.abort())
-  res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache' })
-  const send = (event: object) =&gt; res.write(`data: ${JSON.stringify(event)}\n\n`)
+  <span class="comment">// Stop the model and the tools when the user closes the tab.</span>
+  <span class="keyword">const</span> abort = <span class="keyword">new</span> AbortController()
+  res.on(<span class="string">'close'</span>, () =&gt; abort.abort())
+  res.writeHead(<span class="number">200</span>, { <span class="string">'Content-Type'</span>: <span class="string">'text/event-stream; charset=utf-8'</span>, <span class="string">'Cache-Control'</span>: <span class="string">'no-cache'</span> })
+  <span class="keyword">const</span> send = (event: object) =&gt; res.write(<span class="string">`data: ${JSON.stringify(event)}\n\n`</span>)
 
-  // The key includes the tenant and user, so knowing the ID of another conversation does not give access to it.
-  const key = JSON.stringify([principal.tenantId, principal.userId, body.conversationId])
-  const history = recentTurns(conversations.get(key) ?? [], 20)
-  const messages: ModelMessage[] = [...history, { role: 'user', content: body.message }]
-  try {
-    for await (const event of assistant.stream({ messages, context: principal, signal: abort.signal })) {
-      if (event.type === 'done') {
-        // Only save completed turns. messages contains tool results, so it is not sent to the browser.
+  <span class="comment">// The key includes the tenant and user, so knowing the ID of another conversation does not give access to it.</span>
+  <span class="keyword">const</span> key = JSON.stringify([principal.tenantId, principal.userId, body.conversationId])
+  <span class="keyword">const</span> history = recentTurns(conversations.get(key) ?? [], <span class="number">20</span>)
+  <span class="keyword">const</span> messages: ModelMessage[] = [...history, { role: <span class="string">'user'</span>, content: body.message }]
+  <span class="keyword">try</span> {
+    <span class="keyword">for</span> <span class="keyword">await</span> (<span class="keyword">const</span> event <span class="keyword">of</span> assistant.stream({ messages, context: principal, signal: abort.signal })) {
+      <span class="keyword">if</span> (event.type === <span class="string">'done'</span>) {
+        <span class="comment">// Only save completed turns. messages contains tool results, so it is not sent to the browser.</span>
         conversations.set(key, event.messages)
-        send({ type: 'done' })
-      } else send(event)
+        send({ type: <span class="string">'done'</span> })
+      } <span class="keyword">else</span> send(event)
     }
-  } catch (error) {
-    if (!abort.signal.aborted) {
+  } <span class="keyword">catch</span> (error) {
+    <span class="keyword">if</span> (!abort.signal.aborted) {
       console.error(error)
-      send({ type: 'error', message: 'Something went wrong. Please try again.' })
+      send({ type: <span class="string">'error'</span>, message: <span class="string">'Something went wrong. Please try again.'</span> })
     }
   }
   res.end()
 })
 
-server.listen(Number(process.env.PORT ?? 3000))</code></pre>
+server.listen(Number(process.env.PORT ?? <span class="number">3000</span>))</code></pre></figure>
 <p>Run <code>node server.ts</code> with Node.js 22.18 or later, or <code>npx tsx server.ts</code>. Set <code>CHAT_COMPLETIONS_URL</code> and <code>MODEL</code> as in the quickstart.</p>
-<h3>3. Calling it from the UI</h3>
-<p><code>client.ts</code> runs in the browser:</p>
-<pre><code>type ChatEvent =
-  | { type: 'text-delta'; text: string; round: number }
-  | { type: 'tool-call'; id: string; name: string }
-  | { type: 'tool-result'; id: string; name: string; ok: boolean; data?: unknown }
-  | { type: 'usage'; usage: object }
-  | { type: 'done' }
-  | { type: 'error'; message: string }
+</li>
+<li><h2 id="step-chatbot-3"><span class="number">3</span>Calling it from the UI</h2>
+<p>This file runs in the browser:</p>
+<figure class="code"><figcaption>client.ts<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">type</span> ChatEvent =
+  | { type: <span class="string">'text-delta'</span>; text: string; round: number }
+  | { type: <span class="string">'tool-call'</span>; id: string; name: string }
+  | { type: <span class="string">'tool-result'</span>; id: string; name: string; ok: boolean; data?: unknown }
+  | { type: <span class="string">'usage'</span>; usage: object }
+  | { type: <span class="string">'done'</span> }
+  | { type: <span class="string">'error'</span>; message: string }
 
-export async function chat(
+<span class="keyword">export</span> <span class="keyword">async</span> <span class="keyword">function</span> chat(
   url: string,
   token: string,
   body: { conversationId: string; message: string },
-  onEvent: (event: ChatEvent) =&gt; void,
+  onEvent: (event: ChatEvent) =&gt; <span class="keyword">void</span>,
   signal?: AbortSignal,
-): Promise&lt;void&gt; {
-  const response = await fetch(url, {
-    method: 'POST',
+): Promise&lt;<span class="keyword">void</span>&gt; {
+  <span class="keyword">const</span> response = <span class="keyword">await</span> fetch(url, {
+    method: <span class="string">'POST'</span>,
     signal,
     body: JSON.stringify(body),
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    headers: { <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span>, Authorization: <span class="string">`Bearer ${token}`</span> },
   })
-  if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`)
-  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
-  let buffer = ''
-  for (;;) {
-    const { value, done } = await reader.read()
-    if (done) return
+  <span class="keyword">if</span> (!response.ok || !response.body) <span class="keyword">throw</span> <span class="keyword">new</span> Error(<span class="string">`HTTP ${response.status}`</span>)
+  <span class="keyword">const</span> reader = response.body.pipeThrough(<span class="keyword">new</span> TextDecoderStream()).getReader()
+  <span class="keyword">let</span> buffer = <span class="string">''</span>
+  <span class="keyword">for</span> (;;) {
+    <span class="keyword">const</span> { value, done } = <span class="keyword">await</span> reader.read()
+    <span class="keyword">if</span> (done) <span class="keyword">return</span>
     buffer += value
-    const parts = buffer.split('\n\n')
+    <span class="keyword">const</span> parts = buffer.split(<span class="string">'\n\n'</span>)
     buffer = parts.pop()!
-    for (const part of parts) onEvent(JSON.parse(part.slice('data: '.length)))
+    <span class="keyword">for</span> (<span class="keyword">const</span> part <span class="keyword">of</span> parts) onEvent(JSON.parse(part.slice(<span class="string">'data: '</span>.length)))
   }
-}</code></pre>
+}</code></pre></figure>
+</li>
+</ol>
 <div class="warn"><p><strong>Your service enforces permissions.</strong> The model can send any order number. The lookup function must check that the user in <code>context</code> is allowed to see the record.</p></div>
+<nav class="turn" aria-label="Previous and next page"><a href="#how"><small>Previous</small>How a turn works</a><a href="#tools"><small>Next</small>Defining tools</a></nav></article>
+<article id="tools"><p class="crumbs">Docs<span>›</span>Build<span>›</span><b>Defining tools</b></p><h1>Defining tools</h1><p class="lead">A tool is a function of your backend that the model may call. You describe it, and the SDK validates the arguments and runs it.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
 
-<h2 id="create-gateway"><code>createGateway</code></h2>
-<table><thead><tr><th>Option</th><th>Default</th><th>Description</th></tr></thead><tbody>
+Then turn this existing function into a tool: &lt;file and function&gt;
+
+- Write a description that tells the model when to use the tool, with an example of the input.
+- Declare effect: 'write' if it changes anything at all. Otherwise use 'read'.
+- Set additionalProperties: false and required in the inputSchema. Do not use $ref or allOf.
+- Take the user from context, never from the arguments, and check permissions on every record.
+- Return only the fields that the model needs. Put data for the UI in data.
+- Pass signal on to database and network calls.
+
+Test valid input, invalid input, no result, and a record that belongs to someone else.</code></pre></figure></section>
+<div class="table"><table><thead><tr><th>Field</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>name</code></td><td>A unique name, such as <code>orders_find</code></td></tr>
+<tr><td><code>description</code></td><td>Tells the model when to use the tool. A clear description leads to better choices</td></tr>
+<tr><td><code>effect</code></td><td><code>'read'</code>, or <code>'write'</code> if the tool changes anything. <code>write</code> tools require <code>authorize</code></td></tr>
+<tr><td><code>inputSchema</code></td><td>JSON Schema of the arguments</td></tr>
+<tr><td><code>execute</code></td><td><code>(input, context, signal)</code>, returning a Promise of a string or <code>{ content, data, isError }</code>. Omit it for tools that <a href="#approval">run in the browser</a></td></tr>
+</tbody></table></div>
+<p>The model only reads <code>content</code>. <code>data</code> is included in the <code>tool-result</code> event, so that you can render a table or card. Use <code>isError: true</code> to report a business error in your own words.</p>
+<div class="warn"><p><code>effect</code> is your declaration. The SDK cannot verify what your function does. If a turn breaks off after a tool has written, the write is not rolled back, so make sure that tools that write are safe to call again.</p></div>
+<h2 id="schema">Schema</h2>
+<p>Supported keywords are <code>type</code>, <code>properties</code>, <code>required</code>, <code>additionalProperties</code>, <code>propertyNames</code>, <code>items</code>, <code>enum</code>, <code>const</code>, <code>anyOf</code>, <code>oneOf</code>, <code>pattern</code>, and limits on numbers, lengths, and item counts. <code>format</code> is only a hint for the model. Other keywords, such as <code>$ref</code>, cause an error at startup.</p>
+<p>With Zod 4, generate the schema from Zod and let Zod fill in the defaults:</p>
+<figure class="code"><figcaption>TypeScript<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> Input = z.object({ code: z.string().regex(/^ORD\d+$/), limit: z.number().int().max(<span class="number">50</span>).default(<span class="number">10</span>) })
+
+<span class="keyword">const</span> tool: ReadTool&lt;Principal&gt; = {
+  name: <span class="string">'orders_find'</span>, description: <span class="string">'Look up orders'</span>, effect: <span class="string">'read'</span>,
+  inputSchema: z.toJSONSchema(Input, { io: <span class="string">'input'</span> }),
+  execute: (input, principal, signal) =&gt; orders.find(Input.parse(input), principal, signal),
+}</code></pre></figure>
+<nav class="turn" aria-label="Previous and next page"><a href="#chatbot"><small>Previous</small>Complete chatbot</a><a href="#override"><small>Next</small>Controlling tool calls</a></nav></article>
+<article id="override"><p class="crumbs">Docs<span>›</span>Build<span>›</span><b>Controlling tool calls</b></p><h1>Controlling tool calls</h1><p class="lead">Hooks let you change arguments, check permissions, mask results, and log errors, without writing your own loop.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+
+Then add control over tool calls to our gateway:
+- authorize: connect it to our existing permission check. Deny with a reason that the model can explain to the user.
+- afterTool: mask &lt;card numbers, emails, or other personal data&gt; before results reach the model.
+- onToolError: send the actual error to our logger with the tool name.
+
+Do not modify the shared tool definitions. Use overrides if one deployment needs a different implementation. Test that a denied call never runs the tool, and that masked values do not reach the fake provider.</code></pre></figure></section>
+<figure class="code"><figcaption>TypeScript<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> ai = createGateway&lt;Principal&gt;({
+  model, provider,
+  tools: sharedTools,
+  overrides: { read_file: { execute: ({ path }, user) =&gt; s3.read(user, String(path)) } },
+  beforeTool: <span class="keyword">async</span> call =&gt; ({ arguments: { ...call.arguments, limit: <span class="number">20</span> } }),
+  authorize: <span class="keyword">async</span> (call, tool, user) =&gt; <span class="keyword">await</span> mayUse(user, call) ? <span class="string">'allow'</span> : { deny: <span class="string">'You can only view your own orders.'</span> },
+  afterTool: <span class="keyword">async</span> (call, result) =&gt; ({ ...result, content: maskCards(result.content) }),
+  onToolError: (error, call) =&gt; logger.error({ tool: call.name, error }),
+})</code></pre></figure>
+<h2 id="override-hooks">Hooks</h2>
+<div class="table"><table><thead><tr><th>Option</th><th>Use</th></tr></thead><tbody>
+<tr><td><code>overrides</code></td><td>Replaces <code>execute</code>, <code>description</code>, or <code>inputSchema</code> of a tool. The original is not modified. An unknown name causes an error at startup</td></tr>
+<tr><td><code>beforeTool</code></td><td>Returns <code>{ arguments }</code> to change the arguments, <code>{ output }</code> to answer in place of the tool, or nothing</td></tr>
+<tr><td><code>authorize</code></td><td>Returns <code>'allow'</code>, <code>'ask'</code> to <a href="#approval">ask the user</a>, or <code>{ deny: reason }</code>. The reason is sent to the model</td></tr>
+<tr><td><code>afterTool</code></td><td>Shortens or masks the result before it is sent to the model</td></tr>
+<tr><td><code>onToolError</code></td><td>Receives the actual error when a tool or hook fails. The model only learns that the tool failed</td></tr>
+</tbody></table></div>
+<h2 id="override-order-of-execution">Order of execution</h2>
+<p>The order is <code>beforeTool</code>, <code>authorize</code>, the tool, <code>afterTool</code>. <code>authorize</code> always sees the final arguments, so changing them cannot bypass permissions. If a hook throws, the tool does not run or its result does not reach the model.</p>
+<nav class="turn" aria-label="Previous and next page"><a href="#tools"><small>Previous</small>Defining tools</a><a href="#approval"><small>Next</small>Waiting for user approval</a></nav></article>
+<article id="approval"><p class="crumbs">Docs<span>›</span>Build<span>›</span><b>Waiting for user approval</b></p><h1>Waiting for user approval</h1><p class="lead">Pause the turn before a sensitive action, ask the user, and resume it later, in any process.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md. Then read node_modules/@turnweave/gateway/examples/chatbot/approval.ts.
+
+Require approval from the user before these tools run: &lt;tool names&gt;
+
+- authorize returns 'ask' for them.
+- Store state (JSON) on the server with the conversation. Send only the run ID and pending to the browser.
+- Add an endpoint that accepts the run ID and a decision for each callId. Read and delete state in a single database operation, so that a double click runs the tool once.
+- Build the UI that shows what will happen, using the arguments in pending.
+- If the user asks something else, continue with the messages of suspended and discard state.
+
+Test approve, reject, approving twice, and a decision by a different user.</code></pre></figure></section>
+<p>When <code>authorize</code> returns <code>'ask'</code>, the turn pauses and ends with <code>suspended</code>. Save <code>state</code>, show <code>pending</code> to the user, and close the request. Once the user decides, another request resumes the turn, even on a different server or after a restart.</p>
+<h2 id="approval-example">Example</h2>
+<figure class="code"><figcaption>approval.ts<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { createGateway, <span class="keyword">type</span> GatewayResult, <span class="keyword">type</span> ModelMessage, <span class="keyword">type</span> ProviderAdapter, <span class="keyword">type</span> RunState, <span class="keyword">type</span> Tool } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
+<span class="keyword">import</span> <span class="keyword">type</span> { Principal } <span class="keyword">from</span> <span class="string">'./assistant.ts'</span>
+
+<span class="comment">/** Replace this with a table in your database. The `chat` key must include the tenant and user. */</span>
+<span class="keyword">export</span> <span class="keyword">interface</span> ChatStore {
+  load(chat: string): Promise&lt;ModelMessage[]&gt;
+  <span class="comment">/** Overwrites both, so a new question discards the turn that is waiting. */</span>
+  save(chat: string, messages: ModelMessage[], waiting?: RunState): Promise&lt;<span class="keyword">void</span>&gt;
+  <span class="comment">/** Reads and deletes in one statement, such as `UPDATE ... RETURNING`, so that only one request gets it if the user clicks twice. */</span>
+  takeWaiting(chat: string, runId: string): Promise&lt;RunState | <span class="keyword">undefined</span>&gt;
+}
+
+<span class="keyword">export</span> <span class="keyword">function</span> createOrderDesk(
+  provider: ProviderAdapter,
+  model: string,
+  store: ChatStore,
+  cancel: (code: string, user: Principal) =&gt; Promise&lt;string&gt;,
+) {
+  <span class="keyword">const</span> ordersCancel: Tool&lt;Principal&gt; = {
+    name: <span class="string">'orders_cancel'</span>,
+    description: <span class="string">'Cancel an order by its number. The user is asked to confirm first, so call this whenever they request it'</span>,
+    effect: <span class="string">'write'</span>,
+    inputSchema: { type: <span class="string">'object'</span>, properties: { code: { type: <span class="string">'string'</span>, pattern: <span class="string">'^ORD\\d+$'</span> } }, required: [<span class="string">'code'</span>], additionalProperties: <span class="keyword">false</span> },
+    execute: ({ code }, user) =&gt; cancel(String(code), user),
+  }
+  <span class="keyword">const</span> ai = createGateway&lt;Principal&gt;({
+    model,
+    provider,
+    instructions: <span class="string">'You are a sales assistant.'</span>,
+    tools: [ordersCancel],
+    authorize: (_call, tool) =&gt; (tool.effect === <span class="string">'write'</span> ? <span class="string">'ask'</span> : <span class="string">'allow'</span>),
+  })
+  <span class="keyword">const</span> keyOf = (user: Principal, conversationId: string) =&gt; JSON.stringify([user.tenantId, user.userId, conversationId])
+
+  <span class="comment">/** Returns the answer or what needs approval to the browser. `state` and `messages` stay on the server. */</span>
+  <span class="keyword">async</span> <span class="keyword">function</span> finish(chat: string, result: GatewayResult) {
+    <span class="keyword">const</span> waiting = result.type === <span class="string">'suspended'</span> ? result : <span class="keyword">undefined</span>
+    <span class="keyword">await</span> store.save(chat, result.messages, waiting?.state)
+    <span class="keyword">return</span> { text: result.text, ...(waiting &amp;&amp; { runId: waiting.state.runId, pending: waiting.pending }) }
+  }
+
+  <span class="keyword">return</span> {
+    <span class="keyword">async</span> ask(user: Principal, conversationId: string, question: string) {
+      <span class="keyword">const</span> chat = keyOf(user, conversationId)
+      <span class="keyword">const</span> messages: ModelMessage[] = [...(<span class="keyword">await</span> store.load(chat)), { role: <span class="string">'user'</span>, content: question }]
+      <span class="keyword">return</span> finish(chat, <span class="keyword">await</span> ai.run({ messages, context: user }))
+    },
+
+    <span class="comment">/** Called when the user clicks a button. `approved` contains the ID of every tool call in `pending`. */</span>
+    <span class="keyword">async</span> decide(user: Principal, conversationId: string, runId: string, approved: Record&lt;string, boolean&gt;) {
+      <span class="keyword">const</span> chat = keyOf(user, conversationId)
+      <span class="keyword">const</span> state = <span class="keyword">await</span> store.takeWaiting(chat, runId)
+      <span class="keyword">if</span> (!state) <span class="keyword">return</span> <span class="keyword">undefined</span> <span class="comment">// Already decided, or the conversation has moved on</span>
+      <span class="keyword">const</span> decisions = Object.entries(approved).map(([callId, yes]) =&gt; ({ callId, type: yes ? (<span class="string">'approve'</span> <span class="keyword">as</span> <span class="keyword">const</span>) : (<span class="string">'reject'</span> <span class="keyword">as</span> <span class="keyword">const</span>) }))
+      <span class="keyword">return</span> finish(chat, <span class="keyword">await</span> ai.run({ state, decisions, context: user }))
+    },
+  }
+}</code></pre></figure>
+<h2 id="approval-decisions">Decisions</h2>
+<div class="table"><table><thead><tr><th>Decision</th><th>Effect</th></tr></thead><tbody>
+<tr><td><code>{ callId, type: 'approve' }</code></td><td>The tool runs with exactly the arguments shown in <code>pending</code></td></tr>
+<tr><td><code>{ callId, type: 'reject', reason }</code></td><td>The tool does not run, and the model is told. <code>reason</code> is optional</td></tr>
+<tr><td><code>{ callId, type: 'result', output }</code></td><td>The result of a tool that ran in the browser, or what you found out when it was <a href="#checkpoint">unclear whether a tool had written</a></td></tr>
+</tbody></table></div>
+<h2 id="approval-behavior-to-know-about">Behavior to know about</h2>
+<ul>
+<li><strong>If the user asks something else instead of deciding,</strong> continue with the <code>messages</code> of <code>suspended</code> and discard <code>state</code>. The model knows that the action was not performed.</li>
+<li><strong><code>authorize</code> is called again on resume.</strong> If a permission was revoked in the meantime, <code>deny</code> takes precedence. <code>beforeTool</code> does not run again.</li>
+<li><strong>Several tool calls in one turn</strong> run in the order given by the model. Calls that follow a pending call also wait. If a decision is missing, the turn pauses again and keeps the decisions already made in the new <code>state</code>.</li>
+<li><strong>Tools that run in the browser</strong> are declared without <code>execute</code>. The turn pauses with <code>reason: 'client-tool'</code>.</li>
+<li><code>maxRounds</code>, <code>maxToolCalls</code>, and <code>usage</code> apply to the whole turn. <code>deadlineMs</code> applies to each request and does not include the time spent waiting.</li>
+</ul>
+<div class="warn"><p><strong>Keep <code>state</code> on the server.</strong> Anyone who can change it decides which tools run. Accept only the turn ID, <code>callId</code>, and the decision from the browser.</p><p><strong>A server can crash while a tool is writing.</strong> See <a href="#checkpoint">Preventing duplicate writes</a>.</p></div>
+<nav class="turn" aria-label="Previous and next page"><a href="#override"><small>Previous</small>Controlling tool calls</a><a href="#checkpoint"><small>Next</small>Preventing duplicate writes</a></nav></article>
+<article id="checkpoint"><p class="crumbs">Docs<span>›</span>Build<span>›</span><b>Preventing duplicate writes</b></p><h1>Preventing duplicate writes</h1><p class="lead">A server can crash while a tool is writing. Checkpoints tell you what completed, so that a refund is never paid twice.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md. Then read node_modules/@turnweave/gateway/examples/chatbot/checkpoint.ts.
+
+Make this tool safe against crashes and repeated calls: &lt;tool name&gt;
+
+- Store operationKey with the record it creates, under a UNIQUE constraint. For an existing key, return the earlier result.
+- Save state in onCheckpoint, overwriting the previous one. Remove it when the turn is complete.
+- Add a recovery job for turns whose process has died. Only one worker may take each turn.
+- For calls with reason 'unknown-outcome', look up operationKey. Send result if it was written, and approve if it was not.
+- Give the tool a toolTimeoutMs that is long enough.
+
+Test a crash before the write and a crash after it. In both cases exactly one record must exist. If we have nowhere to store the key, stop and tell me.</code></pre></figure></section>
+<p>If a server crashes while a tool is writing, nobody knows whether the write went through. Running the tool again could refund a customer twice. Set <code>onCheckpoint</code> to save the turn around every <code>write</code> tool. The SDK then asks you what happened instead of running the tool again.</p>
+<h2 id="checkpoint-example">Example</h2>
+<figure class="code"><figcaption>checkpoint.ts<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { createGateway, <span class="keyword">type</span> Decision, <span class="keyword">type</span> GatewayResult, <span class="keyword">type</span> ProviderAdapter, <span class="keyword">type</span> RunState, <span class="keyword">type</span> Tool } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
+
+<span class="keyword">export</span> <span class="keyword">interface</span> Turn {
+  turnId: string
+  tenantId: string
+}
+
+<span class="comment">/** A table of running turns in your database. */</span>
+<span class="keyword">export</span> <span class="keyword">interface</span> TurnStore {
+  save(turnId: string, state: RunState): Promise&lt;<span class="keyword">void</span>&gt;
+  load(turnId: string): Promise&lt;RunState | <span class="keyword">undefined</span>&gt;
+  remove(turnId: string): Promise&lt;<span class="keyword">void</span>&gt;
+}
+
+<span class="keyword">export</span> <span class="keyword">interface</span> Payments {
+  <span class="comment">/** Stores `key` with the transaction, under a UNIQUE constraint. For an existing key, it returns the earlier result and does not refund again. */</span>
+  refund(code: string, tenantId: string, key: string): Promise&lt;string&gt;
+  <span class="comment">/** The result of the transaction with this `key`, if it took place. */</span>
+  find(tenantId: string, key: string): Promise&lt;string | <span class="keyword">undefined</span>&gt;
+}
+
+<span class="keyword">export</span> <span class="keyword">function</span> createRefundDesk(provider: ProviderAdapter, model: string, store: TurnStore, payments: Payments) {
+  <span class="keyword">const</span> refund: Tool&lt;Turn&gt; = {
+    name: <span class="string">'orders_refund'</span>,
+    description: <span class="string">'Refund an order by its number'</span>,
+    effect: <span class="string">'write'</span>,
+    inputSchema: { type: <span class="string">'object'</span>, properties: { code: { type: <span class="string">'string'</span>, pattern: <span class="string">'^ORD\\d+$'</span> } }, required: [<span class="string">'code'</span>], additionalProperties: <span class="keyword">false</span> },
+    execute: ({ code }, { tenantId }, _signal, { operationKey }) =&gt; payments.refund(String(code), tenantId, operationKey),
+  }
+  <span class="keyword">const</span> ai = createGateway&lt;Turn&gt;({
+    model,
+    provider,
+    tools: [refund],
+    authorize: () =&gt; <span class="string">'allow'</span>, <span class="comment">// Replace with your own permission check</span>
+    onCheckpoint: (state, { turnId }) =&gt; store.save(turnId, state),
+  })
+
+  <span class="keyword">async</span> <span class="keyword">function</span> finish({ turnId }: Turn, result: GatewayResult) {
+    <span class="comment">// Save result.messages to the conversation here, before removing the turn.</span>
+    <span class="keyword">await</span> store.remove(turnId)
+    <span class="keyword">return</span> result.text
+  }
+
+  <span class="keyword">return</span> {
+    ask: <span class="keyword">async</span> (turn: Turn, question: string) =&gt; finish(turn, <span class="keyword">await</span> ai.run({ messages: [{ role: <span class="string">'user'</span>, content: question }], context: turn })),
+
+    <span class="comment">/** Call this for every turn left in the table whose process has died. Only one caller may handle each turn. */</span>
+    <span class="keyword">async</span> recover(turn: Turn) {
+      <span class="keyword">const</span> state = <span class="keyword">await</span> store.load(turn.turnId)
+      <span class="keyword">if</span> (!state) <span class="keyword">return</span> <span class="keyword">undefined</span>
+      <span class="keyword">const</span> result = <span class="keyword">await</span> ai.run({ state, decisions: [], context: turn })
+      <span class="keyword">if</span> (result.type === <span class="string">'done'</span>) <span class="keyword">return</span> finish(turn, result)
+      <span class="keyword">const</span> decisions = <span class="keyword">await</span> Promise.all(
+        result.pending.map(<span class="keyword">async</span> ({ id: callId, operationKey }): Promise&lt;Decision&gt; =&gt; {
+          <span class="keyword">const</span> output = <span class="keyword">await</span> payments.find(turn.tenantId, operationKey)
+          <span class="comment">// Run it again if there is no transaction. This is safe because `refund` does not repeat a key.</span>
+          <span class="keyword">return</span> output === <span class="keyword">undefined</span> ? { callId, type: <span class="string">'approve'</span> } : { callId, type: <span class="string">'result'</span>, output }
+        }),
+      )
+      <span class="keyword">return</span> finish(turn, <span class="keyword">await</span> ai.run({ state: result.state, decisions, context: turn }))
+    },
+  }
+}</code></pre></figure>
+<h2 id="checkpoint-recovering-after-a-crash">Recovering after a crash</h2>
+<ol>
+<li><strong>Before a tool runs</strong>, the SDK waits for <code>onCheckpoint</code>. If it throws, the turn ends and the tool does not run. The SDK also saves as soon as the model calls a tool that writes, so a crash while <code>authorize</code> waits for the user does not require another model request.</li>
+<li><strong>After a crash</strong>, call <code>ai.run({ state, decisions: [], context })</code> with the last saved <code>state</code>. The interrupted tool is in <code>pending</code> with <code>reason: 'unknown-outcome'</code>.</li>
+<li><strong>Look up <code>operationKey</code></strong> in your system. If the write went through, send <code>result</code>. If it did not, send <code>approve</code>, and the tool runs again with the same key. If you cannot find out, send <code>reject</code>, and the model tells the user that the outcome is unknown.</li>
+</ol>
+<h2 id="checkpoint-behavior-to-know-about">Behavior to know about</h2>
+<ul>
+<li><strong><code>operationKey</code></strong> is in the fourth argument of the tool: <code>execute(input, context, signal, { callId, operationKey })</code>. It is 64 characters long and stays the same when the same call runs again, so you can use it as an <code>Idempotency-Key</code>.</li>
+<li><strong>If the user asks something else instead of resuming,</strong> get the conversation from <code>conversationOf(state)</code>, append the new question, and discard <code>state</code>. The model knows which tools completed and which outcomes are unknown.</li>
+<li><strong>If the model fails after a tool has written,</strong> resume from <code>state</code> in the same way. The result of the tool is already there, so it does not run again.</li>
+<li>A tool that exceeds <code>toolTimeoutMs</code> counts as failed, not as <code>unknown-outcome</code>, although it may still complete the write. Give tools that write enough time.</li>
+</ul>
+<div class="warn"><p><strong>The SDK alone does not guarantee exactly-once writes.</strong> Your backend must reject duplicate <code>operationKey</code> values, and only one request may resume a given <code>state</code>.</p></div>
+<nav class="turn" aria-label="Previous and next page"><a href="#approval"><small>Previous</small>Waiting for user approval</a><a href="#long"><small>Next</small>Long conversations</a></nav></article>
+<article id="long"><p class="crumbs">Docs<span>›</span>Build<span>›</span><b>Long conversations</b></p><h1>Long conversations</h1><p class="lead">Compaction keeps a conversation within the context window of the model, without losing the current question.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
+
+Then turn on compaction for our chatbot.
+
+- Find the context window of the model we use, and set maxInputTokens to about 80% of it.
+- Save done.messages for the next turn as before. It is then the compacted conversation.
+- If the UI shows old messages, store a separate full copy for display.
+- Remove any code of ours that cuts or summarizes the history.
+- Optional: add a button that calls ai.compact between two turns.
+
+Test with a low maxInputTokens and a fake provider: the turn completes, and the current question reaches the model unchanged.</code></pre></figure></section>
+<figure class="code"><figcaption>TypeScript<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>createGateway({
+  model, provider,
+  compaction: { maxInputTokens: <span class="number">100_000</span> }, <span class="comment">// about 80% of the model's context window</span>
+})</code></pre></figure>
+<h2 id="long-what-the-sdk-does">What the SDK does</h2>
+<p>By default, the SDK sends the full history, so a long enough conversation exceeds the limit of the model. With <code>compaction</code>, whenever a request would exceed <code>maxInputTokens</code>, the SDK replaces long results of earlier tool calls with a note. If the request is still above half of the limit, the SDK asks the model to summarize the older part. The current question and the latest steps are always kept verbatim.</p>
+<div class="warn"><p><strong><code>done.messages</code> is then the compacted conversation.</strong> Save it for the next turn as usual. To show users the full conversation, store a separate copy.</p></div>
+<p>Token counts are estimates, calibrated with the numbers that the provider reports. A summary requires an additional model call, which is added to <code>done.usage</code> but does not count toward <code>maxRounds</code>. If summarizing fails, the turn continues. <code>maxInputTokens</code> also accepts a function, <code>(context) =&gt; number | undefined</code>, where <code>undefined</code> turns compaction off for that turn.</p>
+<h2 id="long-compacting-on-demand">Compacting on demand</h2>
+<p>To summarize on demand, for example when the user clicks a button, call this between two turns:</p>
+<figure class="code"><figcaption>TypeScript<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> { messages, summarized } = <span class="keyword">await</span> ai.compact({ messages: history, focus: <span class="string">'order ORD001'</span>, signal })</code></pre></figure>
+<p><code>focus</code> is optional. <code>compact</code> keeps the last message unchanged, works even if <code>compaction</code> is off, and throws if the model fails.</p>
+<h2 id="long-showing-context-usage">Showing context usage</h2>
+<p>To display context usage, call <code>await ai.contextUsage({ messages, context, totalTokens })</code>. It returns the tokens used by the prompt, each tool, the conversation, tool calls, and tool results, without calling the model. <code>totalTokens</code> is optional and is the number that the provider last reported. The split between the parts is an estimate.</p>
+<nav class="turn" aria-label="Previous and next page"><a href="#checkpoint"><small>Previous</small>Preventing duplicate writes</a><a href="#create-gateway"><small>Next</small>createGateway</a></nav></article>
+<article id="create-gateway"><p class="crumbs">Docs<span>›</span>Reference<span>›</span><b>createGateway</b></p><h1><code>createGateway</code></h1><p class="lead">Creates the gateway. Call it once at startup and share it between all users.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md. Then compare it with the options table for createGateway in node_modules/@turnweave/gateway/dist/gateway.d.ts.
+
+Review how this project calls createGateway. Report first, and wait for my OK before changing anything:
+- Is it created once, instead of on every request?
+- Do all write tools have authorize, and is onCheckpoint set?
+- Is onToolError connected to our logging?
+- Do the limits fit our use case, and is a deadline set?
+- Is the model key read from the environment on the server only?</code></pre></figure></section>
+<h2 id="create-gateway-options">Options</h2>
+<div class="table"><table><thead><tr><th>Option</th><th>Default</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>model</code></td><td>Required</td><td>Model name, passed to the provider unchanged</td></tr>
 <tr><td><code>provider</code></td><td>Required</td><td><code>ChatCompletionsAdapter</code>, or an object with a <code>stream(request, signal)</code> function</td></tr>
 <tr><td><code>instructions</code></td><td>None</td><td>System prompt: a string, or a function that receives <code>context</code> and returns a string. It is not part of <code>messages</code></td></tr>
@@ -369,20 +712,30 @@ export async function chat(
 <tr><td><code>compaction</code></td><td>Off</td><td>Shortens long conversations. See <a href="#long">Long conversations</a></td></tr>
 <tr><td><code>limits</code></td><td>See <a href="#bounds">Limits and retries</a></td><td>Number of rounds and tool calls, time, and output size</td></tr>
 <tr><td><code>retry</code></td><td>2 retries</td><td>Retries when the model is overloaded. Set <code>false</code> to disable</td></tr>
-</tbody></table>
+</tbody></table></div>
+<nav class="turn" aria-label="Previous and next page"><a href="#long"><small>Previous</small>Long conversations</a><a href="#stream"><small>Next</small>stream and run</a></nav></article>
+<article id="stream"><p class="crumbs">Docs<span>›</span>Reference<span>›</span><b>stream and run</b></p><h1><code>ai.stream</code> and <code>ai.run</code></h1><p class="lead">Run one turn. <code>stream</code> yields events as they happen, and <code>run</code> returns only the final one.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
 
-<h2 id="stream"><code>ai.stream</code> and <code>ai.run</code></h2>
-<pre><code>for await (const event of ai.stream({ messages, context, signal })) { /* ... */ }
+Then connect the event stream to our UI:
+- Append text-delta to the answer. Show a status while a tool runs, between tool-call and tool-result.
+- Handle both endings, done and suspended. A failure makes the iterator throw, and there is no error event.
+- Send { type: 'done' } to the browser without messages, because messages contains tool results.
+- Save done.messages unmodified, including providerState.
+- Let the user stop an answer by aborting the signal.
 
-const { text, messages: next, usage } = await ai.run({ messages, context, signal })</code></pre>
+Test with a fake provider that streams text, calls a tool, and then fails in the middle of an answer.</code></pre></figure></section>
+<figure class="code"><figcaption>TypeScript<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">for</span> <span class="keyword">await</span> (<span class="keyword">const</span> event <span class="keyword">of</span> ai.stream({ messages, context, signal })) { <span class="comment">/* ... */</span> }
+
+<span class="keyword">const</span> { text, messages: next, usage } = <span class="keyword">await</span> ai.run({ messages, context, signal })</code></pre></figure>
 <p><code>run</code> takes the same arguments and returns the final event directly, either <code>done</code> or <code>suspended</code>. Use it when you do not need streaming. For a single question without history, call <code>ai.stream('question', context, signal)</code>.</p>
-<table><thead><tr><th>Argument</th><th>Description</th></tr></thead><tbody>
+<div class="table"><table><thead><tr><th>Argument</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>messages</code></td><td>The conversation, ending with the new question <code>{ role: 'user', content }</code>. <code>system</code> messages are not accepted</td></tr>
 <tr><td><code>context</code></td><td>Data for your tools, usually the authenticated user. It is not sent to the model. Pass <code>undefined</code> if you do not need it</td></tr>
 <tr><td><code>signal</code></td><td>Optional <code>AbortSignal</code> that stops the model and the tools</td></tr>
-</tbody></table>
-<h3>Events</h3>
-<table><thead><tr><th>Event</th><th>Fields</th><th>Use</th></tr></thead><tbody>
+</tbody></table></div>
+<h2 id="events">Events</h2>
+<div class="table"><table><thead><tr><th>Event</th><th>Fields</th><th>Use</th></tr></thead><tbody>
 <tr><td><code>text-delta</code></td><td><code>text</code>, <code>round</code></td><td>Append it to the answer on screen. <code>round</code> increases after each round of tool calls, so you can tell introductory text from the answer</td></tr>
 <tr><td><code>tool-call</code></td><td><code>id</code>, <code>name</code></td><td>Show a “looking up” status. The SDK calls the tool, so do not call it yourself. Arguments are omitted because events often go straight to the browser. To display them, pass a callback in <code>context</code> and call it from <code>beforeTool</code></td></tr>
 <tr><td><code>tool-result</code></td><td><code>id</code>, <code>name</code>, <code>ok</code>, <code>data</code></td><td>Clear the status. <code>data</code> is what the tool returned for the UI</td></tr>
@@ -390,313 +743,187 @@ const { text, messages: next, usage } = await ai.run({ messages, context, signal
 <tr><td><code>compaction</code></td><td><code>summarized</code>, <code>beforeTokens</code>, <code>afterTokens</code></td><td>The history has been compacted. Only emitted if <code>compaction</code> is on</td></tr>
 <tr><td><code>done</code></td><td><code>text</code>, <code>messages</code>, <code>usage</code></td><td>The turn is complete. Save <code>messages</code> for the next turn</td></tr>
 <tr><td><code>suspended</code></td><td><code>text</code>, <code>messages</code>, <code>usage</code>, <code>state</code>, <code>pending</code></td><td>Emitted instead of <code>done</code> when the turn waits for the user. See <a href="#approval">Waiting for user approval</a></td></tr>
-</tbody></table>
+</tbody></table></div>
 <p>On failure, the <code>for await</code> loop throws, and neither <code>done</code> nor <code>suspended</code> is emitted.</p>
-<h3>History</h3>
+<h2 id="history">History</h2>
 <p>Save <code>done.messages</code> unmodified. On the next turn, append the new question and pass it back. If you need to shorten the history, cut right before a <code>user</code> message, as <code>recentTurns</code> does above. The SDK rejects a history in which a tool call is separated from its result.</p>
 <div class="warn"><p><strong>Keep <code>messages</code> on the server.</strong> It contains tool results. Do not send it to the browser, and do not accept the array from the browser.</p></div>
+<nav class="turn" aria-label="Previous and next page"><a href="#create-gateway"><small>Previous</small>createGateway</a><a href="#bounds"><small>Next</small>Limits and retries</a></nav></article>
+<article id="bounds"><p class="crumbs">Docs<span>›</span>Reference<span>›</span><b>Limits and retries</b></p><h1>Limits and retries</h1><p class="lead">Every turn has limits on rounds, tool calls, time, and output, so that a confused model cannot run forever.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
 
-<h2 id="tools">Defining tools</h2>
-<table><thead><tr><th>Field</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>name</code></td><td>A unique name, such as <code>orders_find</code></td></tr>
-<tr><td><code>description</code></td><td>Tells the model when to use the tool. A clear description leads to better choices</td></tr>
-<tr><td><code>effect</code></td><td><code>'read'</code>, or <code>'write'</code> if the tool changes anything. <code>write</code> tools require <code>authorize</code></td></tr>
-<tr><td><code>inputSchema</code></td><td>JSON Schema of the arguments</td></tr>
-<tr><td><code>execute</code></td><td><code>(input, context, signal)</code>, returning a Promise of a string or <code>{ content, data, isError }</code>. Omit it for tools that <a href="#approval">run in the browser</a></td></tr>
-</tbody></table>
-<p>The model only reads <code>content</code>. <code>data</code> is included in the <code>tool-result</code> event, so that you can render a table or card. Use <code>isError: true</code> to report a business error in your own words.</p>
-<div class="warn"><p><code>effect</code> is your declaration. The SDK cannot verify what your function does. If a turn breaks off after a tool has written, the write is not rolled back, so make sure that tools that write are safe to call again.</p></div>
-<h3>Schema</h3>
-<p>Supported keywords are <code>type</code>, <code>properties</code>, <code>required</code>, <code>additionalProperties</code>, <code>propertyNames</code>, <code>items</code>, <code>enum</code>, <code>const</code>, <code>anyOf</code>, <code>oneOf</code>, <code>pattern</code>, and limits on numbers, lengths, and item counts. <code>format</code> is only a hint for the model. Other keywords, such as <code>$ref</code>, cause an error at startup.</p>
-<p>With Zod 4, generate the schema from Zod and let Zod fill in the defaults:</p>
-<pre><code>const Input = z.object({ code: z.string().regex(/^ORD\d+$/), limit: z.number().int().max(50).default(10) })
+Then choose limits and retries for our chatbot.
 
-const tool: ReadTool&lt;Principal&gt; = {
-  name: 'orders_find', description: 'Look up orders', effect: 'read',
-  inputSchema: z.toJSONSchema(Input, { io: 'input' }),
-  execute: (input, principal, signal) =&gt; orders.find(Input.parse(input), principal, signal),
-}</code></pre>
+- Look at our tools: how many rounds does a realistic question need, and how long does the slowest tool take?
+- Set maxRounds, maxToolCalls, toolTimeoutMs, and deadlineMs accordingly. Keep deadlineMs below the timeout of our server or proxy.
+- Handle LimitError with a friendly message, and log its code.
+- Remove our own retries around the gateway, because the SDK already retries.
 
-<h2 id="override">Controlling tool calls</h2>
-<pre><code>const ai = createGateway&lt;Principal&gt;({
+Explain each value in one sentence.</code></pre></figure></section>
+<figure class="code"><figcaption>TypeScript<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>createGateway({
   model, provider,
-  tools: sharedTools,
-  overrides: { read_file: { execute: ({ path }, user) =&gt; s3.read(user, String(path)) } },
-  beforeTool: async call =&gt; ({ arguments: { ...call.arguments, limit: 20 } }),
-  authorize: async (call, tool, user) =&gt; await mayUse(user, call) ? 'allow' : { deny: 'You can only view your own orders.' },
-  afterTool: async (call, result) =&gt; ({ ...result, content: maskCards(result.content) }),
-  onToolError: (error, call) =&gt; logger.error({ tool: call.name, error }),
-})</code></pre>
-<table><thead><tr><th>Option</th><th>Use</th></tr></thead><tbody>
-<tr><td><code>overrides</code></td><td>Replaces <code>execute</code>, <code>description</code>, or <code>inputSchema</code> of a tool. The original is not modified. An unknown name causes an error at startup</td></tr>
-<tr><td><code>beforeTool</code></td><td>Returns <code>{ arguments }</code> to change the arguments, <code>{ output }</code> to answer in place of the tool, or nothing</td></tr>
-<tr><td><code>authorize</code></td><td>Returns <code>'allow'</code>, <code>'ask'</code> to <a href="#approval">ask the user</a>, or <code>{ deny: reason }</code>. The reason is sent to the model</td></tr>
-<tr><td><code>afterTool</code></td><td>Shortens or masks the result before it is sent to the model</td></tr>
-<tr><td><code>onToolError</code></td><td>Receives the actual error when a tool or hook fails. The model only learns that the tool failed</td></tr>
-</tbody></table>
-<p>The order is <code>beforeTool</code>, <code>authorize</code>, the tool, <code>afterTool</code>. <code>authorize</code> always sees the final arguments, so changing them cannot bypass permissions. If a hook throws, the tool does not run or its result does not reach the model.</p>
-
-<h2 id="approval">Waiting for user approval</h2>
-<p>When <code>authorize</code> returns <code>'ask'</code>, the turn pauses and ends with <code>suspended</code>. Save <code>state</code>, show <code>pending</code> to the user, and close the request. Once the user decides, another request resumes the turn, even on a different server or after a restart.</p>
-<pre><code>import { createGateway, type GatewayResult, type ModelMessage, type ProviderAdapter, type RunState, type Tool } from '@turnweave/gateway'
-import type { Principal } from './assistant.ts'
-
-/** Replace this with a table in your database. The `chat` key must include the tenant and user. */
-export interface ChatStore {
-  load(chat: string): Promise&lt;ModelMessage[]&gt;
-  /** Overwrites both, so a new question discards the turn that is waiting. */
-  save(chat: string, messages: ModelMessage[], waiting?: RunState): Promise&lt;void&gt;
-  /** Reads and deletes in one statement, such as `UPDATE ... RETURNING`, so that only one request gets it if the user clicks twice. */
-  takeWaiting(chat: string, runId: string): Promise&lt;RunState | undefined&gt;
-}
-
-export function createOrderDesk(
-  provider: ProviderAdapter,
-  model: string,
-  store: ChatStore,
-  cancel: (code: string, user: Principal) =&gt; Promise&lt;string&gt;,
-) {
-  const ordersCancel: Tool&lt;Principal&gt; = {
-    name: 'orders_cancel',
-    description: 'Cancel an order by its number. The user is asked to confirm first, so call this whenever they request it',
-    effect: 'write',
-    inputSchema: { type: 'object', properties: { code: { type: 'string', pattern: '^ORD\\d+$' } }, required: ['code'], additionalProperties: false },
-    execute: ({ code }, user) =&gt; cancel(String(code), user),
-  }
-  const ai = createGateway&lt;Principal&gt;({
-    model,
-    provider,
-    instructions: 'You are a sales assistant.',
-    tools: [ordersCancel],
-    authorize: (_call, tool) =&gt; (tool.effect === 'write' ? 'ask' : 'allow'),
-  })
-  const keyOf = (user: Principal, conversationId: string) =&gt; JSON.stringify([user.tenantId, user.userId, conversationId])
-
-  /** Returns the answer or what needs approval to the browser. `state` and `messages` stay on the server. */
-  async function finish(chat: string, result: GatewayResult) {
-    const waiting = result.type === 'suspended' ? result : undefined
-    await store.save(chat, result.messages, waiting?.state)
-    return { text: result.text, ...(waiting &amp;&amp; { runId: waiting.state.runId, pending: waiting.pending }) }
-  }
-
-  return {
-    async ask(user: Principal, conversationId: string, question: string) {
-      const chat = keyOf(user, conversationId)
-      const messages: ModelMessage[] = [...(await store.load(chat)), { role: 'user', content: question }]
-      return finish(chat, await ai.run({ messages, context: user }))
-    },
-
-    /** Called when the user clicks a button. `approved` contains the ID of every tool call in `pending`. */
-    async decide(user: Principal, conversationId: string, runId: string, approved: Record&lt;string, boolean&gt;) {
-      const chat = keyOf(user, conversationId)
-      const state = await store.takeWaiting(chat, runId)
-      if (!state) return undefined // Already decided, or the conversation has moved on
-      const decisions = Object.entries(approved).map(([callId, yes]) =&gt; ({ callId, type: yes ? ('approve' as const) : ('reject' as const) }))
-      return finish(chat, await ai.run({ state, decisions, context: user }))
-    },
-  }
-}</code></pre>
-<table><thead><tr><th>Decision</th><th>Effect</th></tr></thead><tbody>
-<tr><td><code>{ callId, type: 'approve' }</code></td><td>The tool runs with exactly the arguments shown in <code>pending</code></td></tr>
-<tr><td><code>{ callId, type: 'reject', reason }</code></td><td>The tool does not run, and the model is told. <code>reason</code> is optional</td></tr>
-<tr><td><code>{ callId, type: 'result', output }</code></td><td>The result of a tool that ran in the browser, or what you found out when it was <a href="#checkpoint">unclear whether a tool had written</a></td></tr>
-</tbody></table>
-<ul>
-<li><strong>If the user asks something else instead of deciding,</strong> continue with the <code>messages</code> of <code>suspended</code> and discard <code>state</code>. The model knows that the action was not performed.</li>
-<li><strong><code>authorize</code> is called again on resume.</strong> If a permission was revoked in the meantime, <code>deny</code> takes precedence. <code>beforeTool</code> does not run again.</li>
-<li><strong>Several tool calls in one turn</strong> run in the order given by the model. Calls that follow a pending call also wait. If a decision is missing, the turn pauses again and keeps the decisions already made in the new <code>state</code>.</li>
-<li><strong>Tools that run in the browser</strong> are declared without <code>execute</code>. The turn pauses with <code>reason: 'client-tool'</code>.</li>
-<li><code>maxRounds</code>, <code>maxToolCalls</code>, and <code>usage</code> apply to the whole turn. <code>deadlineMs</code> applies to each request and does not include the time spent waiting.</li>
-</ul>
-<div class="warn"><p><strong>Keep <code>state</code> on the server.</strong> Anyone who can change it decides which tools run. Accept only the turn ID, <code>callId</code>, and the decision from the browser.</p><p><strong>A server can crash while a tool is writing.</strong> See <a href="#checkpoint">Preventing duplicate writes</a>.</p></div>
-
-<h2 id="checkpoint">Preventing duplicate writes</h2>
-<p>If a server crashes while a tool is writing, nobody knows whether the write went through. Running the tool again could refund a customer twice. Set <code>onCheckpoint</code> to save the turn around every <code>write</code> tool. The SDK then asks you what happened instead of running the tool again.</p>
-<pre><code>import { createGateway, type Decision, type GatewayResult, type ProviderAdapter, type RunState, type Tool } from '@turnweave/gateway'
-
-export interface Turn {
-  turnId: string
-  tenantId: string
-}
-
-/** A table of running turns in your database. */
-export interface TurnStore {
-  save(turnId: string, state: RunState): Promise&lt;void&gt;
-  load(turnId: string): Promise&lt;RunState | undefined&gt;
-  remove(turnId: string): Promise&lt;void&gt;
-}
-
-export interface Payments {
-  /** Stores `key` with the transaction, under a UNIQUE constraint. For an existing key, it returns the earlier result and does not refund again. */
-  refund(code: string, tenantId: string, key: string): Promise&lt;string&gt;
-  /** The result of the transaction with this `key`, if it took place. */
-  find(tenantId: string, key: string): Promise&lt;string | undefined&gt;
-}
-
-export function createRefundDesk(provider: ProviderAdapter, model: string, store: TurnStore, payments: Payments) {
-  const refund: Tool&lt;Turn&gt; = {
-    name: 'orders_refund',
-    description: 'Refund an order by its number',
-    effect: 'write',
-    inputSchema: { type: 'object', properties: { code: { type: 'string', pattern: '^ORD\\d+$' } }, required: ['code'], additionalProperties: false },
-    execute: ({ code }, { tenantId }, _signal, { operationKey }) =&gt; payments.refund(String(code), tenantId, operationKey),
-  }
-  const ai = createGateway&lt;Turn&gt;({
-    model,
-    provider,
-    tools: [refund],
-    authorize: () =&gt; 'allow', // Replace with your own permission check
-    onCheckpoint: (state, { turnId }) =&gt; store.save(turnId, state),
-  })
-
-  async function finish({ turnId }: Turn, result: GatewayResult) {
-    // Save result.messages to the conversation here, before removing the turn.
-    await store.remove(turnId)
-    return result.text
-  }
-
-  return {
-    ask: async (turn: Turn, question: string) =&gt; finish(turn, await ai.run({ messages: [{ role: 'user', content: question }], context: turn })),
-
-    /** Call this for every turn left in the table whose process has died. Only one caller may handle each turn. */
-    async recover(turn: Turn) {
-      const state = await store.load(turn.turnId)
-      if (!state) return undefined
-      const result = await ai.run({ state, decisions: [], context: turn })
-      if (result.type === 'done') return finish(turn, result)
-      const decisions = await Promise.all(
-        result.pending.map(async ({ id: callId, operationKey }): Promise&lt;Decision&gt; =&gt; {
-          const output = await payments.find(turn.tenantId, operationKey)
-          // Run it again if there is no transaction. This is safe because `refund` does not repeat a key.
-          return output === undefined ? { callId, type: 'approve' } : { callId, type: 'result', output }
-        }),
-      )
-      return finish(turn, await ai.run({ state: result.state, decisions, context: turn }))
-    },
-  }
-}</code></pre>
-<ol>
-<li><strong>Before a tool runs</strong>, the SDK waits for <code>onCheckpoint</code>. If it throws, the turn ends and the tool does not run. The SDK also saves as soon as the model calls a tool that writes, so a crash while <code>authorize</code> waits for the user does not require another model request.</li>
-<li><strong>After a crash</strong>, call <code>ai.run({ state, decisions: [], context })</code> with the last saved <code>state</code>. The interrupted tool is in <code>pending</code> with <code>reason: 'unknown-outcome'</code>.</li>
-<li><strong>Look up <code>operationKey</code></strong> in your system. If the write went through, send <code>result</code>. If it did not, send <code>approve</code>, and the tool runs again with the same key. If you cannot find out, send <code>reject</code>, and the model tells the user that the outcome is unknown.</li>
-</ol>
-<ul>
-<li><strong><code>operationKey</code></strong> is in the fourth argument of the tool: <code>execute(input, context, signal, { callId, operationKey })</code>. It is 64 characters long and stays the same when the same call runs again, so you can use it as an <code>Idempotency-Key</code>.</li>
-<li><strong>If the user asks something else instead of resuming,</strong> get the conversation from <code>conversationOf(state)</code>, append the new question, and discard <code>state</code>. The model knows which tools completed and which outcomes are unknown.</li>
-<li><strong>If the model fails after a tool has written,</strong> resume from <code>state</code> in the same way. The result of the tool is already there, so it does not run again.</li>
-<li>A tool that exceeds <code>toolTimeoutMs</code> counts as failed, not as <code>unknown-outcome</code>, although it may still complete the write. Give tools that write enough time.</li>
-</ul>
-<div class="warn"><p><strong>The SDK alone does not guarantee exactly-once writes.</strong> Your backend must reject duplicate <code>operationKey</code> values, and only one request may resume a given <code>state</code>.</p></div>
-
-<h2 id="bounds">Limits and retries</h2>
-<pre><code>createGateway({
-  model, provider,
-  limits: { maxRounds: 8, toolTimeoutMs: 10_000, deadlineMs: 120_000 },
-  retry: { maxRetries: 3 },
-})</code></pre>
-<table><thead><tr><th><code>limits</code></th><th>Default</th><th>Description</th></tr></thead><tbody>
+  limits: { maxRounds: <span class="number">8</span>, toolTimeoutMs: <span class="number">10_000</span>, deadlineMs: <span class="number">120_000</span> },
+  retry: { maxRetries: <span class="number">3</span> },
+})</code></pre></figure>
+<h2 id="bounds-limits">Limits</h2>
+<div class="table"><table><thead><tr><th><code>limits</code></th><th>Default</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>maxRounds</code></td><td>5</td><td>Number of model calls, including the final answer. Throws <code>LimitError</code> when exceeded</td></tr>
 <tr><td><code>maxToolCalls</code></td><td>20</td><td>Total number of tool calls in the turn. Throws <code>LimitError</code> when exceeded</td></tr>
 <tr><td><code>maxOutputTokens</code></td><td>Set by the provider</td><td>Length of each model reply. Throws <code>LimitError</code> when exceeded</td></tr>
 <tr><td><code>deadlineMs</code></td><td>None</td><td>Duration of the whole turn, including the time you spend reading the stream. Throws <code>LimitError</code> when exceeded</td></tr>
 <tr><td><code>toolTimeoutMs</code></td><td>30000</td><td>Duration of each tool call. When exceeded, the model is told that the tool failed and the turn continues</td></tr>
 <tr><td><code>maxToolOutputBytes</code></td><td>32768</td><td>Size of a tool result. The excess is cut off, and the model is told</td></tr>
-</tbody></table>
+</tbody></table></div>
 <p>The adapter sends <code>maxOutputTokens</code> as <code>max_tokens</code>. If your model does not accept that name, do not set this limit.</p>
-<table><thead><tr><th><code>retry</code></th><th>Default</th><th>Description</th></tr></thead><tbody>
+<h2 id="bounds-retries">Retries</h2>
+<div class="table"><table><thead><tr><th><code>retry</code></th><th>Default</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>maxRetries</code></td><td>2</td><td>Number of retries for each model call</td></tr>
 <tr><td><code>baseDelayMs</code></td><td>500</td><td>First delay, which doubles after each attempt. A delay requested by the provider takes precedence</td></tr>
 <tr><td><code>maxDelayMs</code></td><td>8000</td><td>Longest delay. If the provider requests more, the SDK reports the error immediately</td></tr>
-</tbody></table>
+</tbody></table></div>
 <p>The SDK only retries errors that are likely to be temporary, and only if nothing of that reply has been emitted. Users never see repeated text.</p>
+<nav class="turn" aria-label="Previous and next page"><a href="#stream"><small>Previous</small>stream and run</a><a href="#config"><small>Next</small>Model configuration</a></nav></article>
+<article id="config"><p class="crumbs">Docs<span>›</span>Reference<span>›</span><b>Model configuration</b></p><h1>Model configuration</h1><p class="lead">Connect any endpoint that is compatible with Chat Completions and supports streaming and tool calls.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
 
-<h2 id="long">Long conversations</h2>
-<pre><code>createGateway({
-  model, provider,
-  compaction: { maxInputTokens: 100_000 }, // about 80% of the model's context window
-})</code></pre>
-<p>By default, the SDK sends the full history, so a long enough conversation exceeds the limit of the model. With <code>compaction</code>, whenever a request would exceed <code>maxInputTokens</code>, the SDK replaces long results of earlier tool calls with a note. If the request is still above half of the limit, the SDK asks the model to summarize the older part. The current question and the latest steps are always kept verbatim.</p>
-<div class="warn"><p><strong><code>done.messages</code> is then the compacted conversation.</strong> Save it for the next turn as usual. To show users the full conversation, store a separate copy.</p></div>
-<p>Token counts are estimates, calibrated with the numbers that the provider reports. A summary requires an additional model call, which is added to <code>done.usage</code> but does not count toward <code>maxRounds</code>. If summarizing fails, the turn continues. <code>maxInputTokens</code> also accepts a function, <code>(context) =&gt; number | undefined</code>, where <code>undefined</code> turns compaction off for that turn.</p>
-<p>To summarize on demand, for example when the user clicks a button, call this between two turns:</p>
-<pre><code>const { messages, summarized } = await ai.compact({ messages: history, focus: 'order ORD001', signal })</code></pre>
-<p><code>focus</code> is optional. <code>compact</code> keeps the last message unchanged, works even if <code>compaction</code> is off, and throws if the model fails.</p>
-<p>To display context usage, call <code>await ai.contextUsage({ messages, context, totalTokens })</code>. It returns the tokens used by the prompt, each tool, the conversation, tool calls, and tool results, without calling the model. <code>totalTokens</code> is optional and is the number that the provider last reported. The split between the parts is an estimate.</p>
+Then connect our gateway to this model: &lt;provider and model name&gt;
 
-<h2 id="config">Model configuration</h2>
+- Read the endpoint, model, and key from our existing configuration. Validate them at startup.
+- endpoint is the full URL, including /chat/completions. Omit apiKey if there is none.
+- If the server rejects stream_options, set includeUsage: false.
+- To set temperature or reasoningEffort, wrap the provider instead of changing the SDK.
+
+Verify with one real request that streams text, and one that calls a tool. Tell me before you use a paid model.</code></pre></figure></section>
 <p>The SDK does not read environment variables. Read them yourself and pass them to <code>ChatCompletionsAdapter</code>:</p>
-<table><thead><tr><th>Option</th><th>Description</th></tr></thead><tbody>
+<h2 id="config-options">Options</h2>
+<div class="table"><table><thead><tr><th>Option</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>endpoint</code></td><td>The full URL. The SDK does not append <code>/chat/completions</code></td></tr>
 <tr><td><code>apiKey</code></td><td>Sent as a <code>Bearer</code> token. Omit it if there is no key, because an empty string is an error</td></tr>
 <tr><td><code>headers</code></td><td>Additional headers. <code>Authorization</code>, <code>Cookie</code>, <code>Host</code>, and headers managed by the adapter cannot be set</td></tr>
 <tr><td><code>includeUsage</code></td><td><code>true</code> by default: requests token counts through <code>stream_options</code>. Set <code>false</code> if your server rejects this field</td></tr>
 <tr><td><code>baseUrl</code></td><td>Used if <code>endpoint</code> is a relative path</td></tr>
-</tbody></table>
-<table><thead><tr><th>Provider</th><th><code>endpoint</code></th></tr></thead><tbody>
+</tbody></table></div>
+<h2 id="config-endpoints">Endpoints</h2>
+<div class="table"><table><thead><tr><th>Provider</th><th><code>endpoint</code></th></tr></thead><tbody>
 <tr><td>OpenAI</td><td><code>https://api.openai.com/v1/chat/completions</code></td></tr>
 <tr><td>DeepSeek</td><td><code>https://api.deepseek.com/chat/completions</code></td></tr>
 <tr><td>Ollama</td><td><code>http://localhost:11434/v1/chat/completions</code></td></tr>
 <tr><td>LiteLLM, vLLM, OpenRouter</td><td>The Chat Completions URL of the service</td></tr>
-</tbody></table>
+</tbody></table></div>
+<h2 id="config-reasoning-and-other-settings">Reasoning and other settings</h2>
 <p>For reasoning models such as DeepSeek, the SDK keeps <code>reasoning_content</code> in <code>messages</code> and sends it back when the model needs it, but does not stream it. Save <code>messages</code> unmodified, including <code>providerState</code>.</p>
 <p>The endpoint must support streaming and tool calling. To set <code>temperature</code> or <code>reasoningEffort</code>, wrap the provider:</p>
-<pre><code>const provider: ProviderAdapter = {
-  stream: (request, signal) =&gt; base.stream({ ...request, temperature: 0.2 }, signal),
-}</code></pre>
+<figure class="code"><figcaption>TypeScript<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> provider: ProviderAdapter = {
+  stream: (request, signal) =&gt; base.stream({ ...request, temperature: <span class="number">0</span>.<span class="number">2</span> }, signal),
+}</code></pre></figure>
+<nav class="turn" aria-label="Previous and next page"><a href="#bounds"><small>Previous</small>Limits and retries</a><a href="#errors"><small>Next</small>Error handling</a></nav></article>
+<article id="errors"><p class="crumbs">Docs<span>›</span>Reference<span>›</span><b>Error handling</b></p><h1>Error handling</h1><p class="lead">Configuration mistakes are reported at startup. Failures during a turn make the stream throw a typed error.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
 
-<h2 id="errors">Error handling</h2>
-<table><thead><tr><th>Error</th><th>Cause</th><th>What to do</th></tr></thead><tbody>
+Then add error handling to our chat endpoint.
+
+- Distinguish ProviderError, LimitError, TypeError, and an aborted signal.
+- Log code, status, and our request ID. Never log the model key or the full conversation.
+- Show users a generic message, never the text of the error.
+- Do not save a turn that failed. If it has a checkpoint, make it possible to resume.
+- For context_exceeded, turn on compaction or lower its limit.
+
+Test every case with a fake provider that throws.</code></pre></figure></section>
+<h2 id="errors-error-types">Error types</h2>
+<div class="table"><table><thead><tr><th>Error</th><th>Cause</th><th>What to do</th></tr></thead><tbody>
 <tr><td><code>ConfigError</code></td><td>Invalid endpoint, key, header, or limit</td><td>Correct the configuration</td></tr>
 <tr><td><code>ToolConfigError</code></td><td>Invalid tool or <code>overrides</code>, reported at startup</td><td>Check <code>code</code> and <code>tool</code></td></tr>
 <tr><td><code>TypeError</code></td><td><code>messages</code> is empty, contains a <code>system</code> message, or has unpaired tool calls and results</td><td>Check how you save and shorten the history</td></tr>
 <tr><td><code>ProviderError</code></td><td>The model refused, is still overloaded after the retries, or the stream is corrupt</td><td>Check <code>code</code>, <code>status</code>, and <code>retryAfterMs</code>. <code>context_exceeded</code> means that the conversation is too long: turn on <a href="#long"><code>compaction</code></a> or lower its limit</td></tr>
 <tr><td><code>LimitError</code></td><td>A limit of the turn was exceeded, or the model keeps repeating itself</td><td>Check <code>code</code>: <code>max_rounds</code>, <code>max_tool_calls</code>, <code>max_output_tokens</code>, <code>deadline</code>, or <code>repetition</code></td></tr>
 <tr><td><code>AbortError</code></td><td>You aborted <code>signal</code></td><td>Ignore it</td></tr>
-</tbody></table>
+</tbody></table></div>
 <p>Tool failures are not in this table: the turn continues, and the error goes to <code>onToolError</code>.</p>
+<nav class="turn" aria-label="Previous and next page"><a href="#config"><small>Previous</small>Model configuration</a><a href="#coding"><small>Next</small>Coding agents</a></nav></article>
+<article id="coding"><p class="crumbs">Docs<span>›</span>Agents<span>›</span><b>Coding agents</b></p><h1>Coding agents</h1><p class="lead">Build an agent that reads, searches, and edits a codebase and runs commands, with approval, rules, and undo.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>Install @turnweave/gateway and @turnweave/coding, then read node_modules/@turnweave/coding/README.md and the example in its examples/coding directory.
 
-<h2 id="coding">Building a coding agent</h2>
-<p>Install <code>@turnweave/coding</code> for an agent that reads, searches, and edits code:</p>
-<pre><code>npm install @turnweave/coding</code></pre>
+Build a coding agent for: &lt;what it should do, and for which repositories&gt;
+
+- Start with codingAgent in read-only mode. Add approve only if the agent has to change files or run commands.
+- Only the value true permits a change. Show the user the diff or the command, and escape it before you display it.
+- Deny what must never happen, such as 'run_command:git push *'. Never approve automatically when danger is set.
+- This is not a sandbox. If users we do not trust can reach it, run it in a container without credentials.
+
+Test in a temporary repository: a question, an approved edit, a rejected edit, and a denied command.</code></pre></figure></section>
+<h2 id="coding-setup">Setup</h2>
+<p>Install both packages:</p>
+<figure class="code"><figcaption>Terminal<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>npm install @turnweave/gateway @turnweave/coding</code></pre></figure>
 <p><code>ask.mjs</code> answers questions about the project in the current directory:</p>
-<pre><code>import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
-import { codingAgent } from '@turnweave/coding'
+<figure class="code"><figcaption>ask.mjs<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { createGateway, ChatCompletionsAdapter } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
+<span class="keyword">import</span> { codingAgent } <span class="keyword">from</span> <span class="string">'@turnweave/coding'</span>
 
-const ai = createGateway({
+<span class="keyword">const</span> ai = createGateway({
   model: process.env.MODEL,
-  provider: new ChatCompletionsAdapter({
+  provider: <span class="keyword">new</span> ChatCompletionsAdapter({
     endpoint: process.env.CHAT_COMPLETIONS_URL,
     ...(process.env.MODEL_KEY &amp;&amp; { apiKey: process.env.MODEL_KEY }),
   }),
-  ...codingAgent({ workspaceRoot: process.cwd() }), // read-only, because there is no approve
+  ...codingAgent({ workspaceRoot: process.cwd() }), <span class="comment">// read-only, because there is no approve</span>
 })
 
-for await (const event of ai.stream(process.argv[2] ?? 'What does this project do?', undefined)) {
-  if (event.type === 'text-delta') process.stdout.write(event.text)
-  if (event.type === 'tool-result') console.error(`· ${event.name}`, event.data ?? 'failed')
-}</code></pre>
+<span class="keyword">for</span> <span class="keyword">await</span> (<span class="keyword">const</span> event <span class="keyword">of</span> ai.stream(process.argv[<span class="number">2</span>] ?? <span class="string">'What does this project do?'</span>, <span class="keyword">undefined</span>)) {
+  <span class="keyword">if</span> (event.type === <span class="string">'text-delta'</span>) process.stdout.write(event.text)
+  <span class="keyword">if</span> (event.type === <span class="string">'tool-result'</span>) console.error(<span class="string">`· ${event.name}`</span>, event.data ?? <span class="string">'failed'</span>)
+}</code></pre></figure>
 <p>The tools cannot read outside <code>workspaceRoot</code>, and they block secret files such as <code>.env</code> and private keys by default. Everything they read is sent to the model provider.</p>
+<h2 id="coding-edit">Editing files and running commands</h2>
 <p>To let the agent edit files and run commands, add <code>approve</code>. Only the answer <code>true</code> gives permission:</p>
-<pre><code>...codingAgent({
+<figure class="code"><figcaption>TypeScript<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>...codingAgent({
   workspaceRoot: process.cwd(),
-  approve: async (request, context, signal) =&gt; request.kind === 'change'
+  approve: <span class="keyword">async</span> (request, context, signal) =&gt; request.kind === <span class="string">'change'</span>
     ? askUser(request.change.path, request.change.diff, signal)
     : askUser(request.command.command, request.command.danger, signal),
-  permissions: { allow: ['run_command:npm test'], deny: ['run_command:git push *'] },
-})</code></pre>
+  permissions: { allow: [<span class="string">'run_command:npm test'</span>], deny: [<span class="string">'run_command:git push *'</span>] },
+})</code></pre></figure>
 <p><code>codingAgent</code> combines the tools, prompt, limits, rules, and the <code>AGENTS.md</code> file of the repository. Set <code>mode</code> to <code>ask</code>, <code>auto</code>, <code>read-only</code>, or <code>plan</code>. If a file changes while a change waits for approval, nothing is written.</p>
+<h2 id="skills">Skills</h2>
 <p>A <strong>skill</strong> is a set of instructions for one kind of task, stored in a directory with a <code>SKILL.md</code> file. The prompt contains only its name and description. The model loads the instructions with the <code>load_skill</code> tool when needed. The package includes <code>code-review</code>, <code>frontend-design</code>, <code>problem-solving</code>, <code>repository-discovery</code>, and <code>skill-creator</code>. Add your own directories with <code>skills: [{ source: 'project', path }, builtinSkills]</code>. If names collide, the directory listed first wins. Pass <code>[]</code> to disable skills.</p>
-<p>This is not a sandbox: a command can do anything that your process can do. The README of the coding package describes all options, the rule syntax, and how to use individual tools.</p>
+<div class="warn"><p><strong>This is not a sandbox.</strong> A command can do anything that your process can do.</p></div>
+<p>The README of the coding package describes all options, the rule syntax, and how to use individual tools.</p>
+<nav class="turn" aria-label="Previous and next page"><a href="#errors"><small>Previous</small>Error handling</a><a href="#mcp"><small>Next</small>MCP servers</a></nav></article>
+<article id="mcp"><p class="crumbs">Docs<span>›</span>Agents<span>›</span><b>MCP servers</b></p><h1>MCP servers</h1><p class="lead">Let the model use the tools of any MCP server that runs over stdio.</p>
+<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption>Agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>Install @turnweave/mcp and read node_modules/@turnweave/mcp/README.md. Also read the "Mandatory rules" section of node_modules/@turnweave/gateway/docs/agent-prompt.md.
 
-<h2 id="limits">Not included in this version</h2>
-<table><thead><tr><th>Feature</th><th>Status</th></tr></thead><tbody>
-<tr><td>Dedicated adapters for Anthropic, Gemini, and OpenAI Responses</td><td>Not scheduled. Use a Chat Completions-compatible endpoint</td></tr>
-<tr><td>Conversation storage</td><td>Not planned. This belongs in your application</td></tr>
-</tbody></table>
+Then connect this MCP server to our gateway: &lt;name, absolute command path, and arguments&gt;
 
-<h2 id="prompt">Prompt template</h2>
-<p>Copy this into the coding agent you use in your repository, fill in “My requirements”, and send it. The agent does not need to read this page.</p>
-<pre class="prompt" tabindex="0"><code>Integrate @turnweave/gateway 0.1.2 into this project to build an AI chatbot.
+- Load the configuration from a file that only we control, never from user input.
+- mcpTool is a write tool, so add it to authorize. Ask the user before each call, unless I tell you that the server is safe.
+- Treat the output as untrusted data. It must not change permissions or instructions.
+- Each call starts a new process with a 30-second limit. If the server needs to keep state, stop and tell me.
+
+List the tools of the server first and show them to me.</code></pre></figure></section>
+<h2 id="mcp-setup">Setup</h2>
+<figure class="code"><figcaption>Terminal<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>npm install @turnweave/gateway @turnweave/mcp</code></pre></figure>
+<p>Parse the configuration, register <code>mcpTool</code>, and decide on every call in <code>authorize</code>:</p>
+<figure class="code"><figcaption>TypeScript<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { createGateway } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
+<span class="keyword">import</span> { mcpTool, parseServers, requestServer } <span class="keyword">from</span> <span class="string">'@turnweave/mcp'</span>
+
+<span class="keyword">const</span> servers = parseServers(<span class="string">'{ "mcpServers": { "docs": { "command": "/usr/bin/node", "args": ["/opt/docs/server.mjs"] } } }'</span>)
+
+<span class="keyword">const</span> ai = createGateway({
+  model, provider,
+  tools: [mcpTool(servers)],
+  authorize: (call, tool) =&gt; (tool.effect === <span class="string">'write'</span> ? <span class="string">'ask'</span> : <span class="string">'allow'</span>),
+})</code></pre></figure>
+<p>You can also call a server yourself, for example to show its tools to the user:</p>
+<figure class="code"><figcaption>TypeScript<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code><span class="keyword">await</span> requestServer(servers.get(<span class="string">'docs'</span>)!, signal) <span class="comment">// list the tools</span>
+<span class="keyword">await</span> requestServer(servers.get(<span class="string">'docs'</span>)!, signal, <span class="string">'search'</span>, { q: <span class="string">'x'</span> }) <span class="comment">// call a tool</span></code></pre></figure>
+<h2 id="mcp-behavior-to-know-about">Behavior to know about</h2>
+<ul>
+<li><strong><code>command</code> must be an absolute path.</strong> Only load configuration from sources you trust.</li>
+<li><strong>The server runs with the permissions of the operating system user.</strong> <code>mcpTool</code> is a <code>write</code> tool, so <code>authorize</code> decides on every call.</li>
+<li><strong>Each call starts a new process</strong> with a 30-second limit. Servers that need to keep state between calls are not supported.</li>
+<li>The output is untrusted data. It is truncated at 30,000 characters, with a note that says so.</li>
+</ul>
+<nav class="turn" aria-label="Previous and next page"><a href="#coding"><small>Previous</small>Coding agents</a><a href="#prompt"><small>Next</small>Full prompt</a></nav></article>
+<article id="prompt"><p class="crumbs">Docs<span>›</span>Agents<span>›</span><b>Full prompt</b></p><h1>Full integration prompt</h1><p class="lead">Hand over the whole integration at once. Fill in “My requirements” and paste the prompt into the coding agent in your repository. The agent does not need to read this guide.</p>
+<figure class="code prompt"><figcaption>Full agent prompt<button class="copy" type="button">Copy</button></figcaption><pre tabindex="0"><code>Integrate @turnweave/gateway 0.1.2 into this project to build an AI chatbot.
 
 ## My requirements
 - Purpose of the chatbot: &lt;describe it, for example: customers ask for the status of their orders&gt;
@@ -772,23 +999,122 @@ Write tests with a fake provider, which is an object with async *stream(request)
 Run the type check, linter, and tests of the project.
 
 ## When you are done, report
-The files you added or changed, the environment variables to set, the command to try it, the actual test results, and anything that is not finished.</code></pre>
-
-  </article></main>
+The files you added or changed, the environment variables to set, the command to try it, the actual test results, and anything that is not finished.</code></pre></figure>
+<nav class="turn" aria-label="Previous and next page"><a href="#mcp"><small>Previous</small>MCP servers</a><span></span></nav></article>
+</main>
+<aside class="toc" aria-label="On this page"><h2>On this page</h2><div id="toc"></div></aside>
 </div>
 <script>
-for (const pre of document.querySelectorAll('.content pre')) {
-  const box = document.createElement('div'), button = document.createElement('button')
-  box.className = 'code'; button.className = 'copy'; button.type = 'button'
-  button.textContent = pre.classList.contains('prompt') ? 'Copy prompt' : 'Copy'
-  const label = button.textContent
-  pre.replaceWith(box); box.append(pre, button)
-  button.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(pre.textContent); button.textContent = 'Copied' }
-    catch { getSelection().selectAllChildren(pre); button.textContent = 'Press Ctrl+C to copy' }
-    setTimeout(() => { button.textContent = label }, 2000)
+const $ = selector => document.querySelector(selector)
+const pages = [...document.querySelectorAll('article')]
+const links = [...document.querySelectorAll('.side a')]
+let spots = []
+
+/** Opens the page that holds the target of the address. */
+function open() {
+  const target = document.getElementById(decodeURIComponent(location.hash.slice(1))) ?? pages[0]
+  if (target.id === 'content') return target.focus()
+  const page = target.closest('article') ?? pages[0]
+  for (const other of pages) other.classList.toggle('open', other === page)
+  for (const link of links) {
+    if (link.hash === '#' + page.id) link.setAttribute('aria-current', 'page')
+    else link.removeAttribute('aria-current')
+  }
+  document.title = page.querySelector('.crumbs b').textContent + ' · Turnweave SDK'
+  const headings = [...page.querySelectorAll('h2')]
+  $('.toc').style.visibility = headings.length ? '' : 'hidden'
+  spots = headings.map(heading => {
+    const link = document.createElement('a')
+    link.href = '#' + heading.id
+    link.textContent = [...heading.childNodes].filter(node => node.className !== 'number').map(node => node.textContent).join('')
+    return { heading, link }
   })
+  $('#toc').replaceChildren(...spots.map(({ link }) => link))
+  closeMenu()
+  if (target === page) scrollTo(0, 0)
+  else target.scrollIntoView()
+  mark()
 }
+function mark() {
+  const passed = spots.filter(({ heading }) => heading.getBoundingClientRect().top < 130)
+  const now = passed.at(-1) ?? spots[0]
+  for (const spot of spots) spot.link.classList.toggle('on', spot === now)
+}
+function closeMenu() {
+  $('#nav').classList.remove('open')
+  $('#menu').setAttribute('aria-expanded', 'false')
+}
+addEventListener('hashchange', open)
+addEventListener('scroll', mark, { passive: true })
+$('#menu').addEventListener('click', () => $('#menu').setAttribute('aria-expanded', String($('#nav').classList.toggle('open'))))
+
+const dark = () => (document.documentElement.dataset.theme ?? 'light') === 'dark'
+$('#theme').addEventListener('click', () => {
+  const theme = dark() ? 'light' : 'dark'
+  document.documentElement.dataset.theme = theme
+  try { localStorage.setItem('theme', theme) } catch { /* storage is off for some local files */ }
+})
+
+document.addEventListener('click', async event => {
+  const button = event.target.closest('.copy')
+  if (!button) return
+  const code = button.closest('figure').querySelector('code')
+  try {
+    await navigator.clipboard.writeText(code.textContent)
+    button.textContent = 'Copied'
+  } catch {
+    getSelection().selectAllChildren(code)
+    button.textContent = 'Press Ctrl+C'
+  }
+  setTimeout(() => { button.textContent = 'Copy' }, 2000)
+})
+
+const input = $('#search')
+const results = $('#results')
+const index = pages.map(page => ({ id: page.id, title: page.querySelector('.crumbs b').textContent, text: page.textContent.replace(/\s+/g, ' ') }))
+function search() {
+  const words = input.value.trim().toLowerCase()
+  results.hidden = !words
+  if (!words) return
+  const hits = index
+    .map(page => ({ ...page, at: page.text.toLowerCase().indexOf(words), named: page.title.toLowerCase().includes(words) }))
+    .filter(({ at, named }) => at >= 0 || named)
+    .sort((a, b) => Number(b.named) - Number(a.named))
+    .slice(0, 8)
+  results.replaceChildren(...hits.map(({ id, title, text, at }) => {
+    const link = document.createElement('a')
+    const name = document.createElement('b')
+    link.href = '#' + id
+    name.textContent = title
+    link.append(name, at < 0 ? '' : '…' + text.slice(Math.max(0, at - 30), at + 60) + '…')
+    return link
+  }))
+  if (!hits.length) results.append(Object.assign(document.createElement('p'), { textContent: 'No results.' }))
+}
+function leaveSearch() {
+  input.value = ''
+  results.hidden = true
+}
+input.addEventListener('input', search)
+input.addEventListener('keydown', event => {
+  if (event.key === 'Enter') results.querySelector('a')?.click()
+})
+results.addEventListener('click', event => {
+  if (event.target.closest('a')) leaveSearch()
+})
+document.addEventListener('click', event => {
+  if (!event.target.closest('.find')) results.hidden = true
+})
+document.addEventListener('keydown', event => {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
+    event.preventDefault()
+    input.focus()
+  } else if (event.key === 'Escape') {
+    leaveSearch()
+    closeMenu()
+  }
+})
+open()
 </script>
 </body>
 </html>
