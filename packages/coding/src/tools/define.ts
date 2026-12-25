@@ -3,9 +3,10 @@ import { statSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { ConfigError, type Tool, type ToolResult } from '@turnweave/gateway'
-import { CONFIG, MESSAGES as MSG } from './messages.js'
-import type { WorkspaceOptions } from './options.js'
-import { ToolFailure, Workspace } from './workspace.js'
+import { CONFIG } from '../messages/config.js'
+import { MESSAGES as MSG } from '../messages/tools.js'
+import type { WorkspaceOptions } from '../config/options.js'
+import { ToolFailure, Workspace } from '../workspace/workspace-paths.js'
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 
@@ -34,6 +35,8 @@ export function toolMaker<C, E extends Tool<C>['effect']>(effect: E, open: OpenW
     },
   })
 }
+
+export type MakeTool<C, E extends Tool<C>['effect']> = ReturnType<typeof toolMaker<C, E>>
 
 export const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 

@@ -1,12 +1,13 @@
-import { readFile, readdir, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { stat } from 'node:fs/promises'
 import { ConfigError, type Tool, type ToolCall, type Verdict } from '@turnweave/gateway'
+import { checkOutputBytes, type WorkspaceOptions } from '../config/options.js'
+import { CONFIG } from '../messages/config.js'
+import { MESSAGES as MSG } from '../messages/tools.js'
+import { checkCommand } from '../policy/guards.js'
+import { redact, valuesOfEnvFiles, withoutSecrets } from '../policy/secrets.js'
+import { ToolFailure, type Workspace } from '../workspace/workspace-paths.js'
 import { openWorkspace, toolMaker } from './define.js'
-import { checkCommand } from './guard.js'
-import { CONFIG, MESSAGES as MSG } from './messages.js'
-import type { WorkspaceOptions } from './options.js'
-import { runShell } from './process.js'
-import { ToolFailure, isSecret, type Workspace } from './workspace.js'
+import { runShell } from './process-manager.js'
 
 export interface CommandRequest {
   /** For `/bin/sh -c`. The text comes from the model, so escape it for where you show it. */
@@ -48,15 +49,8 @@ const DEFAULT_SECONDS = 120
 const MAX_SECONDS = 600
 const NOTE_BYTES = 300
 
-const SECRET_NAME = /key|token|secret|passw|passphrase|credential|cookie|auth|_(pass|pwd|dsn)$/i
-const URL_WITH_PASSWORD = /:\/\/[^/\s:@]*:[^/\s@]+@/
-
 /** Commands do not wait for a terminal that is not there, and leave out colors. */
 const QUIET = { NO_COLOR: '1', TERM: 'dumb', PAGER: 'cat', GIT_PAGER: 'cat', GIT_TERMINAL_PROMPT: '0' }
-
-export function withoutSecrets(env: Readonly<Record<string, string | undefined>>): Record<string, string | undefined> {
-  return Object.fromEntries(Object.entries(env).filter(([name, value]) => !SECRET_NAME.test(name) && !URL_WITH_PASSWORD.test(value ?? '')))
-}
 
 /**
  * A tool that runs shell commands. This is no sandbox: a command can do whatever the user of this process can, also outside the workspace,
@@ -64,7 +58,7 @@ export function withoutSecrets(env: Readonly<Record<string, string | undefined>>
  */
 export function commandTools<C = unknown>({ workspaceRoot, allowSecretFiles = false, approve, env = {}, secrets = [], maxOutputBytes = 30_000 }: CommandToolsOptions<C>): CommandTools<C> {
   if (process.platform === 'win32') throw new ConfigError(CONFIG.noShell)
-  if (!Number.isSafeInteger(maxOutputBytes) || maxOutputBytes < 1_000) throw new ConfigError(CONFIG.outputBytes(1_000))
+  checkOutputBytes(maxOutputBytes)
   const open = openWorkspace<C>({ workspaceRoot, allowSecretFiles })
 
   const run = toolMaker<C, 'write'>('write', open)('run_command', MSG.commandDescription, {
@@ -105,24 +99,4 @@ async function request({ command, cwd = '.', timeout_seconds: seconds = DEFAULT_
   const { forbidden, dangerous } = checkCommand(command, workspace.root, full, !workspace.hides('.env'))
   if (forbidden) throw new ToolFailure(MSG.notRun(forbidden))
   return { command, cwd: path || '.', timeoutMs: seconds * 1000, ...(dangerous && { danger: dangerous }) }
-}
-
-/** The values of the .env files where a command runs, which programs read on their own and may print. */
-async function valuesOfEnvFiles(...directories: string[]): Promise<string[]> {
-  const values: string[] = []
-  for (const directory of new Set(directories)) {
-    const names = await readdir(directory).catch(() => [])
-    for (const name of names.filter(name => /^\.env/i.test(name) && isSecret(name))) {
-      const text = await readFile(join(directory, name), 'utf8').catch(() => '')
-      for (const [, value] of text.matchAll(/^\s*(?:export\s+)?[\w.-]+\s*=\s*(.*?)\s*$/gm)) values.push(value.replace(/^(["'`])(.*)\1.*$/, '$2').replace(/\s+#.*$/, ''))
-    }
-  }
-  return values
-}
-
-/** Short values and plain words, such as 3000 or development, stand in every output and give nothing away. */
-function redact(output: string, secrets: readonly string[]): string {
-  return secrets.filter(value => value.length >= 8 && !/^([a-z]+|\d+)$/.test(value))
-    .sort((a, b) => b.length - a.length)
-    .reduce((text, value) => text.replaceAll(value, '[secret]'), output)
 }

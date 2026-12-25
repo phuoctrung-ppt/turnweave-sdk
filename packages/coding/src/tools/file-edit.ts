@@ -4,10 +4,10 @@ import { access, chmod, mkdir, rename, rm, stat, writeFile } from 'node:fs/promi
 import { dirname, join } from 'node:path'
 import type { Tool, ToolCall, Verdict } from '@turnweave/gateway'
 import { MAX_FILE_BYTES, hash, openWorkspace, readText, toolMaker } from './define.js'
-import type { WorkspaceOptions } from './options.js'
+import type { WorkspaceOptions } from '../config/options.js'
 import { unifiedDiff } from './diff.js'
-import { MESSAGES as MSG } from './messages.js'
-import { ToolFailure, type Workspace } from './workspace.js'
+import { MESSAGES as MSG } from '../messages/tools.js'
+import { ToolFailure, type Workspace } from '../workspace/workspace-paths.js'
 
 /** What a call would do to a file. */
 export interface FileChange {

@@ -201,6 +201,37 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 
 **Chưa đưa vào 0.3:** tìm code bằng embedding, LSP, worktree và subagent. Chúng kéo dependency nặng hoặc cần trạng thái sống lâu. Bản ở K vẫn dùng được cho CLI.
 
+### Bản đồ `packages/coding` ↔ Keelson
+
+K = `~/Desktop/coding-agent/packages/coding/src`. Thư mục và file cùng tên thì cùng trách nhiệm. Code ở đây viết lại theo kiểu stateless, không chép nguyên.
+
+| `packages/coding/src` | Keelson | Khác ở đâu |
+|---|---|---|
+| `tools/file-tools.ts` | `K/tools/file-tools.ts` | Hàm `codingTools()` nhận workspace, thay cho mảng cố định. Chỉ gồm tool đọc |
+| `tools/file-read.ts` | `K/tools/file-read.ts` | `read_file` trả sha256, không ghi nhớ file đã đọc |
+| `tools/file-search.ts`, `ripgrep.ts` | `K/tools/file-search.ts` | `search_code`, `glob_files` |
+| `tools/file-edit.ts`, `diff.ts` | `K/tools/file-edit.ts`, `K/session/diff.ts` | `edit_file` thay `str_replace`. Chưa có `apply_patch`, `delete_file` |
+| `tools/shell.ts` | `K/tools/shell.ts` | Chưa phát output trong lúc lệnh chạy |
+| `tools/process-manager.ts` | `K/tools/process-manager.ts` | Thêm khóa quyền root trên Linux |
+| `tools/define.ts`, `output.ts` | `sdk/tools/registry.ts` | Phần dùng chung khi khai báo tool |
+| `policy/guards.ts` | `K/policy/guards.ts` | Tách `forbidden` và `dangerous` |
+| `policy/command-rules.ts` | `K/policy/command-rules.ts` | Chỉ tách lệnh. Chưa có luật allow/deny của người dùng |
+| `policy/secrets.ts` | `sdk/tools/child-env.ts` | Thêm che giá trị trong output |
+| `workspace/workspace-paths.ts` | `K/workspace/workspace-paths.ts` | Kèm danh sách file bí mật |
+| `messages/*`, `config/options.ts` | `K/messages/*`, `K/config/schema.ts` | |
+
+Chiều phụ thuộc: `tools` → `policy`, `config` → `workspace` → `messages`. `test/boundary.test.ts` giữ luật này.
+
+| Keelson có, ở đây chưa có | Hướng |
+|---|---|
+| `policy/engine.ts` (allow/deny, tự duyệt) | Nên có. Hiện host tự ghép `edits.authorize` với `commands.authorize` |
+| `context/`, `sdk/agent/in-task-compaction.ts` | Nên có, ở gateway. Hiện lịch sử gửi nguyên vẹn |
+| `prompts/` (prompt coding, `AGENTS.md`) | Nên có. Hiện mỗi host tự viết |
+| `verification/` | Sau. Cần theo dõi thay đổi trong một lượt |
+| `session/`, `sessions/` | Không đưa vào. Host lưu `messages` |
+| `skills/`, `workflows/` | Sau, khi có người dùng cần |
+| `code-search/`, `lsp/`, `subagents/` | Không đưa vào gói này: dependency nặng hoặc trạng thái sống lâu |
+
 ## 7. Điều kiện phát hành
 
 - [ ] Cài từ tarball ở thư mục trống, Node 22 và 24, dựng được chatbot trong guide.

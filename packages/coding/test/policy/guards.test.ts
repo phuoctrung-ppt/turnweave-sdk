@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkCommand } from '../src/guard.js'
+import { checkCommand } from '../../src/policy/guards.js'
 
 const check = (command: string) => checkCommand(command, '/work/repo', '/work/repo', false)
 const all = (text: string) => text.trim().split('\n').map(line => line.trim())
