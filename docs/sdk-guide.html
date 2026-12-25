@@ -372,7 +372,7 @@ const { text, messages: next, usage } = await ai.run({ messages, context, signal
 <h3>Sự kiện</h3>
 <table><thead><tr><th>Sự kiện</th><th>Trường</th><th>Dùng để</th></tr></thead><tbody>
 <tr><td><code>text-delta</code></td><td><code>text</code>, <code>round</code></td><td>Nối vào câu trả lời đang hiện. <code>round</code> tăng sau mỗi lần gọi tool, nên bạn tách được lời dẫn và câu trả lời</td></tr>
-<tr><td><code>tool-call</code></td><td><code>id</code>, <code>name</code></td><td>Hiện “đang tra cứu”. SDK tự gọi tool, bạn không gọi lại</td></tr>
+<tr><td><code>tool-call</code></td><td><code>id</code>, <code>name</code></td><td>Hiện “đang tra cứu”. SDK tự gọi tool, bạn không gọi lại. Không có tham số, vì sự kiện thường đi thẳng ra trình duyệt. Cần hiện tham số thì truyền một callback trong <code>context</code> và gọi nó từ <code>beforeTool</code></td></tr>
 <tr><td><code>tool-result</code></td><td><code>id</code>, <code>name</code>, <code>ok</code>, <code>data</code></td><td>Tắt trạng thái chờ. <code>data</code> là dữ liệu tool trả riêng cho giao diện</td></tr>
 <tr><td><code>usage</code></td><td><code>usage</code></td><td>Số token provider báo, có thể phát nhiều lần. Tổng nằm trong <code>done</code></td></tr>
 <tr><td><code>done</code></td><td><code>text</code>, <code>messages</code>, <code>usage</code></td><td>Lượt chat hoàn tất. Lưu <code>messages</code> cho lượt sau</td></tr>
