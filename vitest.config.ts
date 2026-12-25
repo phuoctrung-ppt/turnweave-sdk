@@ -1,16 +1,16 @@
 import { defineConfig } from 'vitest/config'
 
 // The package resolves to its sources, so tests need no build.
-const development = { resolve: { conditions: ['development'] }, ssr: { resolve: { conditions: ['development'] } } }
+const fromSource = { resolve: { conditions: ['turnweave-source'] }, ssr: { resolve: { conditions: ['turnweave-source'] } } }
 
 export default defineConfig({
-  ...development,
+  ...fromSource,
   test: {
     projects: [
-      { ...development, test: { name: 'mcp', include: ['packages/mcp/test/**/*.test.ts'] } },
-      { ...development, test: { name: 'gateway', include: ['packages/gateway/test/**/*.test.ts'] } },
-      { ...development, test: { name: 'coding', include: ['packages/coding/test/**/*.test.ts'] } },
-      { ...development, test: { name: 'examples', include: ['examples/**/*.test.ts'] } },
+      { ...fromSource, test: { name: 'mcp', include: ['packages/mcp/test/**/*.test.ts'] } },
+      { ...fromSource, test: { name: 'gateway', include: ['packages/gateway/test/**/*.test.ts'] } },
+      { ...fromSource, test: { name: 'coding', include: ['packages/coding/test/**/*.test.ts'] } },
+      { ...fromSource, test: { name: 'examples', include: ['examples/**/*.test.ts'] } },
     ],
   },
 })

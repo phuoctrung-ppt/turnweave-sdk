@@ -3,7 +3,7 @@
   "compilerOptions": {
     "rootDir": ".",
     "noEmit": true,
-    "customConditions": ["development"]
+    "customConditions": ["turnweave-source"]
   },
   "include": ["src/**/*", "test/**/*"]
 }
