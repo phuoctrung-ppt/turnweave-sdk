@@ -1,10 +1,15 @@
 import { untilAborted } from '../agent/abortable.js'
 import type { ProviderAdapter } from '../contracts/model.js'
+
 export type Capabilities = {
   vision?: boolean
   tools?: boolean
   usage?: boolean
 }
+/**
+ * Ends a request when the provider sends nothing: `first` ms for the first event, `idle` ms between two events. Refuses images and tools
+ * that the model is known not to take.
+ */
 export function boundedProvider(
   provider: ProviderAdapter,
   caps: Capabilities = {},
@@ -28,8 +33,10 @@ export function boundedProvider(
       try {
         for await (const event of untilAborted(provider.stream(request, combined), combined)) {
           combined.throwIfAborted()
-          arm(idle)
+          // The time that the host takes with an event is not the provider's.
+          clearTimeout(timer!)
           yield event
+          arm(idle)
         }
         combined.throwIfAborted()
       } catch (error) {
@@ -42,4 +49,5 @@ export function boundedProvider(
     },
   }
 }
+
 export class CapabilityError extends Error {}

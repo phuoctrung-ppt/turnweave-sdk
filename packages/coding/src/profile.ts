@@ -103,7 +103,8 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
     ...(withSkills ? [skillTool<C>(skillsOf, maxOutputBytes ?? 30_000)] : []),
   ]
   if (options.parallelReads) {
-    const reader = builtin.find(t => t.name === 'read_file')!
+    const share = Math.floor((maxOutputBytes ?? 30_000) / 4)
+    const reader = codingTools<C>({ ...workspace, maxOutputBytes: share }).find(({ name }) => name === 'read_file')!
     builtin.push(parallelReads(reader, (call, tool, context, signal) => profile.authorize(call, tool, context, signal)))
   }
   const names = builtin.map(({ name }) => name)

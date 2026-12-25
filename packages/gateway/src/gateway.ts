@@ -77,8 +77,8 @@ export interface GatewayOptions<C> extends ToolHooks<C> {
   /** Replaces parts of tools, by their names. A name without a tool is an error. */
   overrides?: Readonly<Record<string, ToolOverride<C>>>
   /**
-   * Save `state` in place of the last one: it is awaited before and after each tool with the effect `write`. When it throws, the turn ends and
-   * the tool does not run. After a crash go on with `{ state, decisions: [] }`: a tool that was running then is not run again but `pending`
+   * Save `state` in place of the last one. It is awaited when the model asks for a tool with the effect `write`, so that a crash while a user
+   * is being asked loses nothing, and again right before and after that tool runs. When it throws, the turn ends and no tool runs any more. After a crash go on with `{ state, decisions: [] }`: a tool that was running then is not run again but `pending`
    * with the reason `unknown-outcome`. Drop the state at the end of the turn, `suspended` has one of its own. Unset: nothing of the kind.
    */
   onCheckpoint?(state: RunState, ctx: C, signal: AbortSignal): Promise<void>
@@ -322,11 +322,12 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       yield { type: 'compaction', summarized, beforeTokens, afterTokens: estimate.of(after) }
     }
 
+    const stateWith = (calls: OpenCall[]): RunState => ({ schemaVersion: 1, runId, messages, calls, used: { rounds, toolCalls }, usage: { ...usage } })
+    const save = async (calls: OpenCall[]) => { await options.onCheckpoint?.(structuredClone(stateWith(calls)), context, signal) }
+
     /** Runs the calls in their order. True when some are left open, and then the turn is over for now. */
     async function* settle(steps: OpenCall[], text: string): AsyncGenerator<GatewayEvent, boolean> {
       const calls: OpenCall[] = []
-      const stateWith = (calls: OpenCall[]): RunState => ({ schemaVersion: 1, runId, messages, calls, used: { rounds, toolCalls }, usage: { ...usage } })
-      const save = async (calls: OpenCall[]) => { await options.onCheckpoint?.(structuredClone(stateWith(calls)), context, signal) }
       for (const [index, step] of steps.entries()) {
         const { id, name } = step
         const rest = steps.slice(index + 1)
@@ -383,9 +384,12 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       toolCalls += calls.length
       if (toolCalls > maxToolCalls) throw new LimitError('max_tool_calls', MSG.toolCallLimit(maxToolCalls))
       messages.push({ role: 'assistant', content: text, toolCalls: calls.map(({ call }) => call), ...(providerState && { providerState }) })
-      if (yield* settle(calls.map(({ call, invalid }) => ({
+      const steps = calls.map(({ call, invalid }): OpenCall => ({
         ...call, untouched: true, ...(invalid && registry.has(call.name) && { refused: { content: invalid, isError: true } }),
-      })), text)) return
+      }))
+      const writes = steps.some(({ name, refused }) => !refused && registry.get(name)?.effect === 'write' && registry.get(name)?.execute)
+      if (writes) await abortable(save(steps), signal)
+      if (yield* settle(steps, text)) return
     }
   }
 

@@ -144,7 +144,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#top"><span class="logo" aria-hidden="true"></span>Turnweave SDK</a>
-  <span class="brand-version">v0.1.0-rc.10</span>
+  <span class="brand-version">v0.1.0-rc.11</span>
   <div class="topbar-actions"><a href="#prompt">Prompt</a></div>
 </header>
 <div class="shell" id="top">
@@ -159,12 +159,12 @@
   <main class="main"><article class="content">
 <h1>Thêm chatbot AI vào ứng dụng của bạn</h1>
 <p class="lead">Cài <code>@turnweave/gateway</code>, khai báo model và tool. SDK lo vòng lặp, tool call, stream, thử lại và giới hạn. Bạn giữ dữ liệu, quyền và nơi lưu lịch sử chat.</p>
-<div class="note"><p>Trang này viết cho bản <strong>0.1.0-rc.10</strong>. Phần chưa có nằm ở <a href="#limits">Chưa có trong bản này</a>.</p></div>
+<div class="note"><p>Trang này viết cho bản <strong>0.1.0-rc.11</strong>. Phần chưa có nằm ở <a href="#limits">Chưa có trong bản này</a>.</p></div>
 <p>Muốn agent làm thay? Chép <a href="#prompt">prompt có sẵn</a> vào Claude Code, Codex hoặc Cursor.</p>
 
 <h2 id="install">Cài đặt</h2>
 <p>Cần Node.js 22 trở lên và dự án dùng ESM (<code>"type": "module"</code>). Gói chưa có trên npm, nên cài từ file:</p>
-<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-gateway-0.1.0-rc.10.tgz</code></pre>
+<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-gateway-0.1.0-rc.11.tgz</code></pre>
 <p>SDK chạy ở backend. Đừng gọi từ trình duyệt, vì khóa model sẽ bị lộ.</p>
 
 <h2 id="quickstart">Chạy thử</h2>
@@ -495,7 +495,7 @@ export function createOrderDesk(provider: ProviderAdapter, model: string, store:
 <div class="warn"><p><strong>Giữ <code>state</code> ở server</strong>, vì ai sửa được nó thì quyết định được tool nào chạy. Chỉ nhận từ trình duyệt mã lượt, <code>callId</code> và đồng ý hay không.</p><p><strong>Server có thể sập khi tool đang ghi.</strong> Xem <a href="#checkpoint">Chống ghi trùng</a>.</p></div>
 
 <h2 id="checkpoint">Chống ghi trùng</h2>
-<p>Server có thể sập khi tool đang ghi, và không ai biết tool đã ghi xong hay chưa. Chạy lại có thể hoàn tiền hai lần. Đặt <code>onCheckpoint</code> để SDK lưu lượt chat trước và sau mỗi tool <code>write</code>, rồi hỏi lại bạn thay vì tự chạy lại.</p>
+<p>Server có thể sập khi tool đang ghi, và không ai biết tool đã ghi xong hay chưa. Chạy lại có thể hoàn tiền hai lần. Đặt <code>onCheckpoint</code> để SDK lưu lượt chat quanh mỗi tool <code>write</code>, rồi hỏi lại bạn thay vì tự chạy lại.</p>
 <pre><code>import { createGateway, type Decision, type GatewayResult, type ProviderAdapter, type RunState, type Tool } from '@turnweave/gateway'
 
 export interface Turn { turnId: string; tenantId: string }
@@ -553,7 +553,7 @@ export function createRefundDesk(provider: ProviderAdapter, model: string, store
   }
 }</code></pre>
 <ol>
-<li><strong>Trước khi tool chạy</strong>, SDK đợi <code>onCheckpoint</code> xong. Hàm này throw thì lượt chat dừng và tool không chạy.</li>
+<li><strong>Trước khi tool chạy</strong>, SDK đợi <code>onCheckpoint</code> xong. Hàm này throw thì lượt chat dừng và tool không chạy. SDK cũng lưu ngay khi model gọi tool ghi, nên server sập lúc <code>authorize</code> đang chờ người dùng thì không phải hỏi model lại.</li>
 <li><strong>Sau khi server sập</strong>, gọi <code>ai.run({ state, decisions: [], context })</code> với <code>state</code> lưu gần nhất. Tool đang chạy dở nằm trong <code>pending</code> với <code>reason: 'unknown-outcome'</code>.</li>
 <li><strong>Tra <code>operationKey</code></strong> trong hệ thống của bạn. Đã ghi thì gửi <code>result</code>. Chưa ghi thì gửi <code>approve</code>, tool chạy lại với cùng key. Không tra được thì gửi <code>reject</code>, model sẽ nói với người dùng là chưa rõ kết quả.</li>
 </ol>
@@ -633,7 +633,7 @@ export function createRefundDesk(provider: ProviderAdapter, model: string, store
 
 <h2 id="coding">Làm agent coding</h2>
 <p>Cài thêm <code>@turnweave/coding</code> để có agent đọc, tìm và sửa code:</p>
-<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-coding-0.1.0-rc.14.tgz</code></pre>
+<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-coding-0.1.0-rc.15.tgz</code></pre>
 <p><code>ask.mjs</code> trả lời câu hỏi về dự án ở thư mục hiện tại:</p>
 <pre><code>import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
 import { codingAgent } from '@turnweave/coding'
@@ -673,7 +673,7 @@ for await (const event of ai.stream(process.argv[2] ?? 'Dự án này làm gì?'
 
 <h2 id="prompt">Prompt cho agent</h2>
 <p>Chép vào coding agent đang mở ở repo của bạn, điền phần “Yêu cầu của tôi”, rồi gửi. Agent không cần đọc trang này.</p>
-<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.10 vào dự án này để làm chatbot AI.
+<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.11 vào dự án này để làm chatbot AI.
 
 ## Yêu cầu của tôi
 - Chatbot dùng để: &lt;mô tả, ví dụ: khách hỏi trạng thái đơn hàng&gt;
@@ -712,7 +712,7 @@ const { text, messages, usage } = await ai.run({ messages, context, signal })  /
 - authorize(call, tool, context, signal) trả 'allow', 'ask' hoặc { deny: 'lý do cho model' }.
 - 'ask' tạm dừng lượt chat: kết quả là suspended thay cho done. pending là danh sách { id, name, arguments, reason }. Lưu messages như bình thường và lưu state (JSON) ở server, gửi pending cho giao diện, rồi kết thúc request. Khi người dùng quyết định, request khác gọi ai.stream hoặc ai.run({ state, decisions, context, signal }), decisions gồm { callId, type: 'approve' } hoặc { callId, type: 'reject', reason? }. Người dùng hỏi chuyện khác thì đi tiếp với messages và xóa state.
 - Tool chạy ở trình duyệt: khai báo không có execute. Lượt chat dừng với reason 'client-tool', trả kết quả bằng { callId, type: 'result', output }.
-- Tool ghi: execute(input, context, signal, { callId, operationKey }). Lưu operationKey cùng bản ghi, có ràng buộc UNIQUE. onCheckpoint(state, context, signal) được đợi trước và sau mỗi tool 'write', lưu state đè lên bản cũ; nó throw thì tool không chạy và lượt chat dừng. Server sập thì gọi ai.run({ state, decisions: [], context }): tool chạy dở nằm trong pending với reason 'unknown-outcome' và operationKey. Tra key: đã ghi thì gửi { callId, type: 'result', output }, chưa ghi thì { callId, type: 'approve' } để chạy lại với cùng key. Lượt chat xong thì xóa state.
+- Tool ghi: execute(input, context, signal, { callId, operationKey }). Lưu operationKey cùng bản ghi, có ràng buộc UNIQUE. onCheckpoint(state, context, signal) được đợi khi model gọi tool 'write', rồi ngay trước và sau khi tool đó chạy; lưu state đè lên bản cũ; nó throw thì tool không chạy và lượt chat dừng. Server sập thì gọi ai.run({ state, decisions: [], context }): tool chạy dở nằm trong pending với reason 'unknown-outcome' và operationKey. Tra key: đã ghi thì gửi { callId, type: 'result', output }, chưa ghi thì { callId, type: 'approve' } để chạy lại với cùng key. Lượt chat xong thì xóa state.
 - beforeTool trả { arguments } để đổi tham số, { output } để trả lời thay tool, hoặc không trả gì. afterTool(call, result, context, signal) trả kết quả thay thế.
 - overrides: { ten_tool: { execute } } thay một phần của tool có sẵn.
 - limits: maxRounds 5, maxToolCalls 20, toolTimeoutMs 30000, maxToolOutputBytes 32768. maxOutputTokens và deadlineMs mặc định không đặt. Vượt giới hạn của cả lượt thì throw LimitError có code.

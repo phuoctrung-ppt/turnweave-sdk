@@ -1,6 +1,14 @@
 import type { Tool } from '@turnweave/gateway'
 import { homedir } from 'node:os'
 import { isAbsolute } from 'node:path'
+
+/** That of the package. A test compares them. */
+export const VERSION = '0.1.0-rc.2'
+const MAX_CHARS = 30_000
+/** The model must not take a part for the whole. */
+const cut = (text: string) =>
+  text.length > MAX_CHARS ? text.slice(0, MAX_CHARS) + `\n[Cut: the first ${MAX_CHARS} of ${text.length} characters are shown.]` : text
+
 export type Server = { command: string; args: string[] }
 export type Servers = Map<string, Server>
 export function parseServers(raw: string): Servers {
@@ -42,7 +50,7 @@ export async function requestServer(
     cwd: homedir(),
     stderr: 'ignore',
   })
-  const client = new Client({ name: 'turnweave-mcp', version: '0.1.0-rc.0' })
+  const client = new Client({ name: 'turnweave-mcp', version: VERSION })
   const options = {
     signal: AbortSignal.any([signal, AbortSignal.timeout(30000)]),
   }
@@ -51,7 +59,7 @@ export async function requestServer(
     if (!name) {
       const { tools } = await client.listTools({}, options)
       return {
-        content: JSON.stringify(
+        content: cut(JSON.stringify(
           tools.map(({ name, description, inputSchema }) => ({
             name,
             description,
@@ -59,12 +67,12 @@ export async function requestServer(
           })),
           null,
           2,
-        ).slice(0, 30000),
+        )),
       }
     }
     const result = await client.callTool({ name, arguments: args }, undefined, options)
     return {
-      content: JSON.stringify(result.structuredContent ?? result.content ?? []).slice(0, 30000),
+      content: cut(JSON.stringify(result.structuredContent ?? result.content ?? [])),
       isError: !!result.isError,
     }
   } finally {
@@ -72,7 +80,7 @@ export async function requestServer(
   }
 }
 /** Always register this write tool with a host authorizer. */
-export function mcpTool<C>(servers: Servers, before?: (context: C) => void): Tool<C> {
+export function mcpTool<C>(servers: Servers): Tool<C> {
   return {
     name: 'mcp',
     description:
@@ -88,13 +96,11 @@ export function mcpTool<C>(servers: Servers, before?: (context: C) => void): Too
       required: ['server'],
       additionalProperties: false,
     },
-    async execute(input, watcher, signal) {
+    async execute(input, _context, signal) {
       const server = servers.get(String(input.server))
       if (!server) return { content: 'Unknown MCP server', isError: true }
       const args = JSON.parse(String(input.args ?? '{}'))
       if (!args || typeof args !== 'object' || Array.isArray(args)) throw Error('Expected JSON object')
-      await before?.(watcher)
-      signal.throwIfAborted()
       return requestServer(server, signal, input.tool as string | undefined, args)
     },
   }

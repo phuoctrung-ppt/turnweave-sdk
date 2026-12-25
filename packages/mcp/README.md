@@ -1,5 +1,18 @@
 # @turnweave/mcp
 
-Use `parseServers` on trusted JSON containing a `mcpServers` map of names to absolute executable paths (`command`) and optional string arrays (`args`). Call `requestServer(server, signal)` for discovery or supply a tool name and arguments. Each request opens a local stdio process in the user's home directory and closes it after the response.
+Cho model dùng MCP server chạy qua stdio. Bản này là **0.1.0-rc.2**.
 
-`mcpTool(servers)` creates a Gateway write tool. Require explicit authorization before starting a server. External programs run with the host user's permissions. Outputs are untrusted. Discovery and tool output are capped at 30,000 characters.
+~~~ts
+import { mcpTool, parseServers, requestServer } from '@turnweave/mcp'
+
+const servers = parseServers('{ "mcpServers": { "docs": { "command": "/usr/bin/node", "args": ["/opt/docs/server.mjs"] } } }')
+const ai = createGateway({ model, provider, tools: [mcpTool(servers)], authorize })
+
+await requestServer(servers.get('docs')!, signal)                    // liệt kê tool
+await requestServer(servers.get('docs')!, signal, 'search', { q: 'x' }) // gọi một tool
+~~~
+
+- **`command` phải là đường dẫn tuyệt đối.** Chỉ nhận cấu hình từ nguồn bạn tin.
+- **`mcpTool` là tool `write`**, nên `authorize` quyết định từng lần gọi. Chương trình chạy với quyền của người dùng hệ điều hành.
+- **Mỗi lần gọi mở một tiến trình mới** ở thư mục home, tối đa 30 giây, rồi đóng. Server cần giữ trạng thái giữa hai lần gọi thì không dùng được.
+- Kết quả là dữ liệu không đáng tin, và bị cắt ở 30.000 ký tự kèm ghi chú.
