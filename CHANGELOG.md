@@ -4,7 +4,7 @@ All packages share one version number. Before 1.0, a minor release (such as 0.2.
 
 ## Unreleased
 
-- New SDK guide with one page per topic, search, a dark theme, and a prompt for coding agents on every page.
+- New SDK guide with one page per topic, a turn that you can play step by step, search, a dark theme, and a prompt for coding agents on every page.
 
 ## 0.1.2
 

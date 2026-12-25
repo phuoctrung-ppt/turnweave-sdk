@@ -77,8 +77,15 @@ export function buildGuide() {
       .replace(/<table>[\s\S]*?<\/table>/g, table => `<div class="table">${table}</div>`)
       .replace(/<h2>(.*?)<\/h2>/g, (_, title) => `<h2 id="${id}-${plain(title).toLowerCase().replace(/\W+/g, '-')}">${title}</h2>`)
     const link = (page, label) => (page ? `<a href="#${page.id}"><small>${label}</small>${page.nav}</a>` : '<span></span>')
-    const out = html.replace(/\{\{icon:(\w+)\}\}/g, (_, name) => icon(name))
-    return `<article id="${id}"><p class="crumbs"><span>Docs</span>${icon('right')}<span>${group}</span>${icon('right')}<b>${pages[index].nav}</b></p><h1>${title}</h1>${out}<nav class="turn" aria-label="Previous and next page">${link(pages[index - 1], 'Previous')}${link(pages[index + 1], 'Next')}</nav></article>`
+    const out = html
+      .replaceAll('{{flow}}', () => read('docs/guide/flow.html').trim())
+      .replaceAll('{{copy}}', COPY)
+      .replace(/\{\{icon:(\w+)\}\}/g, (_, name) => icon(name))
+    const crumbs = `<p class="crumbs"><span>Docs</span>${icon('right')}<span>${group}</span>${icon('right')}<b>${pages[index].nav}</b></p><h1>${title}</h1>`
+    const turn = `<nav class="turn" aria-label="Previous and next page">${link(pages[index - 1], 'Previous')}${link(pages[index + 1], 'Next')}</nav>`
+    const [, hero, rest] = /^\s*<hero>([\s\S]*)<\/hero>([\s\S]*)$/.exec(out) ?? []
+    if (!hero) return `<article id="${id}">${crumbs}${out}${turn}</article>`
+    return `<article id="${id}" class="home"><header class="hero"><canvas aria-hidden="true"></canvas><div>${crumbs}${hero}</div><button class="pause" type="button" hidden>${icon('play')}${icon('pause')}</button></header><div class="body">${rest}${turn}</div></article>`
   }
 
   return read('docs/guide/template.html')
@@ -88,7 +95,7 @@ export function buildGuide() {
         .replace(/url\((fonts\/.*?)\)/g, (_, path) => `url(data:font/woff2;base64,${readFileSync(resolve(root, 'docs/guide', path), 'base64')})`),
     )
     .replace(/\{\{icon:(\w+)\}\}/g, (_, name) => icon(name))
-    .replace('{{script}}', () => read('docs/guide/script.js').trim())
+    .replace('{{script}}', () => ['script', 'weave', 'player'].map(name => read(`docs/guide/${name}.js`).trim()).join('\n'))
     .replaceAll('{{version}}', version)
     .replace('{{nav}}', () => nav)
     .replace('{{pages}}', () => pages.map(article).join('\n'))
