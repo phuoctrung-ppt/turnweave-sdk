@@ -4,7 +4,7 @@ import { checkOutputBytes, type Answer, type WorkspaceOptions } from '../config/
 import { CONFIG } from '../messages/config.js'
 import { MESSAGES as MSG } from '../messages/tools.js'
 import { checkCommand } from '../policy/guards.js'
-import { redact, valuesOfEnvFiles, withoutSecrets } from '../policy/secrets.js'
+import { redact, valuesOfSecretFiles, withoutSecrets } from '../policy/secrets.js'
 import { ToolFailure, type Workspace } from '../workspace/workspace-paths.js'
 import { openWorkspace, toolMaker, verdict } from './define.js'
 import { runShell } from './process-manager.js'
@@ -30,7 +30,7 @@ export interface CommandToolsOptions<C> extends WorkspaceOptions<C> {
   approve(request: CommandRequest, context: C, signal: AbortSignal): Answer | Promise<Answer>
   /** Added to the environment of the commands, which has that of this process without what looks like a secret. */
   env?: Readonly<Record<string, string>>
-  /** Values that must not reach the model, such as an API key. They are taken out of the output, like the values in the .env files of the workspace. */
+  /** Values that must not reach the model, such as an API key. They are taken out of the output, like what .env files and keys anywhere in the workspace hold. */
   secrets?: readonly string[]
   /** Longest output. Keep it below `limits.maxToolOutputBytes` of the gateway. Default: 30000. */
   maxOutputBytes?: number
@@ -69,7 +69,7 @@ export function commandTools<C = unknown>({ workspaceRoot, allowSecretFiles = fa
     const { exitCode, timedOut, output: raw } = await runShell(command, {
       cwd: full, timeoutMs, signal, maxBytes: maxOutputBytes - NOTE_BYTES, env: { ...withoutSecrets(process.env), ...QUIET, ...env },
     })
-    const output = redact(raw, [...secrets, ...allowSecretFiles ? [] : await valuesOfEnvFiles(workspace.root, full)])
+    const output = redact(raw, [...secrets, ...allowSecretFiles ? [] : await valuesOfSecretFiles(workspace.root, full)])
     const status = timedOut ? MSG.commandTimedOut(timeoutMs / 1000) : exitCode === null ? MSG.commandKilled : MSG.exitCode(exitCode)
     return { content: `${status}\n${output.trim() || MSG.noOutput}`, data: { command, exitCode, timedOut }, ...((timedOut || exitCode !== 0) && { isError: true }) }
   })

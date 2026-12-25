@@ -2,7 +2,7 @@
 
 Vòng lặp chatbot cho Node.js 22+, TypeScript ESM: stream, tool call và lịch sử hội thoại. Không dependency, không lưu gì giữa hai lượt.
 
-Bản này là **0.1.0-rc.11**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
+Bản này là **0.1.0-rc.12**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
 
 ~~~ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
@@ -92,6 +92,7 @@ const result = await ai.run({ state, decisions: [], context: turn })
 - **`onCheckpoint` được đợi khi model gọi tool `write`, rồi ngay trước và sau khi tool đó chạy.** Lưu đè bản cũ. Nhờ lần đầu, tiến trình chết lúc `authorize` đang chờ người dùng thì không phải hỏi model lại. Nó throw thì lượt chat dừng, và tool chưa chạy sẽ không chạy.
 - **Tool đang chạy dở không tự chạy lại.** Tra `operationKey` trong hệ thống của bạn rồi gửi `result` (đã ghi), `approve` (chạy lại với cùng key) hoặc `reject` (bỏ, model biết là chưa rõ kết quả).
 - **Model lỗi sau khi tool đã ghi** thì chạy tiếp từ `state` như trên, tool không chạy lại.
+- **Khách hỏi chuyện khác thay vì chạy tiếp:** `messages: [...conversationOf(state), câu_hỏi_mới]`, rồi bỏ `state`. Model biết tool nào đã xong, tool nào chưa rõ kết quả.
 - **SDK không tự bảo đảm ghi đúng một lần.** Backend phải từ chối key trùng, và chỉ một request được dùng một `state`.
 - Tool quá `toolTimeoutMs` được tính là lỗi, không phải `unknown-outcome`.
 

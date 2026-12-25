@@ -148,6 +148,7 @@ const language = (program: string) => program.replace(/[\d.]+$/, '').replace(/^n
 function danger({ words: all, writes, piped }: Simple, program: string, args: string[], viaXargs: boolean, root: string, cwd: string, hasInner: boolean): string | undefined {
   const outside = (path: string) => leaves(path, root, cwd)
   if (writes.some(outside)) return MSG.outside
+  if (writes.some(insideGit)) return MSG.hooks
   if (!program) return undefined
   // A program that is named by a variable or a substitution.
   if (!/^[\w.@+:-]+$/.test(program)) return MSG.unclear
@@ -168,6 +169,7 @@ function danger({ words: all, writes, piped }: Simple, program: string, args: st
     if (recursive && !targets.every(target => madeAgain(target, outside))) return MSG.remove
   }
   if (program === 'find' && (args.includes('-delete') || (hasInner && /-(exec|ok)(dir)?\s+(\S*\/)?(rm|unlink|shred|mv)\b/.test(text)))) return MSG.remove
+  if (CHANGES_FILES.has(program) && targets.some(insideGit)) return MSG.hooks
   if (CHANGES_FILES.has(program) || (program === 'sed' && args.some(arg => /^(-\w*i|--in-place)/.test(arg)))) {
     // `cp` may read from anywhere.
     if ((/^(cp|install|rsync)$/.test(program) ? targets.slice(-1) : targets).some(target => target.startsWith('/') || /^[~$.]/.test(target) ? outside(target) : false)) return MSG.outside
@@ -178,7 +180,7 @@ function danger({ words: all, writes, piped }: Simple, program: string, args: st
   if (/^(npm|pnpm|yarn|bun)$/.test(program) && args.some(arg => /^(-g|--global|global)$/.test(arg)) && /^(i|install|add|global|uninstall|remove|rm|update|up)$/.test(targets[0] ?? '')) return MSG.outside
   if (/^(terraform|tofu|pulumi|kubectl|helm|aws|gcloud|az|gh|glab|vercel|netlify|fly|flyctl|heroku|wrangler|firebase|ansible-playbook|serverless|sls)$/.test(program)) return MSG.remote
   if ((program === 'curl' || program === 'wget') && !/\b(localhost|127\.0\.0\.1|\[::1\])\b/.test(text)
-    && args.some(arg => /^(-\w*[dFT]|--(data|form|upload-file|json|post)[\w-]*(=.*)?)$/.test(arg) || /^(-X|--request=?|--method=)?(POST|PUT|PATCH|DELETE)$/i.test(arg))) return MSG.remote
+    && args.some(arg => arg.includes(UNKNOWN) || /^(-\w*[dFT]|--(data|form|upload-file|json|post)[\w-]*(=.*)?)$/.test(arg) || /^(-X|--request=?|--method=)?(POST|PUT|PATCH|DELETE)$/i.test(arg))) return MSG.remote
   const inline = INLINE_CODE[language(program)]
   if (inline && (args.some(arg => inline.test(arg)) ? DESTRUCTIVE_CODE.test(text) : piped && !targets.length)) return MSG.unclear
   return undefined
@@ -202,10 +204,15 @@ function git(args: string[]): string | undefined {
     case 'stash': return /^(drop|clear)$/.test(rest[0] ?? '') ? MSG.git : undefined
     case 'worktree': return rest[0] === 'remove' ? MSG.git : undefined
     case 'filter-branch': case 'filter-repo': case 'update-ref': case 'reflog': case 'prune': case 'rebase': return command === 'reflog' && !/^(expire|delete)$/.test(rest[0] ?? '') ? undefined : MSG.git
-    case 'config': return has(/^--(global|system)$/) && !has(/^(--get\S*|--list|-l)$/) ? MSG.outside : undefined
+    case 'config': if (has(RUNS_PROGRAMS) && !has(/^(--get\S*|--list|-l|--unset\S*|get|list|unset)$/)) return MSG.hooks
+      return has(/^--(global|system)$/) && !has(/^(--get\S*|--list|-l)$/) ? MSG.outside : undefined
     default: return undefined
   }
 }
+
+/** Settings whose value git runs. */
+const RUNS_PROGRAMS = /^(core\.(hookspath|sshcommand|pager|editor|fsmonitor|askpass)|alias\..+|pager\..+|sequence\.editor|diff\.external|gpg\..*program|credential\..*helper|include(if)?\..+|(filter|diff|merge|difftool|mergetool)\..+\.(clean|smudge|process|command|textconv|driver|cmd))(=|$)/i
+const insideGit = (path: string) => path.split('/').includes('.git')
 
 function leaves(path: string, root: string, cwd: string): boolean {
   if (path.startsWith(UNKNOWN) || /^\$(?!\{?(PWD|TMPDIR)\b)/.test(path) && !/^\$\{?HOME\b/.test(path)) return true

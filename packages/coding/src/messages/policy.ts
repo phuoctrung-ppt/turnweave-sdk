@@ -5,6 +5,7 @@ export const GUARD = {
   root: 'the command asks for the rights of root or of another user. Tell the user which command they have to run themselves, and why.',
   remove: 'the command deletes files that cannot be made again. Name single files, or ask the user.',
   git: 'the command can throw away work or history in git',
+  hooks: 'the command changes settings or files of git that can make it run programs later',
   publish: 'the command publishes something to others',
   database: 'the command works on a database, or changes or deletes its data',
   remote: 'the command reaches another machine or service and can change something there',
