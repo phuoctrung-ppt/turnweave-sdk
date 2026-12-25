@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatCompletionsAdapter, createGateway, type ModelEvent, type ReadTool } from '@turnweave/gateway'
-import { ScriptedProvider, call, collect, end, failure, text } from './scripted.js'
+import { ScriptedProvider, call, collect, end, failure, text } from './scripted.ts'
 
 function lookup(execute: ReadTool<unknown>['execute']): ReadTool<unknown> {
   return {

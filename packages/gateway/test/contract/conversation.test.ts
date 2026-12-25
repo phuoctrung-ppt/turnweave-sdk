@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { createGateway, type ModelEvent, type ModelMessage, type ReadTool } from '@turnweave/gateway'
-import { ScriptedProvider, call, collect, end, failure, text } from './scripted.js'
+import { ScriptedProvider, call, collect, end, failure, text } from './scripted.ts'
 
 const echo: ReadTool<unknown> = {
   name: 'echo', description: 'Echo', effect: 'read', inputSchema: { type: 'object' },

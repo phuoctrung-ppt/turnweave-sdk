@@ -1,10 +1,10 @@
-import type { ToolCall } from '../contracts/model.js'
-import { AGENT_MESSAGES as MSG } from '../messages/agent.js'
-import { validateInput } from '../tools/schema.js'
-import type { ClientTool, Tool, ToolHooks, ToolResult, Verdict } from '../tools/tool.js'
-import { abortable, timeLimit } from './abortable.js'
-import { operationKey, type OpenCall } from './run-state.js'
-import { toResult } from './tool-result.js'
+import type { ToolCall } from '../contracts/model.ts'
+import { AGENT_MESSAGES as MSG } from '../messages/agent.ts'
+import { validateInput } from '../tools/schema.ts'
+import type { ClientTool, Tool, ToolHooks, ToolResult, Verdict } from '../tools/tool.ts'
+import { abortable, timeLimit } from './abortable.ts'
+import { operationKey, type OpenCall } from './run-state.ts'
+import { toResult } from './tool-result.ts'
 
 export interface ToolRun<C> {
   registry: ReadonlyMap<string, Tool<C> | ClientTool>

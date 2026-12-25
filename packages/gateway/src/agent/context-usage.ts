@@ -1,5 +1,5 @@
-import type { ModelMessage, ModelToolSpec } from '../contracts/model.js'
-import { BYTES_PER_TOKEN, TokenEstimate, imageTokens, sizeOf } from './compaction.js'
+import type { ModelMessage, ModelToolSpec } from '../contracts/model.ts'
+import { BYTES_PER_TOKEN, TokenEstimate, imageTokens, sizeOf } from './compaction.ts'
 
 /** What fills the next request, in tokens. The parts add up to `total`. How they share it is always an estimate, by their size. */
 export interface ContextUsage {

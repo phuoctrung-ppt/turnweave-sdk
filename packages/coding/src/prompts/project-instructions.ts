@@ -1,6 +1,6 @@
 import { open } from 'node:fs/promises'
-import { PROJECT } from '../messages/prompts.js'
-import { ToolFailure, Workspace } from '../workspace/workspace-paths.js'
+import { PROJECT } from '../messages/prompts.ts'
+import { ToolFailure, Workspace } from '../workspace/workspace-paths.ts'
 
 export interface ProjectInstructions {
   /** `AGENTS.md`, or `CLAUDE.md` when there is no other. */

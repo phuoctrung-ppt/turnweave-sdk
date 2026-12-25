@@ -3,10 +3,10 @@ import { statSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { ConfigError, type Tool, type ToolResult, type Verdict } from '@turnweave/gateway'
-import { CONFIG } from '../messages/config.js'
-import { MESSAGES as MSG } from '../messages/tools.js'
-import type { Answer, WorkspaceOptions } from '../config/options.js'
-import { ToolFailure, Workspace } from '../workspace/workspace-paths.js'
+import { CONFIG } from '../messages/config.ts'
+import { MESSAGES as MSG } from '../messages/tools.ts'
+import type { Answer, WorkspaceOptions } from '../config/options.ts'
+import { ToolFailure, Workspace } from '../workspace/workspace-paths.ts'
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
 

@@ -1,6 +1,6 @@
 import { lstat, realpath } from 'node:fs/promises'
 import { dirname, isAbsolute, join, basename, relative, resolve, sep } from 'node:path'
-import { MESSAGES as MSG } from '../messages/tools.js'
+import { MESSAGES as MSG } from '../messages/tools.ts'
 
 /** A mistake that the model can correct. Its message is written for the model. */
 export class ToolFailure extends Error {}

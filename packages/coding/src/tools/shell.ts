@@ -1,13 +1,13 @@
 import { stat } from 'node:fs/promises'
 import { ConfigError, type ClientTool, type Tool, type ToolCall, type Verdict } from '@turnweave/gateway'
-import { checkOutputBytes, type Answer, type WorkspaceOptions } from '../config/options.js'
-import { CONFIG } from '../messages/config.js'
-import { MESSAGES as MSG } from '../messages/tools.js'
-import { checkCommand } from '../policy/guards.js'
-import { redact, valuesOfSecretFiles, withoutSecrets } from '../policy/secrets.js'
-import { ToolFailure, type Workspace } from '../workspace/workspace-paths.js'
-import { openWorkspace, toolMaker, verdict } from './define.js'
-import { runShell } from './process-manager.js'
+import { checkOutputBytes, type Answer, type WorkspaceOptions } from '../config/options.ts'
+import { CONFIG } from '../messages/config.ts'
+import { MESSAGES as MSG } from '../messages/tools.ts'
+import { checkCommand } from '../policy/guards.ts'
+import { redact, valuesOfSecretFiles, withoutSecrets } from '../policy/secrets.ts'
+import { ToolFailure, type Workspace } from '../workspace/workspace-paths.ts'
+import { openWorkspace, toolMaker, verdict } from './define.ts'
+import { runShell } from './process-manager.ts'
 
 export interface CommandRequest {
   /** For `/bin/sh -c`. The text comes from the model, so escape it for where you show it. */

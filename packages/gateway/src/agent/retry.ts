@@ -1,5 +1,5 @@
-import type { Retry } from '../config/limits.js'
-import { ProviderError } from '../contracts/model.js'
+import type { Retry } from '../config/limits.ts'
+import { ProviderError } from '../contracts/model.ts'
 
 const TRANSIENT = new Set(['rate_limit', 'server', 'unavailable'])
 

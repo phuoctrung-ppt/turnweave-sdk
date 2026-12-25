@@ -1,5 +1,5 @@
-import { ProviderError, type ToolCall } from '../contracts/model.js'
-import { AGENT_MESSAGES } from '../messages/agent.js'
+import { ProviderError, type ToolCall } from '../contracts/model.ts'
+import { AGENT_MESSAGES } from '../messages/agent.ts'
 
 export interface PendingToolCall {
   id: string
@@ -27,7 +27,7 @@ export function toToolCall(pending: PendingToolCall): { call: ToolCall; invalid?
 }
 
 export function appendToolDelta(pendingCalls: Map<string, PendingToolCall>,
-  event: Extract<import('../contracts/model.js').ModelEvent, {type: 'tool-call-delta'}>) {
+  event: Extract<import('../contracts/model.ts').ModelEvent, {type: 'tool-call-delta'}>) {
   const pending = pendingCalls.get(event.id) ?? { id: event.id, name: '', argumentsText: '' }
   pending.name = event.name ?? pending.name
   pending.argumentsText += event.argumentsDelta ?? ''

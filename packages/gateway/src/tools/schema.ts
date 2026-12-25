@@ -1,7 +1,7 @@
 // Small validator for the JSON Schema keywords tools use. Unknown keywords are
 // rejected at registration so constraints are never silently ignored.
 
-import { TOOL_SCHEMA_MESSAGES as MSG } from '../messages/tools.js'
+import { TOOL_SCHEMA_MESSAGES as MSG } from '../messages/tools.ts'
 
 type Schema = Record<string, unknown>
 

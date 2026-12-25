@@ -1,4 +1,4 @@
-import type { ModelUsage } from '../contracts/model.js'
+import type { ModelUsage } from '../contracts/model.ts'
 
 /**
  * Adds the usage of one round. Input and output are left out once a round did not report them, because a total without it would be too

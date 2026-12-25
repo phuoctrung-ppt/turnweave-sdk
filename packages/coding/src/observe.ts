@@ -1,6 +1,6 @@
 import type { ToolCall, ToolResult, GatewayOptions, Verdict } from '@turnweave/gateway'
-import type { CodingAgent } from './profile.js'
-import { recordChanges, type ChangeObserver } from './record.js'
+import type { CodingAgent } from './profile.ts'
+import { recordChanges, type ChangeObserver } from './record.ts'
 
 export interface CodingObserver extends ChangeObserver {
   /** Before a user is asked, with the arguments that will run. */

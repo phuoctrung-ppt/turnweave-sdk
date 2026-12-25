@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { expect, it } from 'vitest'
 import type { ToolResult } from '@turnweave/gateway'
-import { VERSION, mcpTool, parseServers, requestServer } from '../src/index.js'
+import { VERSION, mcpTool, parseServers, requestServer } from '../src/index.ts'
 
 const parse = (servers: object) => parseServers(JSON.stringify({ mcpServers: servers }))
 const servers = parse({ local: { command: process.execPath, args: [fileURLToPath(new URL('fixture.cjs', import.meta.url))] } })

@@ -1,5 +1,5 @@
-import type { ModelMessage } from '../contracts/model.js'
-import { AGENT_MESSAGES as MSG } from '../messages/agent.js'
+import type { ModelMessage } from '../contracts/model.ts'
+import { AGENT_MESSAGES as MSG } from '../messages/agent.ts'
 
 /** Refuses a history that a provider would reject or misread, or that asks nothing. */
 export function assertHistory(messages: readonly ModelMessage[]): void {

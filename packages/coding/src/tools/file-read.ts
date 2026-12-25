@@ -1,9 +1,9 @@
 import { readdir, stat } from 'node:fs/promises'
 import type { ReadTool } from '@turnweave/gateway'
-import { MESSAGES as MSG } from '../messages/tools.js'
-import { ToolFailure } from '../workspace/workspace-paths.js'
-import { hash, readText, type MakeTool } from './define.js'
-import { MAX_LINES, NOTE_BYTES, compare, fitting } from './output.js'
+import { MESSAGES as MSG } from '../messages/tools.ts'
+import { ToolFailure } from '../workspace/workspace-paths.ts'
+import { hash, readText, type MakeTool } from './define.ts'
+import { MAX_LINES, NOTE_BYTES, compare, fitting } from './output.ts'
 
 const DEFAULT_LINES = 200
 const MAX_LINE_CHARS = 2_000

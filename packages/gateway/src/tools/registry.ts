@@ -1,7 +1,7 @@
-import { ConfigError } from '../config/schema.js'
-import { TOOL_MESSAGES as MSG } from '../messages/tools.js'
-import { assertSupportedSchema } from './schema.js'
-import type { ClientTool, Tool, ToolOverride } from './tool.js'
+import { ConfigError } from '../config/schema.ts'
+import { TOOL_MESSAGES as MSG } from '../messages/tools.ts'
+import { assertSupportedSchema } from './schema.ts'
+import type { ClientTool, Tool, ToolOverride } from './tool.ts'
 
 export type ToolConfigErrorCode = 'invalid_tool' | 'duplicate_tool' | 'unknown_tool' | 'invalid_schema'
 

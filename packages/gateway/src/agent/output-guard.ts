@@ -1,8 +1,8 @@
 // The provider is asked to keep to the output limit. This guard is for one that ignores it, and for a model that repeats one fragment
 // until it reaches a limit.
 
-import { AGENT_MESSAGES as MSG } from '../messages/agent.js'
-import { LimitError } from './limit-error.js'
+import { AGENT_MESSAGES as MSG } from '../messages/agent.ts'
+import { LimitError } from './limit-error.ts'
 
 /** Generous, so that a provider which keeps to the limit stops first. */
 const CHARS_PER_TOKEN = 6

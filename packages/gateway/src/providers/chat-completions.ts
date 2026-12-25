@@ -1,4 +1,4 @@
-import { PROVIDER_MESSAGES as MSG } from "../messages/providers.js";
+import { PROVIDER_MESSAGES as MSG } from "../messages/providers.ts";
 import {
   ProviderError,
   type ModelEvent,
@@ -6,11 +6,11 @@ import {
   type ModelRequest,
   type ModelUsage,
   type ProviderAdapter,
-} from "../contracts/model.js";
-import { ConfigError } from "../config/schema.js";
-import { redact } from "../config/secrets.js";
-import { appendToolDelta, toToolCall, type PendingToolCall } from "../agent/tool-call.js";
-import { incompatibleHistory, providerState } from "./provider-state.js";
+} from "../contracts/model.ts";
+import { ConfigError } from "../config/schema.ts";
+import { redact } from "../config/secrets.ts";
+import { appendToolDelta, toToolCall, type PendingToolCall } from "../agent/tool-call.ts";
+import { incompatibleHistory, providerState } from "./provider-state.ts";
 
 export interface ChatCompletionsAdapterOptions {
   /** Exact completion URL, or an explicit relative path resolved against baseUrl. No path is inferred. */

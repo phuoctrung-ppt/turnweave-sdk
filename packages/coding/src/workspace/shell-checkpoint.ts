@@ -3,7 +3,7 @@ import { promisify } from 'node:util'
 import { lstat, realpath, open } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { join, relative } from 'node:path'
-import { sha256, type Written } from './checkpoints.js'
+import { sha256, type Written } from './checkpoints.ts'
 
 const run = promisify(execFile)
 const MAX_FILES = 2000

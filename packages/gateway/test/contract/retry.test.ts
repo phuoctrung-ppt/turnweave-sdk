@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ProviderError, createGateway, type GatewayOptions, type ModelEvent } from '@turnweave/gateway'
-import { ScriptedProvider, call, collect, end, failure, text, type Round } from './scripted.js'
+import { ScriptedProvider, call, collect, end, failure, text, type Round } from './scripted.ts'
 
 const fails = (error: Error, ...before: ModelEvent[]): Round => async function* () { yield* before; throw error }
 const overloaded = (retryAfterMs?: number) => new ProviderError('server', 'overloaded', true, { retryAfterMs })

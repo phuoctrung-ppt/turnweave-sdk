@@ -1,9 +1,9 @@
 import { minimatch } from 'minimatch'
 import type { ReadTool } from '@turnweave/gateway'
-import { MESSAGES as MSG } from '../messages/tools.js'
-import type { MakeTool } from './define.js'
-import { MAX_LINES, compare, fitting } from './output.js'
-import { ripgrep } from './ripgrep.js'
+import { MESSAGES as MSG } from '../messages/tools.ts'
+import type { MakeTool } from './define.ts'
+import { MAX_LINES, compare, fitting } from './output.ts'
+import { ripgrep } from './ripgrep.ts'
 
 const MAX_MATCHES = 50
 const MAX_COLUMNS = 300

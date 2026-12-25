@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ConfigError, ProviderError, createGateway, type GatewayEvent, type GatewayOptions, type ModelMessage, type ModelRequest, type ReadTool } from '@turnweave/gateway'
-import { TokenEstimate, sizeOf, split, transcript } from '../../src/agent/compaction.js'
-import { ScriptedProvider, call, collect, end, failure, text, type Round } from './scripted.js'
+import { TokenEstimate, sizeOf, split, transcript } from '../../src/agent/compaction.ts'
+import { ScriptedProvider, call, collect, end, failure, text, type Round } from './scripted.ts'
 
 const user = (content: string): ModelMessage => ({ role: 'user', content })
 const answer = (content: string): ModelMessage => ({ role: 'assistant', content })

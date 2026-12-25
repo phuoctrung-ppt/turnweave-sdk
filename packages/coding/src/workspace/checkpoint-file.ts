@@ -1,8 +1,8 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { relative, resolve } from 'node:path'
-import { atomicWrite } from './atomic-write.js'
-import type { Checkpoint } from './checkpoints.js'
+import { atomicWrite } from './atomic-write.ts'
+import type { Checkpoint } from './checkpoints.ts'
 const digest = (raw: string) => createHash('sha256').update(raw).digest('hex')
 
 export class CheckpointFile {

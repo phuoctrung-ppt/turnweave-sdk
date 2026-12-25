@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { ConfigError, ToolConfigError, createGateway, type GatewayOptions, type ReadTool } from '@turnweave/gateway'
-import { ScriptedProvider, call, collect, end } from './scripted.js'
+import { ScriptedProvider, call, collect, end } from './scripted.ts'
 
 const shared: ReadTool<undefined> = {
   name: 'read_file', description: 'Read a file', effect: 'read', execute: async () => 'from disk',

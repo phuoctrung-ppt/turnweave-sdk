@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   LimitError, createGateway, type ClientTool, type Decision, type GatewayOptions, type GatewayResult, type RunState, type Tool, type ToolCall, type Verdict,
 } from '@turnweave/gateway'
-import { ScriptedProvider, call, collect, end, text, type Round } from './scripted.js'
+import { ScriptedProvider, call, collect, end, text, type Round } from './scripted.ts'
 
 type User = { name: string }
 const context = { name: 'an' }

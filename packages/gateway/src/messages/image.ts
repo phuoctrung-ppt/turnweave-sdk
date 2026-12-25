@@ -1,4 +1,4 @@
-import type { ImageRef } from '../contracts/model.js'
+import type { ImageRef } from '../contracts/model.ts'
 export type PromptImage = ImageRef & { data: string }
 /** Prepare already encoded image bytes. Use the same Web APIs on Node and in the browser. */
 export async function promptImage(
