@@ -66,6 +66,9 @@ addEventListener('hashchange', open)
 addEventListener('scroll', mark, { passive: true })
 $('#menu').addEventListener('click', () => $('#menu').setAttribute('aria-expanded', String($('#nav').classList.toggle('open'))))
 
+// The address does not change when the link leads to the open page.
+$('#nav').addEventListener('click', event => event.target.closest('a') && closeMenu())
+
 const dark = () => (document.documentElement.dataset.theme ?? 'light') === 'dark'
 $('#theme').addEventListener('click', () => {
   const theme = dark() ? 'light' : 'dark'
@@ -150,7 +153,10 @@ document.addEventListener('keydown', event => {
     input.focus()
   } else if (event.key === 'Escape') {
     leaveSearch()
-    closeMenu()
+    if ($('#nav').classList.contains('open')) {
+      closeMenu()
+      $('#menu').focus()
+    }
   }
 })
 open()

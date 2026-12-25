@@ -17,7 +17,7 @@ function weave(canvas) {
       float lane = mod(n, 13.) - 6.;
       float s = mix(-7.5, 7.5, t);
       float loose = smoothstep(3.4, 7., abs(s));
-      float side = mod(n, 2.) * 2. - 1.;
+      float side = mod(mod(n, 13.), 2.) * 2. - 1.;
       float lift = cos(3.14159 * s / GAP) * side * .178 * (1. - loose);
       lift *= across * 2. - 1.;
       float wave = sin(s * 1.1 + n * 1.7 + time * .7) * loose;
@@ -75,8 +75,8 @@ function weave(canvas) {
         color += vec3(.72, 1., .42) * tail * .95;
       }
       vec2 at = gl_FragCoord.xy / size;
-      float fade = tall > .5 ? smoothstep(.62, .42, at.y) : smoothstep(edge, edge + .2, at.x);
-      fade *= smoothstep(0., .06, along) * smoothstep(1., .94, along);
+      float fade = tall > .5 ? 1. - smoothstep(.42, .62, at.y) : smoothstep(edge, edge + .2, at.x);
+      fade *= smoothstep(0., .06, along) * (1. - smoothstep(.94, 1., along));
       gl_FragColor = vec4(color * fade, fade);
     }`
   const program = gl.createProgram()

@@ -137,7 +137,7 @@ for (const figure of document.querySelectorAll('.chat')) chatDemo(figure)
 /** The bar of the page about long conversations: thousands of tokens per message, with a limit of 100. */
 function barDemo(figure) {
   const [bar, sum, say, next] = ['.cells', '.sum', '.say', '.next'].map(name => figure.querySelector(name))
-  const SIZE = { question: 3, result: 24, answer: 5, note: 1, summary: 6 }
+  const SIZE = { question: 3, result: 24, answer: 5, cleared: 1, summary: 6 }
   let cells = []
   const total = () => cells.reduce((all, { kind }) => all + SIZE[kind], 0)
   function add(kind) {
@@ -166,7 +166,7 @@ function barDemo(figure) {
       next.textContent = 'Compacting…'
       say.textContent = 'This request would exceed the limit, so the SDK compacts it.'
       await pauseFor(1700)
-      for (const cell of cells.slice(0, -2)) if (cell.kind === 'result') cell.kind = 'note'
+      for (const cell of cells.slice(0, -2)) if (cell.kind === 'result') cell.kind = 'cleared'
       show()
       say.textContent = 'First, long results of earlier tool calls are replaced with a note.'
       await pauseFor(2400)
