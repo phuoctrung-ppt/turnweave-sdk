@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "Tools with which a @turnweave/gateway chatbot works on a code base: read, search, change files, run commands",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/phuoctrung-ppt/turnweave-sdk.git",
+    "directory": "packages/coding"
+  },
   "contributors": [
     "phuoctrung-ppt"
   ],

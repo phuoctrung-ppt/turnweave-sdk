@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "Stateless chat loop for Node.js: streaming, tool calls, approvals and recovery. No dependencies",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/phuoctrung-ppt/turnweave-sdk.git",
+    "directory": "packages/gateway"
+  },
   "contributors": [
     "phuoctrung-ppt"
   ],

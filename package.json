@@ -3,6 +3,10 @@
   "private": true,
   "description": "Stateless TypeScript SDK for chatbots and coding agents: agent loop, tools, streaming, approvals and recovery.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/phuoctrung-ppt/turnweave-sdk.git"
+  },
   "contributors": [
     "phuoctrung-ppt"
   ],
