@@ -1,6 +1,6 @@
 # 02 · Backlog refactor và migration
 
-> **Đề xuất thay thế:** [05 · SDK stateless](05-stateless-sdk-plan.md) đổi hướng phần coding và ghi mỗi task dưới đây được chuyển đi đâu. Trang này giữ để tra cứu.
+> **Đã được thay thế** bởi [05 · SDK stateless](05-stateless-sdk-plan.md), trong đó có bảng ghi mỗi task dưới đây chuyển đi đâu. Trang này giữ để tra cứu.
 
 [Kiến trúc](01-architecture.md) · [Contract](03-contract.md) · [Cách kiểm chứng](04-migration.md)
 

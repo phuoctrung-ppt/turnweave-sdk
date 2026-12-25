@@ -4,32 +4,30 @@
 
 [Hướng dẫn dùng SDK](sdk-guide.html) · [Prompt cho agent](agent-prompt.md) · [Backlog cũ](02-backlog.md)
 
-## 1. Hai quyết định cần bạn chốt
+## 1. Quyết định
 
-| | Đề xuất | Vì sao | Nếu chọn khác |
-|---|---|---|---|
-| **Q1. Phần coding** | Ngừng refactor `packages/coding` và `apps/cli` trong turnweave. Lấy tool từ `@keelson/coding` hiện tại của `coding-agent` | Hai thư mục này chụp từ commit `f57664b`. Từ đó `coding-agent` đã thêm 220 commit và tự tách xong SDK với coding | Tiếp tục C01–C07 là làm lại việc đã xong ở repo kia, trên 20.000 dòng code cũ |
-| **Q2. CLI Keelson** | CLI ở lại `coding-agent` với vòng lặp có xác minh | CLI cần kiểm chứng, worktree và subagent. Chatbot cần gọn và stream ngay | Gộp một vòng lặp cho cả hai sẽ kéo độ phức tạp của CLI vào mọi chatbot |
+| | Chốt | Vì sao |
+|---|---|---|
+| **Q1. Phần coding** | Đã gỡ `packages/coding` và `apps/cli` khỏi turnweave. Tool coding sẽ lấy từ `@keelson/coding` hiện tại của `coding-agent` | Hai thư mục chụp từ commit `f57664b`. Từ đó `coding-agent` đã thêm 220 commit và tự tách xong SDK với coding |
+| **Q2. CLI Keelson** | Ở lại `coding-agent` với vòng lặp có xác minh | Theo sau Q1. CLI cần kiểm chứng, worktree và subagent, còn chatbot cần gọn và stream ngay. Đổi lại là duy trì hai vòng lặp |
 
-Các task từ T03 đến T12 không phụ thuộc hai quyết định này, trừ việc CI phải bỏ hai thư mục cũ nếu chọn đề xuất Q1.
+**Tiến độ:** xong T01–T05. Tiếp theo là T06.
 
 ## 2. Đang có gì
 
-`packages/gateway` 0.0.1 là điểm xuất phát đúng: khoảng 1.000 dòng, không dependency, không ghi file, stream ngay từ ký tự đầu. Test của gateway đạt và ví dụ offline chạy được.
+`packages/gateway` là điểm xuất phát: nhỏ, không dependency, không ghi file, stream ngay từ ký tự đầu. Bảng dưới so bản 0.0.1 với việc cần làm.
 
 | Người dùng cần | 0.0.1 | Việc cần làm |
 |---|---|---|
 | Vòng lặp model → tool → model | Có | Giữ |
-| Stream | Có | Thêm số lượt để UI phân biệt lời dẫn và câu trả lời |
-| Nhiều lượt chat, system prompt | Chỉ nhận một chuỗi, phải bọc provider | T04 |
-| Tool lỗi, model gửi sai tham số | Dừng cả stream | T05 |
+| Stream | Có | Xong ở T04: `round` cho UI phân biệt lời dẫn và câu trả lời |
+| Nhiều lượt chat, system prompt | Chỉ nhận một chuỗi, phải bọc provider | Xong ở T04 |
+| Tool lỗi, model gửi sai tham số | Dừng cả stream | Xong ở T05 |
 | Override, chặn và sửa tool call | Tự thay trong mảng | T06, T07 |
 | Retry, timeout, giới hạn output | Chỉ có `maxRounds` | T08 |
 | Tool ghi, phê duyệt, tool chạy ở client | Không | T10, T11 |
 | Provider ngoài Chat Completions | Không | T12 |
 | Tool coding cài riêng | Không | T13–T15 |
-
-**Rủi ro cần xử lý trước tiên:** repo turnweave chưa có commit nào, nên hiện không quay lại được nếu sửa hỏng.
 
 ## 3. Kiến trúc
 
@@ -50,7 +48,7 @@ Keelson CLI ───→ @keelson/sdk + @keelson/coding           (repo coding-a
 
 ## 4. Hợp đồng đích
 
-Khối dưới đã qua `tsc --strict` với kiểu của 0.0.1, nhưng **chưa được triển khai**.
+Khối dưới đã qua `tsc --strict` với kiểu của 0.0.1, nhưng **mới triển khai một phần**: `instructions`, `messages`, `run()`, `round`, `ok`, `done` và `onToolError`.
 
 ```ts
 import type { ModelMessage, ModelUsage, ProviderAdapter, ToolCall } from '@turnweave/gateway'
@@ -85,6 +83,8 @@ interface GatewayOptions<C> {
   afterTool?(call: ToolCall, output: ToolOutput, ctx: C): Promise<ToolOutput>
   /** Được await trước mỗi tool không phải read. Lưu xong thì tool mới chạy. (0.2) */
   onCheckpoint?(state: RunState, ctx: C): Promise<void>
+  /** Nhận lý do thật khi tool lỗi. Model và sự kiện chỉ biết là tool lỗi. */
+  onToolError?(error: unknown, call: ToolCall, ctx: C): void
   limits?: { maxRounds?: number; maxToolCalls?: number; maxOutputTokens?: number
     maxToolOutputBytes?: number; toolTimeoutMs?: number; deadlineMs?: number }
   retry?: false | { maxRetries: number; baseDelayMs: number; maxDelayMs: number }
@@ -142,7 +142,7 @@ tìm tool → kiểm tra tham số → beforeTool → kiểm tra lại tham số
 
 ### Tương thích
 
-`stream('chuỗi', ctx, signal)` của 0.0.1 tiếp tục chạy ở 0.1. Tool đang trả `string` không phải sửa. Khác biệt có chủ ý: tool lỗi và tham số sai sẽ được báo cho model thay vì làm stream throw.
+`stream('chuỗi', ctx, signal)` của 0.0.1 tiếp tục chạy ở 0.1. Tool đang trả `string` không phải sửa. Khác biệt có chủ ý: tool lỗi và tham số sai được báo cho model thay vì làm stream throw, và sự kiện có thêm trường.
 
 ## 5. Ba bản phát hành
 
@@ -162,20 +162,20 @@ G = `packages/gateway`. K = `~/Desktop/coding-agent/packages`. Mỗi task là m�
 
 | ID | Sau | Việc | Nghiệm thu |
 |---|---|---|---|
-| [ ] T01 | — | Commit đầu tiên cho trạng thái hiện tại | `git status` sạch. Không có `artifacts/`, `dist/`, `.env` trong commit |
-| [ ] T02 | T01, Q1 | Bỏ `packages/coding`, `apps/cli` và test của chúng khỏi workspace. Cập nhật script, `vitest.config.ts`, CI, README | `npm ci` không tải LanceDB, transformers, Ink. Code cũ vẫn lấy lại được từ commit T01 |
-| [ ] T03 | T01 | Tạo `G/test/contract`: provider giả theo kịch bản, chạy chung cho mọi thay đổi vòng lặp | Có ca: JSON cắt mảnh, hai tool xen kẽ, thiếu `end`, bị cắt, hủy giữa chừng, hai tenant song song |
+| [x] T01 | — | Commit đầu tiên cho trạng thái hiện tại | `git status` sạch. Không có `artifacts/`, `dist/`, `.env` trong commit |
+| [x] T02 | T01 | Bỏ `packages/coding`, `apps/cli` và test của chúng khỏi workspace. Cập nhật script, `vitest.config.ts`, CI, README | `npm ci` không tải LanceDB, transformers, Ink. Code cũ vẫn lấy lại được từ commit T01 |
+| [x] T03 | T01 | Tạo `G/test/contract`: provider giả theo kịch bản, chạy chung cho mọi thay đổi vòng lặp | Có ca: JSON cắt mảnh, hai tool xen kẽ, thiếu `end`, bị cắt, hủy giữa chừng, hai tenant song song |
 
 ### 0.1 Chatbot
 
 | ID | Sau | Việc | Nghiệm thu |
 |---|---|---|---|
-| [ ] T04 | T03 | `stream({ messages, context, signal })`, `instructions`, `run()`. `done` trả `text`, `messages`, `usage` cộng dồn | Đưa `messages` của `done` vào lượt sau chạy được mà không sửa gì. `instructions` không nằm trong `messages`. Mảng của host không bị thay đổi |
-| [ ] T05 | T03 | Tham số sai, tool lạ và handler throw thành kết quả lỗi cho model | Model sửa được và chạy tiếp. Kết quả gửi model không chứa stack hay nội dung exception. Handler chạy 0 lần khi tham số sai |
-| [ ] T06 | T05 | `authorize`, `beforeTool`, `afterTool` theo thứ tự ở mục 4 | `beforeTool` đổi mã đơn sang đơn bị cấm thì vẫn bị chặn. Từ chối thì handler chạy 0 lần |
+| [x] T04 | T03 | `stream({ messages, context, signal })`, `instructions`, `run()`. `done` trả `text`, `messages`, `usage` cộng dồn | Đưa `messages` của `done` vào lượt sau chạy được mà không sửa gì. `instructions` không nằm trong `messages`. Mảng của host không bị thay đổi |
+| [x] T05 | T03 | Tham số sai, tool lạ và handler throw thành kết quả lỗi cho model. Thêm `onToolError`. Adapter Chat Completions không còn throw khi JSON tham số hỏng | Model sửa được và chạy tiếp. Kết quả gửi model không chứa stack hay nội dung exception. Handler chạy 0 lần khi tham số sai |
+| [ ] T06 | T05 | `authorize`, `beforeTool`, `afterTool` theo thứ tự ở mục 4. Handler trả được `ToolOutput` với `data` và `isError` | `beforeTool` đổi mã đơn sang đơn bị cấm thì vẫn bị chặn. Từ chối thì handler chạy 0 lần |
 | [ ] T07 | T05 | `overrides` | Tên lạ, trùng tên hoặc schema sai báo ba lỗi phân biệt được, ngay lúc khởi tạo |
 | [ ] T08 | T05 | `limits`, `retry`. Chuyển `K/sdk/src/agent/provider-retry.ts` và `output-guard.ts` | Không retry khi lượt đó đã phát text. Tool quá giờ nhận signal hủy. Output dài bị cắt và nói rõ là đã cắt |
-| [ ] T09 | T04–T08 | Mở rộng schema: `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`, `const`, `anyOf`, `type` dạng mảng. `format` là chú thích. Cập nhật guide và prompt | Schema Zod xuất ra cho object thường dùng được. `$ref` vẫn báo lỗi rõ. Mẫu trong guide bỏ được `withConversation`, `safe`, `overrideTool` |
+| [ ] T09 | T04–T08 | Mở rộng schema: `minimum`, `maximum`, `minLength`, `maxLength`, `pattern`, `const`, `anyOf`, `type` dạng mảng. `format` là chú thích. Cập nhật guide và prompt. `server.ts` trong guide đang gửi nguyên sự kiện xuống trình duyệt, phải bỏ `messages` khỏi `done` vì có kết quả tool | Schema Zod xuất ra cho object thường dùng được. `$ref` vẫn báo lỗi rõ. Mẫu trong guide bỏ được `withConversation`, `safe`, `overrideTool` |
 
 ### 0.2 Thao tác ghi
 
@@ -191,7 +191,7 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 
 | ID | Sau | Việc | Nghiệm thu |
 |---|---|---|---|
-| [ ] T13 | T07, Q1 | `@turnweave/coding`: `codingTools({ workspaceRoot, include })` với đọc và tìm file. Nguồn: `K/coding/src/tools` | Đường dẫn ra ngoài workspace bị chặn, kể cả qua symlink. Dùng chung mảng `tools` với tool nghiệp vụ |
+| [ ] T13 | T07 | `@turnweave/coding`: `codingTools({ workspaceRoot, include })` với đọc và tìm file. Nguồn: `K/coding/src/tools` | Đường dẫn ra ngoài workspace bị chặn, kể cả qua symlink. Dùng chung mảng `tools` với tool nghiệp vụ |
 | [ ] T14 | T11, T13 | Tool sửa file và `codingPolicy()` từ `K/coding/src/policy` | File đổi sau lần đọc thì từ chối ghi. Mặc định mọi lần sửa đều hỏi |
 | [ ] T15 | T14 | Tool chạy lệnh | Hủy thì cả cây tiến trình dừng. Biến môi trường chứa khóa không lọt vào lệnh. Tài liệu ghi rõ đây không phải sandbox |
 
@@ -216,11 +216,11 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 | G03 | T05–T07 |
 | G05 | Đã đúng ở gateway, giữ bằng test hai tenant của T03 |
 | G06, G07 | T08, T12 |
-| C01–C07 | Đóng nếu đồng ý Q1. Thay bằng T13–T15 |
+| C01–C07 | Đóng. Thay bằng T13–T15 |
 | S01–S03 | T10, T11. Store do host giữ, SDK không định nghĩa interface store |
 | D01–D05, R03, R04 | Để sau, làm khi có người dùng cần |
 | R01, R02 | Mục 7 |
 
-## 9. Bắt đầu từ đâu
+## 9. Bước tiếp theo
 
-Làm **T01**, rồi **T03**, **T04**, **T05**. Bốn task này gỡ hai vướng mắc lớn nhất của người làm chatbot hôm nay: không có lịch sử, và một tool lỗi làm hỏng cả câu trả lời.
+**T06**, rồi **T07**: chặn quyền, sửa và override tool call. Sau đó T08 và T09 là đủ để phát hành 0.1.

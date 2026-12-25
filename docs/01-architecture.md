@@ -1,5 +1,7 @@
 # 01 · Kiến trúc và lựa chọn
 
+> **Đã thay hướng.** Trang này mô tả hướng cũ. `packages/coding`, `apps/cli` và `tests` đã được gỡ, nên các link tới chúng không còn mở được; code nằm trong commit đầu tiên. Hướng hiện tại: [05 · SDK stateless](05-stateless-sdk-plan.md).
+
 ## Tên làm việc
 
 | Tên | Ý nghĩa | Đánh đổi |

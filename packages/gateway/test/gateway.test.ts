@@ -34,20 +34,19 @@ it('assembles fragmented calls and keeps concurrent runs separate', async () => 
   await Promise.all(['A','B'].map(async tenant => {
     const result = await collect(ai.stream('status?', {tenant}))
     expect(result.map(x=>x.type)).toEqual(['tool-call','tool-result','text-delta','done'])
-    expect(result[2]).toEqual({type:'text-delta',text:tenant+'/DH001'})
+    expect(result[2]).toEqual({type:'text-delta',text:tenant+'/DH001',round:2})
   }))
 })
 
 it('never treats prose as a call',async()=>{
   const text='{"name":"orders_find","arguments":{"code":"x"}}'
   expect(await collect(gateway([{type:'text-delta',text},end],[]).stream('',{tenant:'A'})))
-    .toEqual([{type:'text-delta',text},{type:'done'}])
+    .toMatchObject([{type:'text-delta',text},{type:'done',text}])
 })
 
-it('rejects invalid input, unknown names, truncation and missing end before dispatch',async()=>{
+it('rejects truncation and a missing end before dispatch',async()=>{
   const execute=vi.fn(lookup.execute)
-  const bad: ModelEvent[][] = [[call,rest], [call,end], [call,rest,{type:'end',truncated:true}],
-    [{...call,argumentsDelta:'{"tenant":"other"}'},end], [{...call,name:'run_command'},rest,end]]
+  const bad: ModelEvent[][] = [[call,rest], [call,rest,{type:'end',truncated:true}]]
   for (const events of bad) {
     await expect(collect(gateway(events,[{...lookup,execute}]).stream('',{tenant:'A'}))).rejects.toThrow()
   }
@@ -84,7 +83,7 @@ it('streams immediately and never forwards host identity or callback to the prov
     }
   }})
   const run=ai.stream('hello',{tenant:'private_tenant'})
-  expect((await run.next()).value).toEqual({type:'text-delta',text:'early'})
+  expect((await run.next()).value).toEqual({type:'text-delta',text:'early',round:1})
   released=true
   expect((await collect(run)).map(e=>e.type)).toEqual(['usage','done'])
 })

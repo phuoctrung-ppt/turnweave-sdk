@@ -207,16 +207,6 @@ export class ChatCompletionsAdapter implements ProviderAdapter {
               throw invalidStream(MSG.invalidFinishReason);
             truncated = choice.finish_reason === "length";
             if (typeof chunk.model === "string") servedModel = chunk.model;
-            for (const call of truncated ? [] : calls.values()) {
-              let args: unknown;
-              try {
-                args = JSON.parse(call.argumentsText);
-              } catch {
-                throw invalidStream(MSG.incompleteToolArguments);
-              }
-              if (!isObject(args))
-                throw invalidStream(MSG.toolArgumentsNotObject);
-            }
             finished = true;
           }
         }
@@ -276,7 +266,6 @@ function toChatMessage(message: ModelMessage) {
 interface PendingCall {
   id: string;
   name: string;
-  argumentsText: string;
 }
 
 function toolDelta(raw: unknown, calls: Map<number, PendingCall>): ModelEvent {
@@ -302,7 +291,7 @@ function toolDelta(raw: unknown, calls: Map<number, PendingCall>): ModelEvent {
     }
     if ([...calls.values()].some((call) => call.id === raw.id))
       throw invalidStream(MSG.duplicateToolCallId);
-    call = { id: raw.id, name: raw.function.name, argumentsText: "" };
+    call = { id: raw.id, name: raw.function.name };
     calls.set(index, call);
   } else if (
     (raw.id !== undefined && raw.id !== call.id) ||
@@ -313,7 +302,6 @@ function toolDelta(raw: unknown, calls: Map<number, PendingCall>): ModelEvent {
   const fragment = raw.function.arguments;
   if (fragment !== undefined && typeof fragment !== "string")
     throw invalidStream(MSG.toolArgsDeltaNotString);
-  call.argumentsText += fragment ?? "";
   return {
     type: "tool-call-delta",
     id: call.id,

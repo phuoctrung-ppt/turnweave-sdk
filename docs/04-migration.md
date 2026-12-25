@@ -1,5 +1,7 @@
 # 04 · Chuyển CLI, kiểm tra và phát hành
 
+> **Đã thay hướng.** Trang này mô tả hướng cũ. `packages/coding`, `apps/cli` và `tests` đã được gỡ, nên các link tới chúng không còn mở được; code nằm trong commit đầu tiên. Hướng hiện tại: [05 · SDK stateless](05-stateless-sdk-plan.md).
+
 ## Tình trạng chuyển đổi
 
 Nguồn ban đầu đã dùng npm workspaces và một SDK có agent loop. Việc cần sửa là phụ thuộc vào nhiều chi tiết nội bộ và mặc định coding trong đường chạy nhúng. Khi khảo sát `src/` ở f57664b có 44 lượt tham chiếu tới 24 đường dẫn con @keelson/sdk, bỏ qua file test.
