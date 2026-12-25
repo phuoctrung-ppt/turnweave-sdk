@@ -13,6 +13,8 @@ try {
   copyFileSync('examples/orders.mjs', join(dir, 'demo.mjs'))
   const output = execFileSync(process.execPath, ['demo.mjs'], { cwd: dir, encoding: 'utf8' }).trim()
   assert.equal(output, 'DH001 · Đang xử lý')
+  // Bundlers set this condition while an app is developed. It must not lead to the sources, which are not in the package.
+  execFileSync(process.execPath, ['--conditions=development', 'demo.mjs'], { cwd: dir })
   writeFileSync(
     join(dir, 'consumer.ts'),
     `

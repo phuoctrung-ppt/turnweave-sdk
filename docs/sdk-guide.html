@@ -144,7 +144,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#top"><span class="logo" aria-hidden="true"></span>Turnweave SDK</a>
-  <span class="brand-version">v0.1.0-rc.13</span>
+  <span class="brand-version">v0.1.0</span>
   <div class="topbar-actions"><a href="#prompt">Prompt</a></div>
 </header>
 <div class="shell" id="top">
@@ -159,12 +159,12 @@
   <main class="main"><article class="content">
 <h1>Thêm chatbot AI vào ứng dụng của bạn</h1>
 <p class="lead">Cài <code>@turnweave/gateway</code>, khai báo model và tool. SDK lo vòng lặp, tool call, stream, thử lại và giới hạn. Bạn giữ dữ liệu, quyền và nơi lưu lịch sử chat.</p>
-<div class="note"><p>Trang này viết cho bản <strong>0.1.0-rc.13</strong>. Phần chưa có nằm ở <a href="#limits">Chưa có trong bản này</a>.</p></div>
+<div class="note"><p>Trang này viết cho bản <strong>0.1.0</strong>. Phần chưa có nằm ở <a href="#limits">Chưa có trong bản này</a>.</p></div>
 <p>Muốn agent làm thay? Chép <a href="#prompt">prompt có sẵn</a> vào Claude Code, Codex hoặc Cursor.</p>
 
 <h2 id="install">Cài đặt</h2>
 <p>Cần Node.js 22 trở lên và dự án dùng ESM (<code>"type": "module"</code>). Gói chưa có trên npm, nên cài từ file:</p>
-<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-gateway-0.1.0-rc.13.tgz</code></pre>
+<pre><code>npm install ./turnweave-gateway-0.1.0.tgz</code></pre>
 <p>SDK chạy ở backend. Đừng gọi từ trình duyệt, vì khóa model sẽ bị lộ.</p>
 
 <h2 id="quickstart">Chạy thử</h2>
@@ -656,7 +656,7 @@ export function createRefundDesk(provider: ProviderAdapter, model: string, store
 
 <h2 id="coding">Làm agent coding</h2>
 <p>Cài thêm <code>@turnweave/coding</code> để có agent đọc, tìm và sửa code:</p>
-<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-coding-0.1.0-rc.18.tgz</code></pre>
+<pre><code>npm install ./turnweave-coding-0.1.0.tgz</code></pre>
 <p><code>ask.mjs</code> trả lời câu hỏi về dự án ở thư mục hiện tại:</p>
 <pre><code>import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
 import { codingAgent } from '@turnweave/coding'
@@ -696,7 +696,7 @@ for await (const event of ai.stream(process.argv[2] ?? 'Dự án này làm gì?'
 
 <h2 id="prompt">Prompt cho agent</h2>
 <p>Chép vào coding agent đang mở ở repo của bạn, điền phần “Yêu cầu của tôi”, rồi gửi. Agent không cần đọc trang này.</p>
-<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.13 vào dự án này để làm chatbot AI.
+<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.1.0 vào dự án này để làm chatbot AI.
 
 ## Yêu cầu của tôi
 - Chatbot dùng để: &lt;mô tả, ví dụ: khách hỏi trạng thái đơn hàng&gt;

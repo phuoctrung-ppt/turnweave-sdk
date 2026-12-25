@@ -1,6 +1,6 @@
 {
   "name": "@turnweave/mcp",
-  "version": "0.1.0-rc.3",
+  "version": "0.1.0",
   "description": "Stdio MCP tools for Turnweave Gateway",
   "license": "MIT",
   "contributors": [
@@ -17,18 +17,21 @@
   ],
   "exports": {
     ".": {
-      "development": "./src/index.ts",
+      "turnweave-source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     }
   },
   "types": "./dist/index.d.ts",
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "build": "node -e \"fs.rmSync('dist', { recursive: true, force: true })\" && tsc -p tsconfig.build.json",
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "@turnweave/gateway": "^0.1.0-rc.11"
+    "@turnweave/gateway": "^0.1.0"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.3"

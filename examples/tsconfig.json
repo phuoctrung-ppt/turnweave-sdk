@@ -5,7 +5,7 @@
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "rootDir": "..",
     "noEmit": true,
-    "customConditions": ["development"]
+    "customConditions": ["turnweave-source"]
   },
   "include": ["**/*.ts"]
 }
