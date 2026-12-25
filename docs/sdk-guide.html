@@ -144,7 +144,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#top"><span class="logo" aria-hidden="true"></span>Turnweave SDK</a>
-  <span class="brand-version">v0.1.0-rc.0</span>
+  <span class="brand-version">v0.1.0-rc.1</span>
   <div class="topbar-actions"><a href="#prompt">Prompt</a></div>
 </header>
 <div class="shell" id="top">
@@ -159,12 +159,12 @@
   <main class="main"><article class="content">
 <h1>Thêm chatbot AI vào ứng dụng của bạn</h1>
 <p class="lead">Cài <code>@turnweave/gateway</code>, khai báo model và tool. SDK lo vòng lặp, tool call, stream, thử lại và giới hạn. Bạn giữ dữ liệu, quyền và nơi lưu lịch sử chat.</p>
-<div class="note"><p>Trang này viết cho bản <strong>0.1.0-rc.0</strong>. Phần chưa có nằm ở <a href="#limits">Chưa có trong bản này</a>.</p></div>
+<div class="note"><p>Trang này viết cho bản <strong>0.1.0-rc.1</strong>. Phần chưa có nằm ở <a href="#limits">Chưa có trong bản này</a>.</p></div>
 <p>Muốn agent làm thay? Chép <a href="#prompt">prompt có sẵn</a> vào Claude Code, Codex hoặc Cursor.</p>
 
 <h2 id="install">Cài đặt</h2>
 <p>Cần Node.js 22 trở lên và dự án dùng ESM (<code>"type": "module"</code>). Gói chưa có trên npm, nên cài từ file:</p>
-<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-gateway-0.1.0-rc.0.tgz</code></pre>
+<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-gateway-0.1.0-rc.1.tgz</code></pre>
 <p>SDK chạy ở backend. Đừng gọi từ trình duyệt, vì khóa model sẽ bị lộ.</p>
 
 <h2 id="quickstart">Chạy thử</h2>
@@ -450,13 +450,16 @@ const tool: ReadTool&lt;Principal&gt; = {
 <tr><td><code>endpoint</code></td><td>URL đầy đủ. SDK không tự thêm <code>/chat/completions</code></td></tr>
 <tr><td><code>apiKey</code></td><td>Gửi dạng <code>Bearer</code>. Không có khóa thì bỏ hẳn trường này, chuỗi rỗng sẽ báo lỗi</td></tr>
 <tr><td><code>headers</code></td><td>Header thêm. Không đặt được <code>Authorization</code>, <code>Cookie</code>, <code>Host</code> và các header adapter tự quản lý</td></tr>
+<tr><td><code>includeUsage</code></td><td>Mặc định <code>true</code>: xin provider báo số token qua <code>stream_options</code>. Đặt <code>false</code> nếu server của bạn từ chối trường này</td></tr>
 <tr><td><code>baseUrl</code></td><td>Dùng khi <code>endpoint</code> là đường dẫn tương đối</td></tr>
 </tbody></table>
 <table><thead><tr><th>Nơi chạy model</th><th><code>endpoint</code></th></tr></thead><tbody>
 <tr><td>OpenAI</td><td><code>https://api.openai.com/v1/chat/completions</code></td></tr>
+<tr><td>DeepSeek</td><td><code>https://api.deepseek.com/chat/completions</code></td></tr>
 <tr><td>Ollama</td><td><code>http://localhost:11434/v1/chat/completions</code></td></tr>
 <tr><td>LiteLLM, vLLM, OpenRouter</td><td>Đường dẫn Chat Completions của dịch vụ đó</td></tr>
 </tbody></table>
+<p>Với model có chế độ suy nghĩ như DeepSeek, SDK giữ <code>reasoning_content</code> trong <code>messages</code> và gửi lại khi model cần, không phát nó ra stream. Vì vậy hãy lưu <code>messages</code> nguyên vẹn, gồm cả <code>providerState</code>.</p>
 <p>Endpoint phải hỗ trợ stream và tool calling. Muốn đặt <code>temperature</code> hoặc <code>reasoningEffort</code>, bọc provider:</p>
 <pre><code>const provider: ProviderAdapter = {
   stream: (request, signal) =&gt; base.stream({ ...request, temperature: 0.2 }, signal),
@@ -487,7 +490,7 @@ const tool: ReadTool&lt;Principal&gt; = {
 
 <h2 id="prompt">Prompt cho agent</h2>
 <p>Chép vào coding agent đang mở ở repo của bạn, điền phần “Yêu cầu của tôi”, rồi gửi. Agent không cần đọc trang này.</p>
-<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.0 vào dự án này để làm chatbot AI.
+<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.1 vào dự án này để làm chatbot AI.
 
 ## Yêu cầu của tôi
 - Chatbot dùng để: &lt;mô tả, ví dụ: khách hỏi trạng thái đơn hàng&gt;
@@ -518,7 +521,7 @@ const { text, messages, usage } = await ai.run({ messages, context, signal })  /
 - Tạo gateway một lần khi khởi động rồi dùng chung. SDK không giữ gì giữa hai lượt.
 - provider: new ChatCompletionsAdapter({ endpoint, apiKey?, headers?, baseUrl? }). endpoint là URL đầy đủ tới chat completions. Bỏ hẳn apiKey nếu không có khóa, vì chuỗi rỗng sẽ báo lỗi.
 - messages: ModelMessage[] kết thúc bằng câu hỏi mới { role: 'user', content }. Không được chứa message system.
-- Lịch sử: lưu nguyên event.messages của sự kiện done, lượt sau truyền lại kèm câu hỏi mới. Khi cần cắt bớt, chỉ cắt ngay trước một message user, để không tách tool call khỏi kết quả của nó.
+- Lịch sử: lưu nguyên event.messages của sự kiện done, gồm cả providerState, lượt sau truyền lại kèm câu hỏi mới. Khi cần cắt bớt, chỉ cắt ngay trước một message user, để không tách tool call khỏi kết quả của nó.
 - tool: { name, description, effect: 'read', inputSchema, execute(input, context, signal) }. execute trả Promise của chuỗi, hoặc { content, data?, isError? }. Model chỉ đọc content. data đi kèm sự kiện tool-result cho giao diện.
 - inputSchema: JSON Schema, gồm type, properties, required, additionalProperties, items, enum, const, anyOf, oneOf, pattern và các giới hạn min/max. Không có $ref, allOf. SDK không tự điền default.
 - Sự kiện: text-delta { text, round } | tool-call { id, name } | tool-result { id, name, ok, data? } | usage { usage } | done { text, messages, usage }. Lỗi thì iterator throw, không có sự kiện error.

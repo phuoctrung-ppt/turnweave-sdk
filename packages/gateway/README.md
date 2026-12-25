@@ -2,7 +2,7 @@
 
 Vòng lặp chatbot cho Node.js 22+, TypeScript ESM: stream, tool call và lịch sử hội thoại. Không dependency, không lưu gì giữa hai lượt.
 
-Bản này là **0.1.0-rc.0**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
+Bản này là **0.1.0-rc.1**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
 
 ~~~ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
@@ -74,6 +74,7 @@ createGateway({ model, provider, limits: { maxRounds: 8, deadlineMs: 120_000 }, 
 - **`done.usage`** cộng mọi lượt model. Trường `inputTokens` hoặc `outputTokens` vắng mặt khi có lượt không báo số đó.
 - **Tool lỗi không làm hỏng lượt chat.** Tham số sai, tool không tồn tại và handler throw đều được báo cho model, và `tool-result` có `ok: false`. Nội dung exception chỉ tới `onToolError`. Nếu `onToolError` throw thì lượt chat dừng.
 - **Stream throw** khi provider lỗi, vượt giới hạn của lượt hoặc `signal` bị hủy.
+- **Model có suy nghĩ** (`reasoning_content`, như DeepSeek): phần suy nghĩ nằm trong `providerState` của `messages` và được gửi lại cho đúng endpoint đó. Lưu `messages` nguyên vẹn.
 - **Schema** nhận những gì Zod 4 xuất ra cho object thường. `$ref`, `allOf` và từ khóa lạ báo lỗi khi khởi tạo. `default` không được tự điền.
 - **Chỉ nhận tool đọc.** Handler tự kiểm tra quyền trên từng bản ghi. SDK không ngăn được handler ghi dữ liệu.
 
