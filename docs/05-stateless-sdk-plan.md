@@ -11,7 +11,7 @@
 | **Q1. Phần coding** | Đã gỡ `packages/coding` và `apps/cli` khỏi turnweave. Tool coding sẽ lấy từ `@keelson/coding` hiện tại của `coding-agent` | Hai thư mục chụp từ commit `f57664b`. Từ đó `coding-agent` đã thêm 220 commit và tự tách xong SDK với coding |
 | **Q2. CLI Keelson** | Ở lại `coding-agent` với vòng lặp có xác minh | Theo sau Q1. CLI cần kiểm chứng, worktree và subagent, còn chatbot cần gọn và stream ngay. Đổi lại là duy trì hai vòng lặp |
 
-**Tiến độ:** xong T01–T09, tức đủ phạm vi bản 0.1, và T13. Còn các điều kiện phát hành ở mục 7.
+**Tiến độ:** xong T01–T09, tức đủ phạm vi bản 0.1, và T13, T14. Còn các điều kiện phát hành ở mục 7.
 
 ## 2. Đang có gì
 
@@ -152,7 +152,7 @@ tìm tool → kiểm tra tham số → beforeTool → kiểm tra lại tham số
 | **0.2 Thao tác ghi** | Phê duyệt, tool phía client, chạy tiếp sau khi server khởi động lại | T10–T12 |
 | **0.3 Coding** | Cài thêm `@turnweave/coding` để có tool đọc, sửa file và chạy lệnh | T13–T15 |
 
-Ở 0.1, `authorize` trả `ask` được coi như từ chối và tool khác `read` bị chặn khi khởi tạo. Chưa có checkpoint thì chưa mở thao tác ghi.
+Ở 0.1, `authorize` trả `ask` được coi như từ chối. Tool `write` chỉ được nhận khi có `authorize`. Chưa có checkpoint, nên thao tác ghi phải tự an toàn khi gọi lại.
 
 ## 6. Task
 
@@ -192,8 +192,10 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 | ID | Sau | Việc | Nghiệm thu |
 |---|---|---|---|
 | [x] T13 | T07 | `@turnweave/coding`: `codingTools({ workspaceRoot })` với đọc và tìm file. Mặc định chặn file bí mật. Nguồn: `K/coding/src/tools` | Đường dẫn ra ngoài workspace bị chặn, kể cả qua symlink. Dùng chung mảng `tools` với tool nghiệp vụ |
-| [ ] T14 | T11, T13 | Tool sửa file và `codingPolicy()` từ `K/coding/src/policy` | File đổi sau lần đọc thì từ chối ghi. Mặc định mọi lần sửa đều hỏi |
+| [x] T14 | T13 | Tool sửa file và `codingPolicy()` từ `K/coding/src/policy` | File đổi sau lần đọc thì từ chối ghi. Mặc định mọi lần sửa đều hỏi |
 | [ ] T15 | T14 | Tool chạy lệnh | Hủy thì cả cây tiến trình dừng. Biến môi trường chứa khóa không lọt vào lệnh. Tài liệu ghi rõ đây không phải sandbox |
+
+**T14 không đợi T11:** `authorize` có thể chờ người duyệt trong cùng lượt chat, đủ cho terminal và ứng dụng một tiến trình. Vì vậy effect `write` đã mở, với điều kiện bắt buộc có `authorize`. Sửa file không ghi trùng khi chạy lại vì phải khớp `expected_sha256`. T10 và T11 vẫn cần cho web, nơi việc duyệt nằm ở một request khác. `codingPolicy()` nay là `editingTools().authorize`.
 
 **Điểm khó của T14:** Keelson nhớ hash file đã đọc trong phiên, còn SDK stateless thì không. Tool đọc phải trả hash, và tool ghi bắt buộc nhận `expected_sha256`.
 

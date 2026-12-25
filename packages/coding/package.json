@@ -1,7 +1,7 @@
 {
   "name": "@turnweave/coding",
-  "version": "0.1.0-rc.0",
-  "description": "Tools with which a @turnweave/gateway chatbot reads and searches a code base",
+  "version": "0.1.0-rc.1",
+  "description": "Tools with which a @turnweave/gateway chatbot reads, searches and changes a code base",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -24,10 +24,11 @@
     "build": "tsc -p tsconfig.build.json"
   },
   "peerDependencies": {
-    "@turnweave/gateway": "^0.1.0-rc.2"
+    "@turnweave/gateway": "^0.1.0-rc.3"
   },
   "dependencies": {
     "@vscode/ripgrep": "1.18.0",
+    "diff": "^8.0.3",
     "minimatch": "^10.2.6"
   }
 }

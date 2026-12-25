@@ -1,5 +1,5 @@
-import { realpath } from 'node:fs/promises'
-import { isAbsolute, relative, resolve, sep } from 'node:path'
+import { lstat, realpath } from 'node:fs/promises'
+import { dirname, isAbsolute, join, basename, relative, resolve, sep } from 'node:path'
 import { MESSAGES as MSG } from './messages.js'
 
 /** A mistake that the model can correct. Its message is written for the model. */
@@ -52,6 +52,31 @@ export class Workspace {
     if (path === undefined) throw new ToolFailure(MSG.outside(input))
     if (this.hides(path)) throw new ToolFailure(MSG.protectedFile(input))
     return { full, path }
+  }
+
+  /** Like `locate`, also for a file that does not exist yet: its place below the nearest directory that does. */
+  async locateNew(input: string): Promise<Target & { exists: boolean }> {
+    const asked = resolve(this.root, input)
+    const askedPath = this.inside(asked)
+    if (askedPath === undefined) throw new ToolFailure(MSG.outside(input))
+    if (this.hides(askedPath)) throw new ToolFailure(MSG.protectedFile(input))
+    // A link that leads nowhere counts as existing, or writing would create its target, wherever that is.
+    const there = (path: string) => lstat(path).then(() => true, (error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT') return false
+      throw new ToolFailure(MSG.unreadable(input))
+    })
+    if (await there(asked)) return { ...await this.locate(input), exists: true }
+    const missing = [basename(asked)]
+    let parent = dirname(asked)
+    // The root exists, so this ends there at the latest.
+    while (!await there(parent)) {
+      missing.unshift(basename(parent))
+      parent = dirname(parent)
+    }
+    const { full, path } = await this.locate(parent)
+    const target = [...path ? [path] : [], ...missing].join('/')
+    if (this.hides(target)) throw new ToolFailure(MSG.protectedFile(input))
+    return { full: join(full, ...missing), path: target, exists: false }
   }
 
   private inside(full: string): string | undefined {

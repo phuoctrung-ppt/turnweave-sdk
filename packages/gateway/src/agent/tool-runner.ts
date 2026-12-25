@@ -1,7 +1,7 @@
 import type { ToolCall } from '../contracts/model.js'
 import { AGENT_MESSAGES as MSG } from '../messages/agent.js'
 import { validateInput } from '../tools/schema.js'
-import type { ReadTool, ToolHooks, ToolOutput, ToolResult, Verdict } from '../tools/tool.js'
+import type { Tool, ToolHooks, ToolOutput, ToolResult, Verdict } from '../tools/tool.js'
 import { abortable, timeLimit } from './abortable.js'
 import type { toToolCall } from './tool-call.js'
 
@@ -12,7 +12,7 @@ const refused = (content: string): ToolResult => ({ content, isError: true })
  * safe: whatever runs has been authorized with exactly these arguments. Throws only when the turn is cancelled, or `onToolError` throws.
  * Nothing is waited for once the signal aborts.
  */
-export async function runTool<C>(registry: ReadonlyMap<string, ReadTool<C>>, hooks: ToolHooks<C>,
+export async function runTool<C>(registry: ReadonlyMap<string, Tool<C>>, hooks: ToolHooks<C>,
   { call: requested, invalid }: ReturnType<typeof toToolCall>, ctx: C, signal: AbortSignal, timeoutMs: number): Promise<ToolResult> {
   const tool = registry.get(requested.name)
   if (!tool) return refused(MSG.unknownTool(requested.name))

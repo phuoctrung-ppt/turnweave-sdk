@@ -1,22 +1,14 @@
-import { createHash } from 'node:crypto'
-import { statSync } from 'node:fs'
-import { readFile, readdir, stat } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { readdir, stat } from 'node:fs/promises'
 import { minimatch } from 'minimatch'
-import { ConfigError, type ReadTool, type ToolResult } from '@turnweave/gateway'
+import { ConfigError, type ReadTool } from '@turnweave/gateway'
+import { hash, openWorkspace, readText, toolMaker } from './define.js'
+import type { WorkspaceOptions } from './options.js'
 import { CONFIG, MESSAGES as MSG } from './messages.js'
 import { NOTE_BYTES, fitting } from './output.js'
 import { ripgrep } from './ripgrep.js'
-import { ToolFailure, Workspace } from './workspace.js'
+import { ToolFailure } from './workspace.js'
 
-export interface CodingToolsOptions<C> {
-  /** The directory that the tools can see, or how to find it for whoever asks. Nothing outside is read, also not through links. */
-  workspaceRoot: string | ((context: C) => string | Promise<string>)
-  /**
-   * Opens files that usually hold secrets, such as .env, private keys and .git. What a tool reads goes to the provider of the model.
-   * Default: false.
-   */
-  allowSecretFiles?: boolean
+export interface CodingToolsOptions<C> extends WorkspaceOptions<C> {
   /** Longest result. Keep it below `limits.maxToolOutputBytes` of the gateway, which would cut off how to go on. Default: 30000. */
   maxOutputBytes?: number
 }
@@ -24,7 +16,6 @@ export interface CodingToolsOptions<C> {
 const DEFAULT_LINES = 200
 const MAX_LINES = 500
 const MAX_LINE_CHARS = 2_000
-const MAX_FILE_BYTES = 10 * 1024 * 1024
 const MAX_MATCHES = 50
 const MAX_COLUMNS = 300
 const LEAST_OUTPUT_BYTES = 1_000
@@ -33,27 +24,7 @@ const LEAST_OUTPUT_BYTES = 1_000
 export function codingTools<C = unknown>(options: CodingToolsOptions<C>): ReadTool<C>[] {
   const { workspaceRoot, allowSecretFiles = false, maxOutputBytes = 30_000 } = options
   if (!Number.isSafeInteger(maxOutputBytes) || maxOutputBytes < LEAST_OUTPUT_BYTES) throw new ConfigError(CONFIG.outputBytes(LEAST_OUTPUT_BYTES))
-  let rootOf = workspaceRoot
-  if (typeof workspaceRoot === 'string') {
-    // Later the process may work in another directory.
-    const root = resolve(workspaceRoot)
-    if (!statSync(root, { throwIfNoEntry: false })?.isDirectory()) throw new ConfigError(CONFIG.noWorkspace(root))
-    rootOf = () => root
-  }
-
-  const tool = (name: string, description: string, properties: Record<string, object>, required: string[],
-    run: (input: Record<string, any>, workspace: Workspace, signal: AbortSignal) => Promise<ToolResult>): ReadTool<C> => ({
-    name, description, effect: 'read',
-    inputSchema: { type: 'object', properties, required, additionalProperties: false },
-    async execute(input, context, signal) {
-      const workspace = await Workspace.open(await (rootOf as (context: C) => string | Promise<string>)(context), allowSecretFiles)
-      try { return await run(input, workspace, signal) } catch (error) {
-        // Anything else is for the host, since it may tell how the machine is set up.
-        if (error instanceof ToolFailure) return { content: error.message, isError: true }
-        throw error
-      }
-    },
-  })
+  const tool = toolMaker<C, 'read'>('read', openWorkspace({ workspaceRoot, allowSecretFiles }))
 
   return [
     tool('read_file', MSG.readDescription, {
@@ -62,16 +33,11 @@ export function codingTools<C = unknown>(options: CodingToolsOptions<C>): ReadTo
       limit: { type: 'integer', minimum: 1, maximum: MAX_LINES, description: MSG.limit(DEFAULT_LINES, MAX_LINES) },
     }, ['path'], async ({ path: asked, offset = 1, limit = DEFAULT_LINES }, workspace) => {
       const { full, path } = await workspace.locate(asked)
-      const info = await stat(full)
-      if (!info.isFile()) throw new ToolFailure(MSG.notAFile(asked))
-      if (info.size > MAX_FILE_BYTES) throw new ToolFailure(MSG.tooLarge(path, Math.round(info.size / 1024 / 1024)))
-      const bytes = await readFile(full).catch(() => { throw new ToolFailure(MSG.unreadable(path)) })
-      if (bytes.subarray(0, 8_000).includes(0)) throw new ToolFailure(MSG.binary(path))
-
+      const bytes = await readText(full, path)
       const lines = bytes.toString('utf8').split('\n')
       if (offset > lines.length) throw new ToolFailure(MSG.offsetBeyond(path, lines.length))
       const header = (end: number) => MSG.header(path, offset, end, lines.length, sha256)
-      const sha256 = createHash('sha256').update(bytes).digest('hex')
+      const sha256 = hash(bytes)
       const room = maxOutputBytes - Buffer.byteLength(header(lines.length))
       // A single line must always fit, or reading could never get past it. A character takes at most three bytes in UTF-8 per unit.
       const lineChars = Math.min(MAX_LINE_CHARS, Math.max(1, Math.floor((room - 2 * NOTE_BYTES) / 3)))

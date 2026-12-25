@@ -58,8 +58,9 @@ describe('a wrong tool configuration', () => {
     ['two tools of one name', { tools: [shared, shared] }, 'duplicate_tool', 'read_file'],
     ['a schema with an unsupported keyword', { tools: [{ ...shared, inputSchema: { $ref: '#' } }] }, 'invalid_schema', 'read_file'],
     ['such a schema in an override', { tools: [shared], overrides: { read_file: { inputSchema: { $ref: '#' } } } }, 'invalid_schema', 'read_file'],
-    ['a tool that writes', { tools: [{ ...shared, effect: 'write' as 'read' }] }, 'invalid_tool', 'read_file'],
-    ['an override that makes a tool write', { tools: [shared], overrides: { read_file: { effect: 'write' as 'read' } } }, 'invalid_tool', 'read_file'],
+    ['a tool that writes, without authorize', { tools: [{ ...shared, effect: 'write' }] }, 'invalid_tool', 'read_file'],
+    ['an override that makes a tool write, without authorize', { tools: [shared], overrides: { read_file: { effect: 'write' } } }, 'invalid_tool', 'read_file'],
+    ['an effect that does not exist', { tools: [{ ...shared, effect: 'wirte' as 'write' }], authorize: () => 'allow' }, 'invalid_tool', 'read_file'],
     ['a tool without a function', { tools: [{ ...shared, execute: undefined as never }] }, 'invalid_tool', 'read_file'],
     ['a tool without a name', { tools: [{ ...shared, name: '' }] }, 'invalid_tool', ''],
   ])('is reported when the gateway is created: %s', (_name, options, code, tool) => {

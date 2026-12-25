@@ -10,7 +10,7 @@ import { addUsage } from './agent/usage.js'
 import { resolveLimits, resolveRetry, type Limits, type Retry } from './config/limits.js'
 import { AGENT_MESSAGES as MSG } from './messages/agent.js'
 import { createRegistry } from './tools/registry.js'
-import type { ReadTool, ToolHooks, ToolOverride } from './tools/tool.js'
+import type { Tool, ToolHooks, ToolOverride } from './tools/tool.js'
 
 export type GatewayEvent =
   /** `round`: the model request it came from, counted from 1. Text of a round that calls tools is a remark, not the answer. */
@@ -40,7 +40,7 @@ export interface GatewayOptions<C> extends ToolHooks<C> {
   provider: ProviderAdapter
   /** System prompt, built for every turn and never part of `messages`. */
   instructions?: string | ((ctx: C) => string | Promise<string>)
-  tools?: readonly ReadTool<C>[]
+  tools?: readonly Tool<C>[]
   /** Replaces parts of tools, by their names. A name without a tool is an error. */
   overrides?: Readonly<Record<string, ToolOverride<C>>>
   limits?: Limits
@@ -80,7 +80,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
   const limits = resolveLimits({ ...options.limits, maxRounds: options.limits?.maxRounds ?? options.maxRounds })
   const { maxRounds, maxToolCalls, maxOutputTokens, maxToolOutputBytes, toolTimeoutMs, deadlineMs } = limits
   const retry = resolveRetry(options.retry ?? {})
-  const registry = createRegistry(tools, overrides)
+  const registry = createRegistry(tools, overrides, typeof options.authorize === 'function')
   const specs = [...registry.values()].map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))
 
   async function* readReply(messages: ModelMessage[], round: number, signal: AbortSignal): AsyncGenerator<GatewayEvent, Reply> {

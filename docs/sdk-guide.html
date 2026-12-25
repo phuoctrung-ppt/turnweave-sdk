@@ -144,7 +144,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#top"><span class="logo" aria-hidden="true"></span>Turnweave SDK</a>
-  <span class="brand-version">v0.1.0-rc.2</span>
+  <span class="brand-version">v0.1.0-rc.3</span>
   <div class="topbar-actions"><a href="#prompt">Prompt</a></div>
 </header>
 <div class="shell" id="top">
@@ -159,12 +159,12 @@
   <main class="main"><article class="content">
 <h1>Thêm chatbot AI vào ứng dụng của bạn</h1>
 <p class="lead">Cài <code>@turnweave/gateway</code>, khai báo model và tool. SDK lo vòng lặp, tool call, stream, thử lại và giới hạn. Bạn giữ dữ liệu, quyền và nơi lưu lịch sử chat.</p>
-<div class="note"><p>Trang này viết cho bản <strong>0.1.0-rc.2</strong>. Phần chưa có nằm ở <a href="#limits">Chưa có trong bản này</a>.</p></div>
+<div class="note"><p>Trang này viết cho bản <strong>0.1.0-rc.3</strong>. Phần chưa có nằm ở <a href="#limits">Chưa có trong bản này</a>.</p></div>
 <p>Muốn agent làm thay? Chép <a href="#prompt">prompt có sẵn</a> vào Claude Code, Codex hoặc Cursor.</p>
 
 <h2 id="install">Cài đặt</h2>
 <p>Cần Node.js 22 trở lên và dự án dùng ESM (<code>"type": "module"</code>). Gói chưa có trên npm, nên cài từ file:</p>
-<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-gateway-0.1.0-rc.2.tgz</code></pre>
+<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-gateway-0.1.0-rc.3.tgz</code></pre>
 <p>SDK chạy ở backend. Đừng gọi từ trình duyệt, vì khóa model sẽ bị lộ.</p>
 
 <h2 id="quickstart">Chạy thử</h2>
@@ -386,12 +386,12 @@ const { text, messages: next, usage } = await ai.run({ messages, context, signal
 <table><thead><tr><th>Trường</th><th>Ý nghĩa</th></tr></thead><tbody>
 <tr><td><code>name</code></td><td>Tên duy nhất, ví dụ <code>orders_find</code></td></tr>
 <tr><td><code>description</code></td><td>Cho model biết khi nào nên dùng. Mô tả rõ thì model chọn đúng hơn</td></tr>
-<tr><td><code>effect</code></td><td>Chỉ nhận <code>'read'</code></td></tr>
+<tr><td><code>effect</code></td><td><code>'read'</code>, hoặc <code>'write'</code> nếu tool thay đổi bất cứ thứ gì. Có tool <code>write</code> thì bắt buộc có <code>authorize</code></td></tr>
 <tr><td><code>inputSchema</code></td><td>JSON Schema của tham số</td></tr>
 <tr><td><code>execute</code></td><td><code>(input, context, signal)</code>, trả Promise của chuỗi hoặc <code>{ content, data, isError }</code></td></tr>
 </tbody></table>
 <p>Model chỉ đọc <code>content</code>. <code>data</code> đi kèm sự kiện <code>tool-result</code>, để bạn vẽ bảng hay thẻ. <code>isError: true</code> báo lỗi nghiệp vụ bằng lời của bạn.</p>
-<div class="warn"><p><code>effect: 'read'</code> là lời khai của bạn. SDK không ngăn được một hàm ghi dữ liệu, nên đừng đăng ký thao tác ghi ở bản này.</p></div>
+<div class="warn"><p><code>effect</code> là lời khai của bạn, SDK không kiểm được hàm của bạn làm gì. <code>authorize</code> có thể chờ người dùng bấm duyệt, nhưng chỉ trong lúc lượt chat còn chạy, và <code>deadlineMs</code> vẫn tính cả thời gian chờ. Chờ duyệt qua nhiều request thì chưa có. Nếu lượt chat đứt sau khi tool đã ghi, thao tác đó không được hoàn tác, nên hãy làm cho tool ghi an toàn khi gọi lại.</p></div>
 <h3>Schema</h3>
 <p>Hỗ trợ <code>type</code>, <code>properties</code>, <code>required</code>, <code>additionalProperties</code>, <code>propertyNames</code>, <code>items</code>, <code>enum</code>, <code>const</code>, <code>anyOf</code>, <code>oneOf</code>, <code>pattern</code> và các giới hạn số, độ dài, số phần tử. <code>format</code> chỉ là chú thích cho model. Từ khóa khác, như <code>$ref</code>, báo lỗi khi khởi tạo.</p>
 <p>Dùng Zod 4 thì xuất schema từ Zod, rồi để Zod điền giá trị mặc định:</p>
@@ -478,7 +478,7 @@ const tool: ReadTool&lt;Principal&gt; = {
 
 <h2 id="coding">Làm agent coding</h2>
 <p>Cài thêm <code>@turnweave/coding</code> để có tool đọc file, liệt kê thư mục, tìm trong code và tìm file theo tên:</p>
-<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-coding-0.1.0-rc.0.tgz</code></pre>
+<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-coding-0.1.0-rc.1.tgz</code></pre>
 <p><code>ask.mjs</code> trả lời câu hỏi về dự án ở thư mục hiện tại:</p>
 <pre><code>import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
 import { codingTools } from '@turnweave/coding'
@@ -498,20 +498,33 @@ for await (const event of ai.stream(process.argv[2] ?? 'Dự án này làm gì?'
   if (event.type === 'text-delta') process.stdout.write(event.text)
   if (event.type === 'tool-result') console.error(`· ${event.name}`, event.data ?? 'lỗi')
 }</code></pre>
-<p>Tool không đọc ra ngoài <code>workspaceRoot</code> và mặc định chặn file bí mật như <code>.env</code> hay khóa riêng. Nội dung đọc được sẽ gửi tới nhà cung cấp model. Bản này chưa sửa file và chưa chạy lệnh.</p>
+<p>Tool không đọc ra ngoài <code>workspaceRoot</code> và mặc định chặn file bí mật như <code>.env</code> hay khóa riêng. Nội dung đọc được sẽ gửi tới nhà cung cấp model. Bản này chưa chạy lệnh.</p>
+<p>Để agent sửa file, thêm <code>editingTools</code>. Mỗi thay đổi đi qua <code>approve</code> kèm diff, và chỉ <code>true</code> mới được ghi:</p>
+<pre><code>import { codingTools, editingTools } from '@turnweave/coding'
+
+const edits = editingTools({
+  workspaceRoot: process.cwd(),
+  approve: async ({ path, diff }, context, signal) =&gt; hoiNguoiDung(path, diff, signal),
+})
+const ai = createGateway({
+  model, provider,
+  tools: [...codingTools({ workspaceRoot: process.cwd() }), ...edits.tools],
+  authorize: edits.authorize,
+})</code></pre>
+<p>Nếu file đổi trong lúc chờ duyệt thì không có gì được ghi.</p>
 
 <h2 id="limits">Chưa có trong bản này</h2>
 <table><thead><tr><th>Bạn cần</th><th>Dự kiến</th></tr></thead><tbody>
 <tr><td>Tool ghi, chờ người dùng phê duyệt, tool chạy ở trình duyệt</td><td>0.2. Hiện <code>authorize</code> trả <code>'ask'</code> bị coi là từ chối</td></tr>
 <tr><td>Adapter riêng cho Anthropic, Gemini, OpenAI Responses</td><td>0.2. Hiện dùng endpoint tương thích Chat Completions</td></tr>
-<tr><td>Tool sửa file và chạy lệnh cho agent coding</td><td>0.3</td></tr>
+<tr><td>Tool chạy lệnh cho agent coding</td><td>0.3</td></tr>
 <tr><td>Lưu hội thoại, đếm token của lịch sử</td><td>Không làm. Phần này thuộc ứng dụng của bạn</td></tr>
 </tbody></table>
 <p>Chi tiết trong <a href="05-stateless-sdk-plan.md">kế hoạch SDK stateless</a>.</p>
 
 <h2 id="prompt">Prompt cho agent</h2>
 <p>Chép vào coding agent đang mở ở repo của bạn, điền phần “Yêu cầu của tôi”, rồi gửi. Agent không cần đọc trang này.</p>
-<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.2 vào dự án này để làm chatbot AI.
+<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.3 vào dự án này để làm chatbot AI.
 
 ## Yêu cầu của tôi
 - Chatbot dùng để: &lt;mô tả, ví dụ: khách hỏi trạng thái đơn hàng&gt;
@@ -543,7 +556,7 @@ const { text, messages, usage } = await ai.run({ messages, context, signal })  /
 - provider: new ChatCompletionsAdapter({ endpoint, apiKey?, headers?, baseUrl? }). endpoint là URL đầy đủ tới chat completions. Bỏ hẳn apiKey nếu không có khóa, vì chuỗi rỗng sẽ báo lỗi.
 - messages: ModelMessage[] kết thúc bằng câu hỏi mới { role: 'user', content }. Không được chứa message system.
 - Lịch sử: lưu nguyên event.messages của sự kiện done, gồm cả providerState, lượt sau truyền lại kèm câu hỏi mới. Khi cần cắt bớt, chỉ cắt ngay trước một message user, để không tách tool call khỏi kết quả của nó.
-- tool: { name, description, effect: 'read', inputSchema, execute(input, context, signal) }. execute trả Promise của chuỗi, hoặc { content, data?, isError? }. Model chỉ đọc content. data đi kèm sự kiện tool-result cho giao diện.
+- tool: { name, description, effect: 'read' | 'write', inputSchema, execute(input, context, signal) }. execute trả Promise của chuỗi, hoặc { content, data?, isError? }. Model chỉ đọc content. data đi kèm sự kiện tool-result cho giao diện.
 - inputSchema: JSON Schema, gồm type, properties, required, additionalProperties, items, enum, const, anyOf, oneOf, pattern và các giới hạn min/max. Không có $ref, allOf. SDK không tự điền default.
 - Sự kiện: text-delta { text, round } | tool-call { id, name } | tool-result { id, name, ok, data? } | usage { usage } | done { text, messages, usage }. Lỗi thì iterator throw, không có sự kiện error.
 - Tool throw, quá giờ hoặc bị gọi sai tham số: SDK tự báo cho model và chat tiếp tục. Lý do thật chỉ tới onToolError(error, call, context).
@@ -558,7 +571,7 @@ Tool ghi, chờ phê duyệt, lưu hội thoại, đếm hay cắt token của l
 ## Quy tắc bắt buộc
 1. SDK chỉ chạy ở backend. Khóa model không xuống trình duyệt.
 2. Danh tính lấy từ phiên đã xác thực và truyền qua context. Không lấy tenantId hay userId từ body hoặc từ tham số do model tạo.
-3. Tool tự kiểm tra quyền trên từng bản ghi. effect: 'read' không cấp quyền và không chặn được handler ghi dữ liệu.
+3. Tool tự kiểm tra quyền trên từng bản ghi. Tool có thay đổi dữ liệu phải khai effect: 'write', và gateway chỉ nhận khi có authorize. authorize có thể chờ người dùng duyệt trong cùng lượt chat.
 4. Không đăng ký tool ghi, xóa, gửi hay thanh toán, kể cả khi khai báo nó là 'read'. Nếu yêu cầu cần thao tác ghi, dừng và báo tôi.
 5. Chỉ trả cho model các trường cần để trả lời. Đặt onToolError để ghi log.
 6. Đặt additionalProperties: false và khai báo required cho mọi inputSchema.

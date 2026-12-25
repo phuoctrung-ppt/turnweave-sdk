@@ -19,7 +19,8 @@ export const TOOL_MESSAGES = {
   missingName: 'A tool needs a name',
   duplicate: (name: string) => `Two tools are named ${name}`,
   unknownOverride: (name: string) => `There is no tool ${name} to override`,
-  notReadOnly: (name: string) => `Tool ${name} must have the effect "read"`,
+  unknownEffect: (name: string) => `Tool ${name} must have the effect "read" or "write"`,
+  writeNeedsAuthorize: (name: string) => `Tool ${name} has the effect "write", so the gateway needs \`authorize\` to decide on its calls`,
   noFunction: (name: string) => `Tool ${name} has no execute function`,
   invalidSchema: (name: string, reason: string) => `The inputSchema of ${name} cannot be used. ${reason}`,
 } as const

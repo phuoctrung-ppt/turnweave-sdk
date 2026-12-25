@@ -18,6 +18,37 @@ function setup(options: Partial<GatewayOptions<Principal>> = {}, execute: ReadTo
 }
 
 describe('authorize', () => {
+  const writes = { overrides: { orders_find: { effect: 'write' as const } } }
+
+  it('decides on a tool that writes, and can wait for the user', async () => {
+    let answer!: (verdict: Verdict) => void
+    const { run, events } = setup({ ...writes, authorize: (_call, { effect }) => effect === 'write' ? new Promise(resolve => { answer = resolve }) : 'allow' })
+    const all = events()
+    await vi.waitFor(() => expect(answer).toBeDefined())
+    expect(run).not.toHaveBeenCalled()
+    answer('allow')
+    expect((await all).at(-1)?.type).toBe('done')
+    expect(run).toHaveBeenCalledOnce()
+  })
+
+  it('never runs the tool when the turn is cancelled during the wait, whatever the answer is later', async () => {
+    let answer!: (verdict: Verdict) => void
+    const stop = new AbortController()
+    const run = vi.fn(async () => 'written')
+    const ai = createGateway<undefined>({
+      model: 'm', provider: new ScriptedProvider([[...call('a', 'save', '{}'), end]]),
+      tools: [{ name: 'save', description: '', effect: 'write', inputSchema: { type: 'object' }, execute: run }],
+      authorize: () => new Promise(resolve => { answer = resolve }),
+    })
+    const all = collect(ai.stream('?', undefined, stop.signal))
+    await vi.waitFor(() => expect(answer).toBeDefined())
+    stop.abort()
+    await expect(all).rejects.toThrow()
+    answer('allow')
+    await new Promise(resolve => setTimeout(resolve, 5))
+    expect(run).not.toHaveBeenCalled()
+  })
+
   it('gets the call, the tool and the context, and lets the call run', async () => {
     const authorize = vi.fn(() => 'allow' as const)
     const { run, events } = setup({ authorize })
