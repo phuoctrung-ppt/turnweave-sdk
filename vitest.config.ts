@@ -8,6 +8,7 @@ export default defineConfig({
   test: {
     projects: [
       { ...development, test: { name: 'gateway', include: ['packages/gateway/test/**/*.test.ts'] } },
+      { ...development, test: { name: 'examples', include: ['examples/**/*.test.ts'] } },
     ],
   },
 })

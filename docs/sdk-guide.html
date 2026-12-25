@@ -144,7 +144,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#top"><span class="logo" aria-hidden="true"></span>Turnweave SDK</a>
-  <span class="brand-version">v0.0.1</span>
+  <span class="brand-version">v0.1.0-rc.0</span>
   <div class="topbar-actions"><a href="#prompt">Prompt</a></div>
 </header>
 <div class="shell" id="top">
@@ -152,19 +152,19 @@
     <p class="nav-label">Bắt đầu</p>
     <ul><li><a href="#install">Cài đặt</a></li><li><a href="#quickstart">Chạy thử</a></li><li><a href="#how">SDK làm gì</a></li><li><a href="#chatbot">Chatbot hoàn chỉnh</a></li></ul>
     <p class="nav-label">Tham chiếu</p>
-    <ul><li><a href="#create-gateway">createGateway</a></li><li><a href="#stream">stream và sự kiện</a></li><li><a href="#tools">Khai báo tool</a></li><li><a href="#override">Thay tool</a></li><li><a href="#config">Cấu hình model</a></li><li><a href="#errors">Xử lý lỗi</a></li></ul>
+    <ul><li><a href="#create-gateway">createGateway</a></li><li><a href="#stream">stream và run</a></li><li><a href="#tools">Khai báo tool</a></li><li><a href="#override">Kiểm soát tool call</a></li><li><a href="#bounds">Giới hạn, thử lại</a></li><li><a href="#config">Cấu hình model</a></li><li><a href="#errors">Xử lý lỗi</a></li></ul>
     <p class="nav-label">Thêm</p>
-    <ul><li><a href="#coding">Agent coding</a></li><li><a href="#limits">Giới hạn</a></li><li><a href="#prompt">Prompt cho agent</a></li></ul>
+    <ul><li><a href="#coding">Agent coding</a></li><li><a href="#limits">Chưa có</a></li><li><a href="#prompt">Prompt cho agent</a></li></ul>
   </nav></aside>
   <main class="main"><article class="content">
 <h1>Thêm chatbot AI vào ứng dụng của bạn</h1>
-<p class="lead">Cài <code>@turnweave/gateway</code>, khai báo model và tool. SDK lo vòng lặp, ghép tool call và stream. Bạn giữ dữ liệu, quyền và lịch sử chat.</p>
-<div class="note"><p>Trang này viết cho bản <strong>0.0.1</strong>. Mọi đoạn code đều gọi được với bản đó. Phần chưa có nằm riêng ở <a href="#limits">Giới hạn và bản sắp tới</a>.</p></div>
+<p class="lead">Cài <code>@turnweave/gateway</code>, khai báo model và tool. SDK lo vòng lặp, tool call, stream, thử lại và giới hạn. Bạn giữ dữ liệu, quyền và nơi lưu lịch sử chat.</p>
+<div class="note"><p>Trang này viết cho bản <strong>0.1.0-rc.0</strong>. Phần chưa có nằm ở <a href="#limits">Chưa có trong bản này</a>.</p></div>
 <p>Muốn agent làm thay? Chép <a href="#prompt">prompt có sẵn</a> vào Claude Code, Codex hoặc Cursor.</p>
 
 <h2 id="install">Cài đặt</h2>
 <p>Cần Node.js 22 trở lên và dự án dùng ESM (<code>"type": "module"</code>). Gói chưa có trên npm, nên cài từ file:</p>
-<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-gateway-0.0.1.tgz</code></pre>
+<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-gateway-0.1.0-rc.0.tgz</code></pre>
 <p>SDK chạy ở backend. Đừng gọi từ trình duyệt, vì khóa model sẽ bị lộ.</p>
 
 <h2 id="quickstart">Chạy thử</h2>
@@ -177,6 +177,7 @@ const ai = createGateway({
     endpoint: process.env.CHAT_COMPLETIONS_URL,
     apiKey: process.env.MODEL_KEY, // bỏ dòng này nếu endpoint không cần khóa
   }),
+  instructions: 'Trả lời ngắn gọn bằng tiếng Việt.',
 })
 
 for await (const event of ai.stream('Xin chào', undefined)) {
@@ -189,88 +190,64 @@ MODEL=qwen3 MODEL_KEY=ollama node quickstart.mjs</code></pre>
 
 <h2 id="how">SDK làm gì trong một lượt</h2>
 <ol class="steps">
-<li><p>Gửi câu hỏi và mô tả các tool cho model.</p></li>
+<li><p>Gửi system prompt, hội thoại và mô tả các tool cho model. Model quá tải thì thử lại.</p></li>
 <li><p>Phát từng đoạn text cho bạn ngay khi nhận được.</p></li>
-<li><p>Nếu model gọi tool: ghép các mảnh tham số, kiểm tra theo schema, gọi hàm của bạn, rồi gửi kết quả lại cho model.</p></li>
-<li><p>Lặp lại đến khi model trả lời xong và phát <code>done</code>.</p></li>
+<li><p>Nếu model gọi tool: ghép các mảnh tham số, kiểm tra theo schema, hỏi quyền, gọi hàm của bạn, rồi gửi kết quả lại cho model. Tool lỗi thì model được báo để tự sửa.</p></li>
+<li><p>Lặp lại đến khi model trả lời xong và phát <code>done</code> kèm hội thoại mới.</p></li>
 </ol>
-<p>SDK không lưu hội thoại, không đọc file cấu hình hay biến môi trường. Hai lượt gọi không biết gì về nhau.</p>
+<p>SDK không lưu hội thoại, không đọc file cấu hình hay biến môi trường. Tạo gateway một lần rồi dùng chung cho mọi người dùng.</p>
 
 <h2 id="chatbot">Chatbot hoàn chỉnh</h2>
 <p>Ví dụ này tra đơn hàng, nhớ hội thoại, stream về trình duyệt và dừng model khi người dùng đóng tab.</p>
 <h3>1. Trợ lý và tool</h3>
-<p><code>assistant.ts</code>. Bản 0.0.1 chỉ nhận một chuỗi câu hỏi, nên <code>withConversation</code> ghép thêm system prompt và lịch sử. <code>safe</code> giữ cho một tool lỗi không làm hỏng cả câu trả lời.</p>
-<pre><code>import {
-  ChatCompletionsAdapter, createGateway,
-  type ModelMessage, type ProviderAdapter, type ReadTool,
-} from '@turnweave/gateway'
+<p><code>assistant.ts</code>:</p>
+<pre><code>import { ChatCompletionsAdapter, createGateway, type ModelMessage, type ReadTool } from '@turnweave/gateway'
 
 export type Principal = { tenantId: string; userId: string }
-export type Turn = { role: 'user' | 'assistant'; content: string }
 
 /** Thay bằng service có sẵn của bạn. Service tự kiểm tra quyền trên từng bản ghi. */
 export interface OrderService {
   status(code: string, actor: Principal, signal: AbortSignal): Promise&lt;string&gt;
 }
 
-/** 0.0.1 chỉ nhận một chuỗi input, nên system prompt và lịch sử được ghép ở provider. */
-function withConversation(base: ProviderAdapter, system: string, history: readonly Turn[]): ProviderAdapter {
-  const prefix: ModelMessage[] = [{ role: 'system', content: system }, ...history]
-  return {
-    stream: (request, signal) =&gt; base.stream(
-      { ...request, maxOutputTokens: 2048, messages: [...prefix, ...request.messages] }, signal),
-  }
-}
-
-/** Handler throw sẽ dừng cả stream. Lỗi nghiệp vụ nên thành câu trả lời cho model. */
-export function safe&lt;C&gt;(tool: ReadTool&lt;C&gt;): ReadTool&lt;C&gt; {
-  return {
-    ...tool,
-    async execute(input, ctx, signal) {
-      try { return await tool.execute(input, ctx, signal) } catch (error) {
-        if (signal.aborted) throw error
-        console.error(`Tool ${tool.name} lỗi`, error)
-        return 'Không thực hiện được tra cứu này. Hãy báo người dùng thử lại sau.'
-      }
-    },
-  }
-}
-
+/** Tạo một lần khi server khởi động, dùng chung cho mọi người dùng. */
 export function createAssistant(orders: OrderService, config: { endpoint: string; apiKey?: string; model: string }) {
-  const provider = new ChatCompletionsAdapter({
-    endpoint: config.endpoint,
-    ...(config.apiKey &amp;&amp; { apiKey: config.apiKey }),
-  })
-  const tools: ReadTool&lt;Principal&gt;[] = [safe({
+  const ordersFind: ReadTool&lt;Principal&gt; = {
     name: 'orders_find',
     description: 'Tra trạng thái đơn hàng theo mã khách cung cấp, ví dụ DH001',
     effect: 'read',
     inputSchema: {
       type: 'object',
-      properties: { code: { type: 'string', description: 'Mã đơn hàng' } },
+      properties: { code: { type: 'string', pattern: '^DH\\d+$', description: 'Mã đơn hàng' } },
       required: ['code'],
       additionalProperties: false,
     },
     execute: (input, principal, signal) =&gt; orders.status(String(input.code), principal, signal),
-  })]
-
-  return {
-    /** Mỗi lượt chat tạo một gateway riêng, không giữ gì giữa hai lượt. */
-    reply(message: string, history: readonly Turn[], principal: Principal, signal: AbortSignal) {
-      const system = 'Bạn là trợ lý bán hàng. Chỉ nói về đơn hàng khi đã tra bằng tool.'
-      return createGateway&lt;Principal&gt;({
-        model: config.model,
-        provider: withConversation(provider, system, history),
-        tools,
-        maxRounds: 5,
-      }).stream(message, principal, signal)
-    },
   }
+
+  return createGateway&lt;Principal&gt;({
+    model: config.model,
+    provider: new ChatCompletionsAdapter({
+      endpoint: config.endpoint,
+      ...(config.apiKey &amp;&amp; { apiKey: config.apiKey }),
+    }),
+    instructions: 'Bạn là trợ lý bán hàng. Chỉ nói về đơn hàng khi đã tra bằng tool.',
+    tools: [ordersFind],
+    limits: { deadlineMs: 120_000 },
+    onToolError: (error, call) =&gt; console.error(`Tool ${call.name} lỗi`, error),
+  })
+}
+
+/** Giữ các lượt hỏi gần nhất. Cắt ngay trước câu hỏi để không tách tool call khỏi kết quả của nó. */
+export function recentTurns(messages: readonly ModelMessage[], turns: number): ModelMessage[] {
+  const questions = messages.flatMap((message, index) =&gt; message.role === 'user' ? [index] : [])
+  return messages.slice(questions.at(-turns) ?? 0)
 }</code></pre>
 <h3>2. Endpoint stream</h3>
 <p><code>server.ts</code>. Thay ba phần ở đầu file bằng service, cách đăng nhập và database của bạn.</p>
 <pre><code>import { createServer, type IncomingMessage } from 'node:http'
-import { createAssistant, type OrderService, type Principal, type Turn } from './assistant.ts'
+import type { ModelMessage } from '@turnweave/gateway'
+import { createAssistant, recentTurns, type OrderService, type Principal } from './assistant.ts'
 
 // ── Ba phần bạn thay bằng hệ thống của mình ──────────────────────────
 const orders: OrderService = {
@@ -283,7 +260,7 @@ async function authenticate(req: IncomingMessage): Promise&lt;Principal | undefi
   return req.headers.authorization === 'Bearer demo' ? { tenantId: 'store_a', userId: 'u_1' } : undefined
 }
 /** Bản demo giữ lịch sử trong RAM. Khi chạy thật, dùng database của bạn. */
-const conversations = new Map&lt;string, Turn[]&gt;()
+const conversations = new Map&lt;string, ModelMessage[]&gt;()
 // ─────────────────────────────────────────────────────────────────────
 
 const assistant = createAssistant(orders, {
@@ -319,14 +296,15 @@ export const server = createServer(async (req, res) =&gt; {
 
   // Khóa có tenant và user, nên biết ID hội thoại của người khác cũng không đọc được.
   const key = JSON.stringify([principal.tenantId, principal.userId, body.conversationId])
-  const history = conversations.get(key) ?? []
-  let answer = ''
+  const history = recentTurns(conversations.get(key) ?? [], 20)
+  const messages: ModelMessage[] = [...history, { role: 'user', content: body.message }]
   try {
-    for await (const event of assistant.reply(body.message, history.slice(-20), principal, abort.signal)) {
-      if (event.type === 'text-delta') answer += event.text
-      // Chỉ lưu lượt đã hoàn tất.
-      if (event.type === 'done') conversations.set(key, [...history, { role: 'user', content: body.message }, { role: 'assistant', content: answer }])
-      send(event)
+    for await (const event of assistant.stream({ messages, context: principal, signal: abort.signal })) {
+      if (event.type === 'done') {
+        // Chỉ lưu lượt đã hoàn tất. messages có kết quả tool, nên không gửi xuống trình duyệt.
+        conversations.set(key, event.messages)
+        send({ type: 'done' })
+      } else send(event)
     }
   } catch (error) {
     if (!abort.signal.aborted) {
@@ -338,11 +316,13 @@ export const server = createServer(async (req, res) =&gt; {
 })
 
 server.listen(Number(process.env.PORT ?? 3000))</code></pre>
+<p>Chạy bằng <code>node server.ts</code> với Node.js 22.18 trở lên, hoặc <code>npx tsx server.ts</code>. Đặt <code>CHAT_COMPLETIONS_URL</code> và <code>MODEL</code> như ở phần chạy thử.</p>
 <h3>3. Gọi từ giao diện</h3>
 <p><code>client.ts</code> chạy trong trình duyệt:</p>
 <pre><code>type ChatEvent =
-  | { type: 'text-delta'; text: string }
-  | { type: 'tool-call' | 'tool-result'; id: string; name: string }
+  | { type: 'text-delta'; text: string; round: number }
+  | { type: 'tool-call'; id: string; name: string }
+  | { type: 'tool-result'; id: string; name: string; ok: boolean; data?: unknown }
   | { type: 'usage'; usage: object }
   | { type: 'done' }
   | { type: 'error'; message: string }
@@ -368,29 +348,39 @@ export async function chat(url: string, token: string, body: { conversationId: s
 <div class="warn"><p><strong>Quyền nằm ở service của bạn.</strong> Model có thể gửi bất kỳ mã đơn nào. Hàm tra cứu phải kiểm tra người dùng trong <code>context</code> có được xem bản ghi đó không.</p></div>
 
 <h2 id="create-gateway"><code>createGateway</code></h2>
-<pre><code>const ai = createGateway&lt;Principal&gt;({ model, provider, tools, maxRounds })</code></pre>
 <table><thead><tr><th>Tham số</th><th>Mặc định</th><th>Ý nghĩa</th></tr></thead><tbody>
 <tr><td><code>model</code></td><td>Bắt buộc</td><td>Tên model, gửi nguyên cho provider</td></tr>
 <tr><td><code>provider</code></td><td>Bắt buộc</td><td><code>ChatCompletionsAdapter</code> hoặc object có hàm <code>stream(request, signal)</code></td></tr>
-<tr><td><code>tools</code></td><td><code>[]</code></td><td>Các tool model được gọi. Trùng tên hoặc schema sai thì báo lỗi ngay</td></tr>
-<tr><td><code>maxRounds</code></td><td><code>5</code></td><td>Số lần gọi model tối đa trong một lượt, tính cả câu trả lời cuối. Vượt quá thì báo lỗi</td></tr>
+<tr><td><code>instructions</code></td><td>Không</td><td>System prompt: chuỗi, hoặc hàm nhận <code>context</code> và trả chuỗi. Không nằm trong <code>messages</code></td></tr>
+<tr><td><code>tools</code></td><td><code>[]</code></td><td>Các tool model được gọi. Khai báo sai thì báo lỗi ngay</td></tr>
+<tr><td><code>overrides</code></td><td><code>{}</code></td><td>Thay từng phần của tool theo tên. Xem <a href="#override">Kiểm soát tool call</a></td></tr>
+<tr><td><code>authorize</code>, <code>beforeTool</code>, <code>afterTool</code>, <code>onToolError</code></td><td>Không</td><td>Xem <a href="#override">Kiểm soát tool call</a></td></tr>
+<tr><td><code>limits</code></td><td>Xem <a href="#bounds">Giới hạn và thử lại</a></td><td>Số vòng, số tool call, thời gian và độ dài</td></tr>
+<tr><td><code>retry</code></td><td>2 lần</td><td>Thử lại khi model quá tải. <code>false</code> để tắt</td></tr>
 </tbody></table>
 
-<h2 id="stream"><code>ai.stream(input, context, signal)</code></h2>
+<h2 id="stream"><code>ai.stream</code> và <code>ai.run</code></h2>
+<pre><code>for await (const event of ai.stream({ messages, context, signal })) { /* ... */ }
+
+const { text, messages: next, usage } = await ai.run({ messages, context, signal })</code></pre>
+<p><code>run</code> nhận cùng tham số và trả thẳng sự kiện <code>done</code>, dùng khi bạn không cần stream. Với câu hỏi đơn không có lịch sử, gọi <code>ai.stream('câu hỏi', context, signal)</code>.</p>
 <table><thead><tr><th>Tham số</th><th>Ý nghĩa</th></tr></thead><tbody>
-<tr><td><code>input</code></td><td>Câu hỏi của người dùng, dạng chuỗi</td></tr>
+<tr><td><code>messages</code></td><td>Hội thoại, kết thúc bằng câu hỏi mới <code>{ role: 'user', content }</code>. Không nhận message <code>system</code></td></tr>
 <tr><td><code>context</code></td><td>Dữ liệu bạn muốn đưa cho tool, thường là người dùng đã đăng nhập. Không gửi cho model. Không cần thì truyền <code>undefined</code></td></tr>
 <tr><td><code>signal</code></td><td><code>AbortSignal</code> để dừng model và tool. Không bắt buộc</td></tr>
 </tbody></table>
 <h3>Sự kiện</h3>
 <table><thead><tr><th>Sự kiện</th><th>Trường</th><th>Dùng để</th></tr></thead><tbody>
-<tr><td><code>text-delta</code></td><td><code>text</code></td><td>Nối vào câu trả lời đang hiện</td></tr>
+<tr><td><code>text-delta</code></td><td><code>text</code>, <code>round</code></td><td>Nối vào câu trả lời đang hiện. <code>round</code> tăng sau mỗi lần gọi tool, nên bạn tách được lời dẫn và câu trả lời</td></tr>
 <tr><td><code>tool-call</code></td><td><code>id</code>, <code>name</code></td><td>Hiện “đang tra cứu”. SDK tự gọi tool, bạn không gọi lại</td></tr>
-<tr><td><code>tool-result</code></td><td><code>id</code>, <code>name</code></td><td>Tắt trạng thái chờ. Không kèm nội dung kết quả</td></tr>
-<tr><td><code>usage</code></td><td><code>usage</code></td><td>Số token, nếu provider có báo. Có thể phát nhiều lần trong một lượt</td></tr>
-<tr><td><code>done</code></td><td></td><td>Lượt chat hoàn tất. Lúc này mới nên lưu</td></tr>
+<tr><td><code>tool-result</code></td><td><code>id</code>, <code>name</code>, <code>ok</code>, <code>data</code></td><td>Tắt trạng thái chờ. <code>data</code> là dữ liệu tool trả riêng cho giao diện</td></tr>
+<tr><td><code>usage</code></td><td><code>usage</code></td><td>Số token provider báo, có thể phát nhiều lần. Tổng nằm trong <code>done</code></td></tr>
+<tr><td><code>done</code></td><td><code>text</code>, <code>messages</code>, <code>usage</code></td><td>Lượt chat hoàn tất. Lưu <code>messages</code> cho lượt sau</td></tr>
 </tbody></table>
 <p>Khi có lỗi, vòng <code>for await</code> throw và không có <code>done</code>.</p>
+<h3>Lịch sử</h3>
+<p>Lưu nguyên <code>done.messages</code>, lượt sau thêm câu hỏi mới rồi truyền lại. Khi cần cắt bớt, hãy cắt ngay trước một message <code>user</code> như hàm <code>recentTurns</code> ở trên. SDK từ chối lịch sử có tool call bị tách khỏi kết quả.</p>
+<div class="warn"><p><strong>Giữ <code>messages</code> ở server.</strong> Trong đó có kết quả tool. Đừng gửi xuống trình duyệt, và đừng nhận cả mảng từ trình duyệt.</p></div>
 
 <h2 id="tools">Khai báo tool</h2>
 <table><thead><tr><th>Trường</th><th>Ý nghĩa</th></tr></thead><tbody>
@@ -398,22 +388,61 @@ export async function chat(url: string, token: string, body: { conversationId: s
 <tr><td><code>description</code></td><td>Cho model biết khi nào nên dùng. Mô tả rõ thì model chọn đúng hơn</td></tr>
 <tr><td><code>effect</code></td><td>Chỉ nhận <code>'read'</code></td></tr>
 <tr><td><code>inputSchema</code></td><td>JSON Schema của tham số</td></tr>
-<tr><td><code>execute</code></td><td><code>(input, context, signal) =&gt; Promise&lt;string&gt;</code>. Chuỗi trả về được gửi cho model</td></tr>
+<tr><td><code>execute</code></td><td><code>(input, context, signal)</code>, trả Promise của chuỗi hoặc <code>{ content, data, isError }</code></td></tr>
 </tbody></table>
-<p>Schema hỗ trợ <code>type</code>, <code>properties</code>, <code>required</code>, <code>enum</code>, <code>items</code>, <code>additionalProperties</code>, <code>description</code>, <code>title</code> và <code>default</code>. Từ khóa khác, như <code>pattern</code> hay <code>anyOf</code>, báo lỗi khi khởi tạo. Hãy kiểm tra những điều kiện đó trong <code>execute</code>.</p>
+<p>Model chỉ đọc <code>content</code>. <code>data</code> đi kèm sự kiện <code>tool-result</code>, để bạn vẽ bảng hay thẻ. <code>isError: true</code> báo lỗi nghiệp vụ bằng lời của bạn.</p>
 <div class="warn"><p><code>effect: 'read'</code> là lời khai của bạn. SDK không ngăn được một hàm ghi dữ liệu, nên đừng đăng ký thao tác ghi ở bản này.</p></div>
-<h3 id="override">Thay một tool có sẵn</h3>
-<p>Dùng khi bạn nhận một bộ tool chung và muốn đổi cách chạy của một tool:</p>
-<pre><code>import type { ReadTool } from '@turnweave/gateway'
+<h3>Schema</h3>
+<p>Hỗ trợ <code>type</code>, <code>properties</code>, <code>required</code>, <code>additionalProperties</code>, <code>propertyNames</code>, <code>items</code>, <code>enum</code>, <code>const</code>, <code>anyOf</code>, <code>oneOf</code>, <code>pattern</code> và các giới hạn số, độ dài, số phần tử. <code>format</code> chỉ là chú thích cho model. Từ khóa khác, như <code>$ref</code>, báo lỗi khi khởi tạo.</p>
+<p>Dùng Zod 4 thì xuất schema từ Zod, rồi để Zod điền giá trị mặc định:</p>
+<pre><code>const Input = z.object({ code: z.string().regex(/^DH\d+$/), limit: z.number().int().max(50).default(10) })
 
-/** Thay một phần của tool có sẵn. Sai tên thì báo lỗi ngay khi khởi động. */
-export function overrideTool&lt;C&gt;(tools: readonly ReadTool&lt;C&gt;[], name: string, patch: Partial&lt;Omit&lt;ReadTool&lt;C&gt;, 'name' | 'effect'&gt;&gt;): ReadTool&lt;C&gt;[] {
-  if (!tools.some(tool =&gt; tool.name === name)) throw new Error(`Không có tool tên ${name}`)
-  return tools.map(tool =&gt; tool.name === name ? { ...tool, ...patch } : tool)
+const tool: ReadTool&lt;Principal&gt; = {
+  name: 'orders_find', description: 'Tra đơn hàng', effect: 'read',
+  inputSchema: z.toJSONSchema(Input, { io: 'input' }),
+  execute: (input, principal, signal) =&gt; orders.find(Input.parse(input), principal, signal),
 }</code></pre>
-<pre><code>const tools = overrideTool(sharedTools, 'orders_find', {
-  execute: (input, principal, signal) =&gt; myOrders.lookup(input, principal, signal),
+
+<h2 id="override">Kiểm soát tool call</h2>
+<pre><code>const ai = createGateway&lt;Principal&gt;({
+  model, provider,
+  tools: sharedTools,
+  overrides: { read_file: { execute: ({ path }, user) =&gt; s3.read(user, String(path)) } },
+  beforeTool: async call =&gt; ({ arguments: { ...call.arguments, limit: 20 } }),
+  authorize: async (call, tool, user) =&gt; await mayUse(user, call) ? 'allow' : { deny: 'Bạn chỉ xem được đơn của mình.' },
+  afterTool: async (call, result) =&gt; ({ ...result, content: maskCards(result.content) }),
+  onToolError: (error, call) =&gt; logger.error({ tool: call.name, error }),
 })</code></pre>
+<table><thead><tr><th>Tùy chọn</th><th>Dùng để</th></tr></thead><tbody>
+<tr><td><code>overrides</code></td><td>Thay <code>execute</code>, <code>description</code> hoặc <code>inputSchema</code> của một tool. Tool gốc không bị sửa. Sai tên thì báo lỗi khi khởi tạo</td></tr>
+<tr><td><code>beforeTool</code></td><td>Trả <code>{ arguments }</code> để đổi tham số, <code>{ output }</code> để trả lời thay tool, hoặc không trả gì</td></tr>
+<tr><td><code>authorize</code></td><td>Trả <code>'allow'</code> hoặc <code>{ deny: lý do }</code>. Lý do được gửi cho model</td></tr>
+<tr><td><code>afterTool</code></td><td>Rút gọn hoặc che kết quả trước khi gửi cho model</td></tr>
+<tr><td><code>onToolError</code></td><td>Nhận lý do thật khi tool hoặc hook lỗi. Model chỉ biết là tool lỗi</td></tr>
+</tbody></table>
+<p>Các hook chạy theo thứ tự <code>beforeTool</code>, <code>authorize</code>, tool, <code>afterTool</code>. <code>authorize</code> luôn thấy tham số cuối cùng, nên đổi tham số không vượt được quyền. Hook throw thì tool không chạy, hoặc kết quả không tới model.</p>
+
+<h2 id="bounds">Giới hạn và thử lại</h2>
+<pre><code>createGateway({
+  model, provider,
+  limits: { maxRounds: 8, toolTimeoutMs: 10_000, deadlineMs: 120_000 },
+  retry: { maxRetries: 3 },
+})</code></pre>
+<table><thead><tr><th><code>limits</code></th><th>Mặc định</th><th>Khi vượt</th></tr></thead><tbody>
+<tr><td><code>maxRounds</code></td><td>5</td><td>Số lần gọi model, tính cả câu trả lời cuối. Throw <code>LimitError</code></td></tr>
+<tr><td><code>maxToolCalls</code></td><td>20</td><td>Tổng số tool call trong lượt. Throw <code>LimitError</code></td></tr>
+<tr><td><code>maxOutputTokens</code></td><td>Theo provider</td><td>Độ dài mỗi lần model trả lời. Throw <code>LimitError</code></td></tr>
+<tr><td><code>deadlineMs</code></td><td>Không giới hạn</td><td>Thời gian cả lượt, tính cả lúc bạn đọc stream. Throw <code>LimitError</code></td></tr>
+<tr><td><code>toolTimeoutMs</code></td><td>30000</td><td>Thời gian mỗi tool. Model được báo là tool lỗi, chat tiếp tục</td></tr>
+<tr><td><code>maxToolOutputBytes</code></td><td>32768</td><td>Phần thừa của kết quả tool bị cắt, model được báo là đã cắt</td></tr>
+</tbody></table>
+<p>Adapter gửi <code>maxOutputTokens</code> dưới tên <code>max_tokens</code>. Nếu model của bạn không nhận tên đó, hãy bỏ giới hạn này.</p>
+<table><thead><tr><th><code>retry</code></th><th>Mặc định</th><th>Ý nghĩa</th></tr></thead><tbody>
+<tr><td><code>maxRetries</code></td><td>2</td><td>Số lần thử lại cho mỗi lần gọi model</td></tr>
+<tr><td><code>baseDelayMs</code></td><td>500</td><td>Lần chờ đầu, gấp đôi sau mỗi lần. Provider yêu cầu chờ bao lâu thì theo provider</td></tr>
+<tr><td><code>maxDelayMs</code></td><td>8000</td><td>Lần chờ dài nhất. Provider yêu cầu lâu hơn thì báo lỗi ngay</td></tr>
+</tbody></table>
+<p>SDK chỉ thử lại khi lỗi có khả năng tự hết và chưa phát gì của câu trả lời đó, nên người dùng không thấy chữ bị lặp.</p>
 
 <h2 id="config">Cấu hình model</h2>
 <p>SDK không đọc biến môi trường. Bạn đọc rồi truyền vào <code>ChatCompletionsAdapter</code>:</p>
@@ -428,35 +457,37 @@ export function overrideTool&lt;C&gt;(tools: readonly ReadTool&lt;C&gt;[], name:
 <tr><td>Ollama</td><td><code>http://localhost:11434/v1/chat/completions</code></td></tr>
 <tr><td>LiteLLM, vLLM, OpenRouter</td><td>Đường dẫn Chat Completions của dịch vụ đó</td></tr>
 </tbody></table>
-<p>Endpoint phải hỗ trợ stream và tool calling. Đặt <code>temperature</code>, <code>maxOutputTokens</code> hoặc <code>reasoningEffort</code> trong hàm bọc provider, như <code>withConversation</code> đang đặt <code>maxOutputTokens</code>. Adapter gửi giới hạn này dưới tên <code>max_tokens</code>. Nếu model của bạn không nhận tên đó, hãy bỏ dòng <code>maxOutputTokens</code>.</p>
+<p>Endpoint phải hỗ trợ stream và tool calling. Muốn đặt <code>temperature</code> hoặc <code>reasoningEffort</code>, bọc provider:</p>
+<pre><code>const provider: ProviderAdapter = {
+  stream: (request, signal) =&gt; base.stream({ ...request, temperature: 0.2 }, signal),
+}</code></pre>
 
 <h2 id="errors">Xử lý lỗi</h2>
 <table><thead><tr><th>Lỗi</th><th>Khi nào</th><th>Nên làm</th></tr></thead><tbody>
-<tr><td><code>ConfigError</code></td><td>Endpoint, khóa hoặc header sai</td><td>Sửa cấu hình</td></tr>
-<tr><td><code>ProviderError</code></td><td>Model từ chối, quá tải hoặc stream hỏng</td><td>Xem <code>code</code>, <code>status</code>, <code>retryable</code>, <code>retryAfterMs</code></td></tr>
+<tr><td><code>ConfigError</code></td><td>Endpoint, khóa, header hoặc giới hạn sai</td><td>Sửa cấu hình</td></tr>
+<tr><td><code>ToolConfigError</code></td><td>Tool hoặc <code>overrides</code> khai báo sai, báo ngay lúc khởi tạo</td><td>Xem <code>code</code> và <code>tool</code></td></tr>
+<tr><td><code>TypeError</code></td><td><code>messages</code> trống, có message <code>system</code>, hoặc thiếu cặp tool call và kết quả</td><td>Kiểm tra chỗ lưu và cắt lịch sử</td></tr>
+<tr><td><code>ProviderError</code></td><td>Model từ chối, vẫn quá tải sau khi thử lại, hoặc stream hỏng</td><td>Xem <code>code</code>, <code>status</code>, <code>retryAfterMs</code></td></tr>
+<tr><td><code>LimitError</code></td><td>Vượt giới hạn của lượt, hoặc model lặp mãi một đoạn</td><td>Xem <code>code</code>: <code>max_rounds</code>, <code>max_tool_calls</code>, <code>max_output_tokens</code>, <code>deadline</code>, <code>repetition</code></td></tr>
 <tr><td><code>AbortError</code></td><td>Bạn đã hủy <code>signal</code></td><td>Bỏ qua</td></tr>
-<tr><td><code>Error</code></td><td>Model gọi tool lạ, gửi sai tham số, hết <code>maxRounds</code>, trả lời bị cắt, hoặc tool throw</td><td>Báo người dùng thử lại, ghi log để xem</td></tr>
 </tbody></table>
-<p>SDK không tự thử lại. Nếu bạn tự làm, chỉ thử lại khi <code>retryable</code> là <code>true</code> và chưa có sự kiện nào được phát.</p>
+<p>Tool lỗi không nằm trong bảng này: chat vẫn tiếp tục, và lý do tới <code>onToolError</code>.</p>
 
 <h2 id="coding">Làm agent coding</h2>
-<p>Gói tool coding cài thêm (đọc, tìm, sửa file và chạy lệnh) <strong>chưa có</strong>, dự kiến ở bản 0.3. Hiện bạn có thể tự viết tool đọc file bằng <code>ReadTool</code> và phải tự chặn đường dẫn ra ngoài dự án. Đừng dùng <code>@turnweave/coding</code> trong repo này, đó là code cũ của CLI.</p>
+<p>Gói tool coding cài thêm (đọc, tìm, sửa file và chạy lệnh) <strong>chưa có</strong>, dự kiến ở bản 0.3. Hiện bạn có thể tự viết tool đọc file bằng <code>ReadTool</code> và phải tự chặn đường dẫn ra ngoài dự án.</p>
 
-<h2 id="limits">Giới hạn và bản sắp tới</h2>
-<table><thead><tr><th>Bạn cần</th><th>0.0.1</th><th>Dự kiến</th></tr></thead><tbody>
-<tr><td>System prompt, lịch sử</td><td>Dùng <code>withConversation</code></td><td>0.1: truyền <code>instructions</code> và <code>messages</code></td></tr>
-<tr><td>Model tự sửa khi gọi tool sai</td><td>Stream báo lỗi</td><td>0.1</td></tr>
-<tr><td>Override, chặn hoặc sửa tool call</td><td>Dùng <code>overrideTool</code></td><td>0.1: <code>overrides</code>, <code>authorize</code>, <code>beforeTool</code></td></tr>
-<tr><td>Retry, timeout, giới hạn output</td><td>Tự làm</td><td>0.1</td></tr>
-<tr><td>Tool ghi, chờ phê duyệt</td><td>Không</td><td>0.2</td></tr>
-<tr><td>Adapter riêng cho Anthropic, Gemini</td><td>Không</td><td>0.2</td></tr>
-<tr><td>Gói tool coding</td><td>Không</td><td>0.3</td></tr>
+<h2 id="limits">Chưa có trong bản này</h2>
+<table><thead><tr><th>Bạn cần</th><th>Dự kiến</th></tr></thead><tbody>
+<tr><td>Tool ghi, chờ người dùng phê duyệt, tool chạy ở trình duyệt</td><td>0.2. Hiện <code>authorize</code> trả <code>'ask'</code> bị coi là từ chối</td></tr>
+<tr><td>Adapter riêng cho Anthropic, Gemini, OpenAI Responses</td><td>0.2. Hiện dùng endpoint tương thích Chat Completions</td></tr>
+<tr><td>Gói tool coding</td><td>0.3</td></tr>
+<tr><td>Lưu hội thoại, đếm token của lịch sử</td><td>Không làm. Phần này thuộc ứng dụng của bạn</td></tr>
 </tbody></table>
 <p>Chi tiết trong <a href="05-stateless-sdk-plan.md">kế hoạch SDK stateless</a>.</p>
 
 <h2 id="prompt">Prompt cho agent</h2>
 <p>Chép vào coding agent đang mở ở repo của bạn, điền phần “Yêu cầu của tôi”, rồi gửi. Agent không cần đọc trang này.</p>
-<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.0.1 vào dự án này để làm chatbot AI.
+<pre class="prompt" tabindex="0"><code>Bạn sẽ tích hợp @turnweave/gateway 0.1.0-rc.0 vào dự án này để làm chatbot AI.
 
 ## Yêu cầu của tôi
 - Chatbot dùng để: &lt;mô tả, ví dụ: khách hỏi trạng thái đơn hàng&gt;
@@ -468,67 +499,59 @@ export function overrideTool&lt;C&gt;(tools: readonly ReadTool&lt;C&gt;[], name:
 ## Trước khi viết code
 1. Đọc cấu trúc dự án, framework, cách xác thực và cách test. Dùng lại những gì đang có.
 2. Cài gói: npm install &lt;đường dẫn .tgz&gt;. Cần Node.js 22 trở lên và ESM.
-3. Đọc node_modules/@turnweave/gateway/dist/gateway.d.ts và dist/providers/chat-completions.d.ts. Nếu khác với prompt này, tin file .d.ts.
+3. Đọc các file .d.ts trong node_modules/@turnweave/gateway/dist: gateway, tools/tool, config/limits, providers/chat-completions. Nếu khác với prompt này, tin file .d.ts.
 4. Nếu phần yêu cầu còn chỗ &lt;...&gt; chưa điền mà dự án không cho câu trả lời, hỏi tôi. Không tự bịa service hay bảng dữ liệu.
 
-## API có thật ở 0.0.1
-import { createGateway, ChatCompletionsAdapter, ProviderError, ConfigError } from '@turnweave/gateway'
+## API
+import { createGateway, ChatCompletionsAdapter, ProviderError, LimitError, ConfigError, type ModelMessage, type ReadTool } from '@turnweave/gateway'
 
-createGateway&lt;Context&gt;({ model, provider, tools?, maxRounds? }).stream(input: string, context, signal?)
+const ai = createGateway&lt;Context&gt;({
+  model, provider,
+  instructions,   // system prompt: chuỗi, hoặc (context) =&gt; chuỗi
+  tools, overrides,
+  beforeTool, authorize, afterTool, onToolError,
+  limits, retry,
+})
+for await (const event of ai.stream({ messages, context, signal })) { ... }
+const { text, messages, usage } = await ai.run({ messages, context, signal })  // khi không cần stream
 
+- Tạo gateway một lần khi khởi động rồi dùng chung. SDK không giữ gì giữa hai lượt.
 - provider: new ChatCompletionsAdapter({ endpoint, apiKey?, headers?, baseUrl? }). endpoint là URL đầy đủ tới chat completions. Bỏ hẳn apiKey nếu không có khóa, vì chuỗi rỗng sẽ báo lỗi.
-- tool: { name, description, effect: 'read', inputSchema, execute(input, context, signal): Promise&lt;string&gt; }
-- maxRounds mặc định 5, tính cả lượt trả lời cuối.
-- Sự kiện: text-delta { text } | tool-call { id, name } | tool-result { id, name } | usage { usage } | done. Lỗi thì iterator throw, không có sự kiện error.
-- inputSchema chỉ nhận: type, properties, required, enum, items, additionalProperties, description, title, default. Từ khóa khác báo lỗi khi khởi tạo.
+- messages: ModelMessage[] kết thúc bằng câu hỏi mới { role: 'user', content }. Không được chứa message system.
+- Lịch sử: lưu nguyên event.messages của sự kiện done, lượt sau truyền lại kèm câu hỏi mới. Khi cần cắt bớt, chỉ cắt ngay trước một message user, để không tách tool call khỏi kết quả của nó.
+- tool: { name, description, effect: 'read', inputSchema, execute(input, context, signal) }. execute trả Promise của chuỗi, hoặc { content, data?, isError? }. Model chỉ đọc content. data đi kèm sự kiện tool-result cho giao diện.
+- inputSchema: JSON Schema, gồm type, properties, required, additionalProperties, items, enum, const, anyOf, oneOf, pattern và các giới hạn min/max. Không có $ref, allOf. SDK không tự điền default.
+- Sự kiện: text-delta { text, round } | tool-call { id, name } | tool-result { id, name, ok, data? } | usage { usage } | done { text, messages, usage }. Lỗi thì iterator throw, không có sự kiện error.
+- Tool throw, quá giờ hoặc bị gọi sai tham số: SDK tự báo cho model và chat tiếp tục. Lý do thật chỉ tới onToolError(error, call, context).
+- authorize(call, tool, context, signal) trả 'allow' hoặc { deny: 'lý do cho model' }. beforeTool trả { arguments } để đổi tham số, { output } để trả lời thay tool, hoặc không trả gì. afterTool(call, result, context, signal) trả kết quả thay thế.
+- overrides: { ten_tool: { execute } } thay một phần của tool có sẵn.
+- limits: maxRounds 5, maxToolCalls 20, toolTimeoutMs 30000, maxToolOutputBytes 32768. maxOutputTokens và deadlineMs mặc định không đặt. Vượt giới hạn của cả lượt thì throw LimitError có code.
+- retry: mặc định thử lại 2 lần khi model quá tải và chưa có gì được phát. Đừng tự viết thêm retry.
 
-## Những thứ 0.0.1 KHÔNG có
-Không có system prompt, lịch sử, lưu phiên, retry, phê duyệt, tool ghi, override hay hook. Đừng gọi API không có trong .d.ts. Hai hàm dưới bù phần cần thiết, hãy chép nguyên:
-
-import type { ModelMessage, ProviderAdapter, ReadTool } from '@turnweave/gateway'
-type Turn = { role: 'user' | 'assistant'; content: string }
-
-function withConversation(base: ProviderAdapter, system: string, history: readonly Turn[]): ProviderAdapter {
-  const prefix: ModelMessage[] = [{ role: 'system', content: system }, ...history]
-  return {
-    stream: (request, signal) =&gt; base.stream(
-      { ...request, maxOutputTokens: 2048, messages: [...prefix, ...request.messages] }, signal),
-  }
-}
-
-export function safe&lt;C&gt;(tool: ReadTool&lt;C&gt;): ReadTool&lt;C&gt; {
-  return {
-    ...tool,
-    async execute(input, ctx, signal) {
-      try { return await tool.execute(input, ctx, signal) } catch (error) {
-        if (signal.aborted) throw error
-        console.error(`Tool ${tool.name} lỗi`, error)
-        return 'Không thực hiện được tra cứu này. Hãy báo người dùng thử lại sau.'
-      }
-    },
-  }
-}
-
-Tạo gateway mới cho mỗi lượt chat với provider: withConversation(base, system, history). history chỉ gồm message user và assistant dạng text.
+## Bản này KHÔNG có
+Tool ghi, chờ phê duyệt, lưu hội thoại, đếm hay cắt token của lịch sử. Đừng gọi API không có trong .d.ts, đừng tự viết vòng lặp gọi tool.
 
 ## Quy tắc bắt buộc
 1. SDK chỉ chạy ở backend. Khóa model không xuống trình duyệt.
 2. Danh tính lấy từ phiên đã xác thực và truyền qua context. Không lấy tenantId hay userId từ body hoặc từ tham số do model tạo.
 3. Tool tự kiểm tra quyền trên từng bản ghi. effect: 'read' không cấp quyền và không chặn được handler ghi dữ liệu.
 4. Không đăng ký tool ghi, xóa, gửi hay thanh toán, kể cả khi khai báo nó là 'read'. Nếu yêu cầu cần thao tác ghi, dừng và báo tôi.
-5. Bọc mọi tool bằng safe(). Chỉ trả cho model các trường cần để trả lời.
+5. Chỉ trả cho model các trường cần để trả lời. Đặt onToolError để ghi log.
 6. Đặt additionalProperties: false và khai báo required cho mọi inputSchema.
 7. Khi client ngắt kết nối, hủy AbortSignal đã truyền vào stream.
-8. Chỉ lưu lượt chat sau sự kiện done. Khóa hội thoại phải gồm tenant và user.
-9. Không đưa message của lỗi xuống người dùng. Ghi log ở server và trả câu thông báo chung.
-10. Chỉ import từ '@turnweave/gateway'. Không import đường dẫn con, không dùng @turnweave/coding.
+8. Chỉ lưu lượt chat khi có sự kiện done. Khóa hội thoại phải gồm tenant và user.
+9. Không gửi event.messages của done xuống trình duyệt, vì trong đó có kết quả tool. Gửi { type: 'done' } là đủ.
+10. Client chỉ gửi câu hỏi mới. Không nhận cả mảng messages từ client.
+11. Không đưa message của lỗi xuống người dùng. Ghi log ở server và trả câu thông báo chung.
+12. Chỉ import từ '@turnweave/gateway', không import đường dẫn con.
 
 ## Kiểm tra trước khi báo xong
-Viết test với provider giả, là object có async *stream(request) phát sự kiện, không gọi model thật:
+Viết test với provider giả, là object có async *stream(request) phát sự kiện, không gọi model thật. Mỗi lượt kết thúc bằng { type: 'end' }. Tool call là { type: 'tool-call-delta', id, name, argumentsDelta }.
 - Câu hỏi cần tra cứu gọi đúng tool và stream được câu trả lời.
 - Người dùng tenant A không đọc được dữ liệu tenant B.
 - Lượt thứ hai gửi kèm system prompt và lịch sử lượt trước.
 - Tool throw thì chat vẫn trả lời, nội dung exception không tới model.
+- Sự kiện done gửi xuống client không có messages.
 - Hủy signal thì dừng, và lượt đó không được lưu.
 Chạy typecheck, lint và test của dự án.
 
