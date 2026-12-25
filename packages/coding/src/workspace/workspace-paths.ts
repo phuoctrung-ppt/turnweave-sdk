@@ -21,7 +21,11 @@ const SECRET_NAMES = [
 ]
 const TEMPLATE = /^\.env\.(example|sample|template|dist)$/
 
-export function isSecret(path: string): boolean {
+/**
+ * Whether the tools hide this path because it usually holds secrets, such as .env and private keys. For what you send to the model yourself.
+ * `path`: relative to the workspace, with `/`.
+ */
+export function isSecretFile(path: string): boolean {
   return path.toLowerCase().split('/').some(name => !TEMPLATE.test(name) && SECRET_NAMES.some(pattern => pattern.test(name)))
 }
 
@@ -33,7 +37,7 @@ export class Workspace {
   }
 
   hides(path: string): boolean {
-    return !this.allowSecretFiles && isSecret(path)
+    return !this.allowSecretFiles && isSecretFile(path)
   }
 
   /** Where a path of the model leads. Fails for one that leaves the workspace, also through a link, or is protected. */

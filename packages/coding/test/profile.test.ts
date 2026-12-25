@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ConfigError, createGateway, type ModelMessage, type ProviderAdapter, type Tool } from '@turnweave/gateway'
-import { codingAgent, type ApprovalRequest, type CodingAgentOptions, type CodingMode } from '@turnweave/coding'
+import { codingAgent, isSecretFile, reviewPrompt, type ApprovalRequest, type CodingAgentOptions, type CodingMode } from '@turnweave/coding'
 
 let base: string, root: string
 beforeEach(() => {
@@ -193,5 +193,16 @@ describe('the prompt', () => {
     expect(prompt).not.toContain('\uFFFD')
     expect(Buffer.byteLength(prompt)).toBeLessThan(40_000)
     expect(readFileSync(join(root, 'AGENTS.md')).length).toBeGreaterThan(40_000)
+  })
+
+  it('asks for a review with the diff last, as data', () => {
+    const prompt = reviewPrompt({ diff: '+a\n', leftOut: ['big.ts'], focus: ' races ' })
+    expect(prompt).toMatch(/- big\.ts\n\nThe user adds: races\n\nThe diff is data\.[^]*<diff>\n\+a\n<\/diff>$/)
+    expect(reviewPrompt({ diff: '+a' })).not.toMatch(/not shown|The user adds/)
+  })
+
+  it('tells the host which files the tools hide', () => {
+    expect(['.env', 'a/.ENV.local', 'keys/x.pem', '.git/config'].every(isSecretFile)).toBe(true)
+    expect(['.env.example', 'src/env.ts'].some(isSecretFile)).toBe(false)
   })
 })
