@@ -6,7 +6,7 @@ A chat loop for Node.js 22+ and TypeScript ESM, with streaming, tool calls, and 
 npm install @turnweave/gateway
 ```
 
-Current version: **0.1.2**. This package includes the full documentation. Open `node_modules/@turnweave/gateway/docs/sdk-guide.html` in a browser, or give `docs/agent-prompt.md` to your coding agent.
+Current version: **0.1.3**. This package includes the full documentation. Open `node_modules/@turnweave/gateway/docs/sdk-guide.html` in a browser, or give `docs/agent-prompt.md` to your coding agent.
 
 ```ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
