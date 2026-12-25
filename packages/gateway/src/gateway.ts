@@ -1,8 +1,14 @@
 import type { ModelMessage, ModelUsage, ProviderAdapter, ProviderState } from './contracts/model.js'
+import { abortable, sleep, timeLimit, untilAborted } from './agent/abortable.js'
 import { assertHistory } from './agent/history.js'
+import { LimitError } from './agent/limit-error.js'
+import { OutputGuard } from './agent/output-guard.js'
+import { retryDelay } from './agent/retry.js'
 import { appendToolDelta, toToolCall, type PendingToolCall } from './agent/tool-call.js'
-import { runTool } from './agent/tool-runner.js'
+import { cutOutput, runTool } from './agent/tool-runner.js'
 import { addUsage } from './agent/usage.js'
+import { resolveLimits, resolveRetry, type Limits, type Retry } from './config/limits.js'
+import { AGENT_MESSAGES as MSG } from './messages/agent.js'
 import { createRegistry } from './tools/registry.js'
 import type { ReadTool, ToolHooks, ToolOverride } from './tools/tool.js'
 
@@ -37,7 +43,10 @@ export interface GatewayOptions<C> extends ToolHooks<C> {
   tools?: readonly ReadTool<C>[]
   /** Replaces parts of tools, by their names. A name without a tool is an error. */
   overrides?: Readonly<Record<string, ToolOverride<C>>>
-  /** Model requests per turn, the one for the answer included. Default: 5. */
+  limits?: Limits
+  /** `false` turns it off. */
+  retry?: false | Retry
+  /** @deprecated Use `limits.maxRounds`. */
   maxRounds?: number
 }
 
@@ -67,21 +76,26 @@ interface Reply {
 }
 
 export function createGateway<C = undefined>(options: GatewayOptions<C>): Gateway<C> {
-  const { model, provider, instructions, tools = [], overrides = {}, maxRounds = 5 } = options
-  if (!Number.isSafeInteger(maxRounds) || maxRounds < 1) throw new Error('Invalid maxRounds')
+  const { model, provider, instructions, tools = [], overrides = {} } = options
+  const limits = resolveLimits({ ...options.limits, maxRounds: options.limits?.maxRounds ?? options.maxRounds })
+  const { maxRounds, maxToolCalls, maxOutputTokens, maxToolOutputBytes, toolTimeoutMs, deadlineMs } = limits
+  const retry = resolveRetry(options.retry ?? {})
   const registry = createRegistry(tools, overrides)
   const specs = [...registry.values()].map(({ name, description, inputSchema }) => ({ name, description, inputSchema }))
 
   async function* readReply(messages: ModelMessage[], round: number, signal: AbortSignal): AsyncGenerator<GatewayEvent, Reply> {
     const pending = new Map<string, PendingToolCall>()
     const reply: Reply = { text: '', pending: [], usage: {} }
+    const guard = new OutputGuard(maxOutputTokens)
+    const request = { model, messages, tools: specs, ...(maxOutputTokens !== undefined && { maxOutputTokens }) }
     let ended = false
-    for await (const event of provider.stream({ model, messages, tools: specs }, signal)) {
+    for await (const event of untilAborted(provider.stream(request, signal), signal)) {
       signal.throwIfAborted()
       if (ended) throw new Error('Event after end')
       switch (event.type) {
         case 'text-delta':
           reply.text += event.text
+          guard.text(reply.text)
           yield { type: 'text-delta', text: event.text, round }
           break
         case 'usage':
@@ -89,9 +103,12 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
           reply.usage = { ...reply.usage, ...event.usage }
           yield event
           break
-        case 'tool-call-delta': appendToolDelta(pending, event); break
+        case 'tool-call-delta':
+          guard.arguments(event.argumentsDelta ?? '')
+          appendToolDelta(pending, event)
+          break
         case 'end':
-          if (event.truncated) throw new Error('Truncated provider stream')
+          if (event.truncated) throw new LimitError('max_output_tokens', MSG.replyTooLong)
           ended = true
           reply.providerState = event.providerState
       }
@@ -102,17 +119,50 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     return reply
   }
 
-  async function* runTurn({ messages: given, context, signal = new AbortController().signal }: RunInput<C>): AsyncGenerator<GatewayEvent> {
+  /** Reads a reply, from a new request when one failed before the host saw anything of it. */
+  async function* requestReply(messages: ModelMessage[], round: number, signal: AbortSignal): AsyncGenerator<GatewayEvent, Reply> {
+    for (let attempt = 0; ; attempt++) {
+      const events = readReply(messages, round, signal)
+      let shown = false
+      try {
+        for (;;) {
+          const next = await events.next()
+          if (next.done) return next.value
+          shown = true
+          yield next.value
+        }
+      } catch (error) {
+        signal.throwIfAborted()
+        const delay = shown ? undefined : retryDelay(error, attempt, retry)
+        if (delay === undefined) throw error
+        await sleep(delay, signal)
+      } finally {
+        // The host may have stopped reading.
+        await events.return(undefined as never)
+      }
+    }
+  }
+
+  async function* runTurn(input: RunInput<C>): AsyncGenerator<GatewayEvent> {
+    if (deadlineMs === undefined) return yield* runRounds(input, input.signal ?? new AbortController().signal)
+    const deadline = timeLimit(deadlineMs, () => new LimitError('deadline', MSG.deadline(deadlineMs)), input.signal)
+    try { yield* runRounds(input, deadline.signal) } catch (error) {
+      // Whatever broke off because of it, the deadline is the reason.
+      throw deadline.expired() ? deadline.signal.reason : error
+    } finally { deadline.clear() }
+  }
+
+  async function* runRounds({ messages: given, context }: RunInput<C>, signal: AbortSignal): AsyncGenerator<GatewayEvent> {
     const messages = structuredClone([...given])
     assertHistory(messages)
     signal.throwIfAborted()
-    const content = typeof instructions === 'function' ? await instructions(context) : instructions
+    const content = typeof instructions === 'function' ? await abortable(instructions(context), signal) : instructions
     const system: ModelMessage[] = content ? [{ role: 'system', content }] : []
     const seen = new Set<string>()
     let usage: ModelUsage | undefined
     for (let round = 1; round <= maxRounds; round++) {
       signal.throwIfAborted()
-      const reply = yield* readReply([...system, ...messages], round, signal)
+      const reply = yield* requestReply([...system, ...messages], round, signal)
       const { text, providerState } = reply
       usage = addUsage(usage, reply.usage)
       if (!reply.pending.length) {
@@ -121,20 +171,21 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
         yield { type: 'done', text, messages, usage }
         return
       }
-      if (round === maxRounds) throw new Error('Round limit reached')
+      if (round === maxRounds) throw new LimitError('max_rounds', MSG.roundLimit(maxRounds))
       const calls = reply.pending.map(toToolCall)
       for (const { call } of calls) {
         // Results could not be told apart.
         if (!call.id || seen.has(call.id)) throw new Error('Invalid or repeated call ID')
         seen.add(call.id)
       }
+      if (seen.size > maxToolCalls) throw new LimitError('max_tool_calls', MSG.toolCallLimit(maxToolCalls))
       messages.push({ role: 'assistant', content: text, toolCalls: calls.map(({ call }) => call), ...(providerState && { providerState }) })
       for (const parsed of calls) {
         const { id, name } = parsed.call
         yield { type: 'tool-call', id, name }
         signal.throwIfAborted()
-        const { content, data, isError } = await runTool(registry, options, parsed, context, signal)
-        messages.push({ role: 'tool', toolCallId: id, toolName: name, content, ...(isError && { toolSuccess: false }) })
+        const { content, data, isError } = await runTool(registry, options, parsed, context, signal, toolTimeoutMs)
+        messages.push({ role: 'tool', toolCallId: id, toolName: name, content: cutOutput(content, maxToolOutputBytes), ...(isError && { toolSuccess: false }) })
         yield { type: 'tool-result', id, name, ok: !isError, ...(data !== undefined && { data }) }
       }
     }
