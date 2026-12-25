@@ -1,6 +1,6 @@
 # @turnweave/mcp
 
-Cho model dùng MCP server chạy qua stdio. Bản này là **0.1.0-rc.2**.
+Cho model dùng MCP server chạy qua stdio. Bản này là **0.1.0-rc.3**.
 
 ```ts
 import { mcpTool, parseServers, requestServer } from '@turnweave/mcp'

@@ -1,8 +1,11 @@
 {
   "name": "@turnweave/coding",
-  "version": "0.1.0-rc.17",
+  "version": "0.1.0-rc.18",
   "description": "Tools with which a @turnweave/gateway chatbot works on a code base: read, search, change files, run commands",
   "license": "MIT",
+  "contributors": [
+    "phuoctrung-ppt"
+  ],
   "type": "module",
   "engines": {
     "node": ">=22"
