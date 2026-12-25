@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, writeFileSync, copyFileSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, copyFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
@@ -30,7 +30,7 @@ try {
   npm(['install','--prefer-offline','--no-fund','--no-audit','--ignore-scripts','./'+coding.filename],dir)
   writeFileSync(join(dir,'coding.ts'), `
     import { createGateway, type ProviderAdapter } from '@turnweave/gateway'
-    import { codingTools } from '@turnweave/coding'
+    import { codingTools, editingTools } from '@turnweave/coding'
     const provider: ProviderAdapter = { async *stream({ messages }) {
       const last = messages.at(-1)!
       if (last.role === 'user') yield { type: 'tool-call-delta', id: 'a', name: 'search_code', argumentsDelta: '{"query":"NEEDLE"}' }
@@ -38,13 +38,20 @@ try {
       yield { type: 'end' }
     } }
     const ai = createGateway<{ root: string }>({ model: 'demo', provider, tools: codingTools({ workspaceRoot: ({ root }) => root }) })
+    const edits = editingTools<undefined>({ workspaceRoot: 'workspace', approve: ({ diff }) => diff === '@@ -0,0 +1,1 @@\\n+new\\n\\\\ No newline at end of file' })
+    const writer: ProviderAdapter = { async *stream({ messages }) {
+      if (messages.at(-1)!.role === 'user') yield { type: 'tool-call-delta', id: 'a', name: 'write_file', argumentsDelta: '{"path":"b.py","content":"new"}' }
+      yield { type: 'end' }
+    } }
+    await createGateway({ model: 'demo', provider: writer, tools: edits.tools, authorize: edits.authorize }).run({ messages: [{ role: 'user', content: '?' }], context: undefined })
     export const answer = (await ai.run({ messages: [{ role: 'user', content: '?' }], context: { root: 'workspace' } })).text`)
   mkdirSync(join(dir,'workspace')); writeFileSync(join(dir,'workspace','a.py'),'x\nneedle')
   writeFileSync(join(dir,'tsconfig.json'), JSON.stringify({compilerOptions:{module:'NodeNext',target:'ES2022',strict:true,types:[]}}))
   execFileSync(process.execPath,[resolve('node_modules/typescript/bin/tsc'),'-p','.'],{cwd:dir,stdio:'inherit'})
   const found = execFileSync(process.execPath,['--input-type=module','-e',"import('./coding.js').then(m=>console.log(m.answer))"],{cwd:dir,encoding:'utf8'}).trim()
   assert.equal(found,'a.py:2:needle')
-  console.log(coding.filename, coding.size, 'bytes. Clean install + TS + search OK:',found)
+  assert.equal(readFileSync(join(dir,'workspace','b.py'),'utf8'),'new')
+  console.log(coding.filename, coding.size, 'bytes. Clean install + TS + search + edit OK:',found)
   console.log(pack.filename, pack.size, 'bytes. Clean install + TS + tool + stream OK:',output)
 } finally {
   rmSync(dir,{recursive:true,force:true})

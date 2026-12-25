@@ -1,6 +1,6 @@
 {
   "name": "@turnweave/gateway",
-  "version": "0.1.0-rc.2",
+  "version": "0.1.0-rc.3",
   "description": "Embeddable chat streaming and read-only tools for Node.js",
   "license": "MIT",
   "type": "module",

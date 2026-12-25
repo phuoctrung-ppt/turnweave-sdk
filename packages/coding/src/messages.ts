@@ -38,6 +38,32 @@ export const MESSAGES = {
   noFiles: (pattern: string) => `No files match "${pattern}"`,
   moreFiles: (left: string) => `... and ${left} more files. Narrow the pattern or the path to see them.`,
   searchFailed: 'The search failed',
+
+  editDescription: 'Replace text in an existing file of the workspace. Read the file first. The user may have to approve the change.',
+  editPath: 'File to change, relative to the workspace root',
+  oldText: 'The text to replace, exactly as in the file and without the line numbers of read_file. Take enough lines that it occurs once.',
+  newText: 'The text that takes its place. Empty deletes the old text.',
+  replaceAll: 'Replace every occurrence instead of exactly one. Default false',
+  expected: 'The sha256 that read_file, or your last change of this file, gave for the whole file',
+  writeDescription: 'Create a file in the workspace, with its directories, or replace the whole content of one. To change a part of a file use edit_file. The user may have to approve the change.',
+  writePath: 'File to write, relative to the workspace root',
+  content: 'The whole new content of the file',
+  expectedToReplace: 'Only to replace an existing file: the sha256 that read_file, or your last change of this file, gave for it',
+
+  changedSince: (path: string) => `${path} is not as you last saw it: the sha256 does not match. Nothing was written. Read the file again, then repeat the change on what it says now.`,
+  exists: (path: string) => `${path} already exists. Nothing was written. Read it first, then use edit_file, or pass its sha256 as expected_sha256 to replace it.`,
+  gone: (path: string) => `${path} does not exist, so there is nothing to replace. Leave out expected_sha256 to create it.`,
+  notFound: (path: string) => `old_text does not occur in ${path}. Nothing was written. Copy it exactly, with its indentation and without line numbers.`,
+  ambiguous: (path: string, n: number) => `old_text occurs ${n} times in ${path}. Nothing was written. Take more lines around it, or set replace_all.`,
+  noChange: (path: string) => `The change would leave ${path} as it is. Nothing was written.`,
+  notUtf8: (path: string) => `${path} is not UTF-8 text and cannot be changed without damage`,
+  readOnly: (path: string) => `${path} is write-protected`,
+  notWritten: (path: string) => `${path} could not be written. It is unchanged.`,
+  resultTooLarge: (path: string) => `${path} would become too large. Nothing was written.`,
+  written: (path: string, created: boolean, added: number, removed: number, sha256: string) =>
+    `${created ? 'Created' : 'Changed'} ${path} (+${added} -${removed} lines). Its sha256 is now ${sha256}`,
+  refused: 'The user did not approve this change, and nothing was written. Do not try it again in another way. Ask what they want instead.',
+  needsUser: 'It changes something, and there is no rule that allows it here.',
 } as const
 
 /** For the host, when it sets the tools up. */
