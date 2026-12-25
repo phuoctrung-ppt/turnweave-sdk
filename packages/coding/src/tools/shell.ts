@@ -1,5 +1,5 @@
 import { stat } from 'node:fs/promises'
-import { ConfigError, type Tool, type ToolCall, type Verdict } from '@turnweave/gateway'
+import { ConfigError, type ClientTool, type Tool, type ToolCall, type Verdict } from '@turnweave/gateway'
 import { checkOutputBytes, type Answer, type WorkspaceOptions } from '../config/options.js'
 import { CONFIG } from '../messages/config.js'
 import { MESSAGES as MSG } from '../messages/tools.js'
@@ -40,7 +40,7 @@ export interface CommandTools<C> {
   /** `run_command`. */
   tools: Tool<C>[]
   /** For `authorize` of the gateway: asks `approve` about every command, lets tools with the effect `read` run, and refuses other tools that write. */
-  authorize(call: ToolCall, tool: Readonly<Tool<C>>, context: C, signal: AbortSignal): Promise<Verdict>
+  authorize(call: ToolCall, tool: Readonly<Tool<C> | ClientTool>, context: C, signal: AbortSignal): Promise<Verdict>
 }
 
 const DEFAULT_SECONDS = 120

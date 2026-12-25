@@ -2,7 +2,7 @@
 
 Vòng lặp chatbot cho Node.js 22+, TypeScript ESM: stream, tool call và lịch sử hội thoại. Không dependency, không lưu gì giữa hai lượt.
 
-Bản này là **0.1.0-rc.6**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
+Bản này là **0.1.0-rc.7**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
 
 ~~~ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
@@ -41,7 +41,7 @@ Thứ tự: kiểm tra tham số → `beforeTool` → kiểm tra lại → `auth
 
 - **`overrides`** thay từng phần của một tool theo tên: `execute`, `description` hoặc `inputSchema`. Tool gốc không bị sửa, nên nhiều gateway dùng chung được.
 - **`beforeTool`** trả `{ arguments }` để đổi tham số, `{ output }` để trả lời thay tool, hoặc không trả gì. Tham số mới phải khớp schema.
-- **`authorize`** luôn nhận tham số cuối cùng, kể cả khi `beforeTool` trả lời thay. Lý do trong `deny` được gửi cho model. `ask` hiện bị coi là từ chối.
+- **`authorize`** luôn nhận tham số cuối cùng, kể cả khi `beforeTool` trả lời thay. Lý do trong `deny` được gửi cho model. `ask` tạm dừng lượt chat để hỏi người dùng.
 - **`afterTool`** nhận kết quả và trả bản thay thế. Trả chuỗi thì bỏ `data`.
 - **Hook throw** thì tool không chạy, hoặc kết quả không tới model. Lý do tới `onToolError`, lượt chat vẫn tiếp tục.
 - Sửa trực tiếp object `call` không có tác dụng. Lịch sử giữ tham số model đã gửi.
@@ -49,6 +49,31 @@ Thứ tự: kiểm tra tham số → `beforeTool` → kiểm tra lại → `auth
 Tool trả chuỗi, hoặc `{ content, data, isError }`. Model chỉ đọc `content`. `data` nằm trong sự kiện `tool-result`, để UI vẽ bảng hay thẻ. `isError: true` báo lỗi nghiệp vụ bằng lời của bạn.
 
 Cấu hình tool sai làm `createGateway` throw `ToolConfigError`, có `tool` và `code`: `invalid_tool`, `duplicate_tool`, `unknown_tool` hoặc `invalid_schema`.
+
+## Chờ người dùng duyệt
+
+~~~ts
+const ai = createGateway<User>({ model, provider, tools, authorize: (call, tool) => tool.effect === 'write' ? 'ask' : 'allow' })
+
+const result = await ai.run({ messages, context: user })
+if (result.type === 'suspended') {
+  // Lưu result.messages và result.state (JSON), hiện result.pending cho người dùng, rồi kết thúc request.
+}
+
+// Request khác, tiến trình khác cũng được:
+await ai.run({ state, decisions: [{ callId, type: 'approve' }], context: user })
+~~~
+
+- Quyết định là `approve`, `reject` (kèm `reason?`), hoặc `result` (kèm `output`) cho tool chạy ở client.
+- **Tool không có `execute`** là tool của client: lượt chat dừng với `reason: 'client-tool'` tới khi có `result`.
+- **`suspended.messages`** là hội thoại nếu không ai trả lời. Khách hỏi chuyện khác thì đi tiếp với nó và bỏ `state`.
+- `authorize` được hỏi lại khi chạy tiếp, và `deny` thắng cả khi đã duyệt. `beforeTool` không chạy lại: tham số đã duyệt là tham số được chạy.
+- Các tool call chạy theo thứ tự của model. Call đứng sau một call đang chờ cũng chờ.
+- Quyết định sai hoặc `state` hỏng làm SDK throw `TypeError` trước khi chạy bất cứ thứ gì.
+- **Giữ `state` ở server, và chỉ cho một request dùng nó**: đọc và xóa trong cùng một lệnh.
+- **Chưa chống ghi trùng.** Tiến trình chết sau khi tool ghi xong thì SDK không biết. Backend phải an toàn khi bị gọi lại.
+
+Ví dụ đủ: [`examples/chatbot/approval.ts`](../../examples/chatbot/approval.ts).
 
 ## Giới hạn và thử lại
 
@@ -98,6 +123,6 @@ Câu hỏi đang trả lời và các bước mới nhất luôn giữ nguyên v
 - **Stream throw** khi provider lỗi, vượt giới hạn của lượt hoặc `signal` bị hủy.
 - **Model có suy nghĩ** (`reasoning_content`, như DeepSeek): phần suy nghĩ nằm trong `providerState` của `messages` và được gửi lại cho đúng endpoint đó. Lưu `messages` nguyên vẹn.
 - **Schema** nhận những gì Zod 4 xuất ra cho object thường. `$ref`, `allOf` và từ khóa lạ báo lỗi khi khởi tạo. `default` không được tự điền.
-- **Chỉ nhận tool đọc.** Handler tự kiểm tra quyền trên từng bản ghi. SDK không ngăn được handler ghi dữ liệu.
+- **Tool ghi phải khai `effect: 'write'`** và cần có `authorize`. Handler tự kiểm tra quyền trên từng bản ghi. SDK không kiểm được lời khai.
 
-Chưa có: phê duyệt, tool ghi. Xem [kế hoạch](../../docs/05-stateless-sdk-plan.md).
+Chưa có: chống ghi trùng khi tiến trình chết giữa chừng. Xem [kế hoạch](../../docs/05-stateless-sdk-plan.md).

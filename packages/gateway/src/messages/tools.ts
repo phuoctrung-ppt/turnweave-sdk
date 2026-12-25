@@ -21,6 +21,6 @@ export const TOOL_MESSAGES = {
   unknownOverride: (name: string) => `There is no tool ${name} to override`,
   unknownEffect: (name: string) => `Tool ${name} must have the effect "read" or "write"`,
   writeNeedsAuthorize: (name: string) => `Tool ${name} has the effect "write", so the gateway needs \`authorize\` to decide on its calls`,
-  noFunction: (name: string) => `Tool ${name} has no execute function`,
+  noFunction: (name: string) => `Tool ${name} has an \`execute\` that is no function. Leave it out for a tool that the client runs`,
   invalidSchema: (name: string, reason: string) => `The inputSchema of ${name} cannot be used. ${reason}`,
 } as const

@@ -4,8 +4,9 @@ import { readFileSync } from 'node:fs'
 import { createServer, type Server } from 'node:http'
 import type { AddressInfo } from 'node:net'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
-import type { ModelMessage } from '@turnweave/gateway'
+import type { ModelMessage, ProviderAdapter } from '@turnweave/gateway'
 import { recentTurns } from './chatbot/assistant.ts'
+import { createOrderDesk, type ChatStore } from './chatbot/approval.ts'
 import { chat } from './chatbot/client.ts'
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
@@ -15,7 +16,7 @@ describe('the guide', () => {
   const blocks = [...read('../docs/sdk-guide.html').matchAll(/<pre[^>]*><code>([\s\S]*?)<\/code><\/pre>/g)]
     .map(([, code]) => code.replace(/&(?:lt|gt|quot|amp);/g, entity => entities[entity]).trim())
 
-  it.each(['chatbot/quickstart.mjs', 'chatbot/assistant.ts', 'chatbot/server.ts', 'chatbot/client.ts', 'coding/ask.mjs'])('shows %s as it is', file => {
+  it.each(['chatbot/quickstart.mjs', 'chatbot/assistant.ts', 'chatbot/server.ts', 'chatbot/client.ts', 'chatbot/approval.ts', 'coding/ask.mjs'])('shows %s as it is', file => {
     expect(blocks).toContain(read(`./${file}`).trim())
   })
 
@@ -90,5 +91,53 @@ describe('the chatbot of the guide', () => {
     expect(recentTurns(all, 2)).toEqual([2, 3].flatMap(turn))
     expect(recentTurns(all, 9)).toEqual(all)
     expect(recentTurns([], 2)).toEqual([])
+  })
+})
+
+describe('the approval of the guide', () => {
+  const user = { tenantId: 'A', userId: '1' }
+  function desk() {
+    const chats = new Map<string, string>()
+    const read = (chat: string) => JSON.parse(chats.get(chat) ?? '{"messages":[]}')
+    const store: ChatStore = {
+      load: async chat => read(chat).messages,
+      save: async (chat, messages, waiting) => { chats.set(chat, JSON.stringify({ messages, waiting })) },
+      async takeWaiting(chat, runId) {
+        const { messages, waiting } = read(chat)
+        if (waiting?.runId !== runId) return undefined
+        chats.set(chat, JSON.stringify({ messages }))
+        return waiting
+      },
+    }
+    let calls = 0
+    const provider: ProviderAdapter = { async *stream({ messages }) {
+      const { role, content } = messages.at(-1)!
+      const code = role === 'user' && /DH\d+/.exec(content)?.[0]
+      if (code) yield { type: 'tool-call-delta', id: `c${++calls}`, name: 'orders_cancel', argumentsDelta: JSON.stringify({ code }) }
+      else yield { type: 'text-delta', text: content }
+      yield { type: 'end' }
+    } }
+    const cancel = vi.fn(async (code: string) => `Đã hủy ${code}`)
+    return { cancel, ...createOrderDesk(provider, 'm', store, cancel) }
+  }
+
+  it('cancels once, however often the button is pressed, and only for the user who was asked', async () => {
+    const { ask, decide, cancel } = desk()
+    const { runId, pending } = await ask(user, 'x', 'Hủy DH001')
+    expect(pending).toMatchObject([{ name: 'orders_cancel', arguments: { code: 'DH001' } }])
+    expect(await decide({ ...user, tenantId: 'B' }, 'x', runId!, { c1: true })).toBeUndefined()
+    const answers = await Promise.all([1, 2].map(() => decide(user, 'x', runId!, { c1: true })))
+    expect(answers).toEqual([{ text: 'Đã hủy DH001' }, undefined])
+    expect(cancel).toHaveBeenCalledExactlyOnceWith('DH001', user)
+  })
+
+  it('goes on without it when the user refuses or asks something else', async () => {
+    const { ask, decide, cancel } = desk()
+    const first = await ask(user, 'x', 'Hủy DH001')
+    expect(await ask(user, 'x', 'Thôi, chào bạn')).toEqual({ text: 'Thôi, chào bạn' })
+    expect(await decide(user, 'x', first.runId!, { c1: true })).toBeUndefined()
+    const second = await ask(user, 'x', 'Hủy DH002')
+    expect((await decide(user, 'x', second.runId!, { c2: false }))?.text).toMatch(/refused/)
+    expect(cancel).not.toHaveBeenCalled()
   })
 })

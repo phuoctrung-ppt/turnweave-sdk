@@ -4,7 +4,7 @@
 // the model may be too small rather than the SDK broken.
 
 import { describe, expect, it } from 'vitest'
-import { ChatCompletionsAdapter, createGateway, type GatewayEvent, type GatewayOptions, type ModelMessage, type ReadTool } from '@turnweave/gateway'
+import { ChatCompletionsAdapter, createGateway, type GatewayEvent, type GatewayOptions, type ModelMessage, type ReadTool, type RunState } from '@turnweave/gateway'
 
 const { LIVE_URL, LIVE_MODEL, LIVE_KEY } = process.env
 if (!LIVE_URL || !LIVE_MODEL) throw new Error('Set LIVE_URL (the full Chat Completions URL) and LIVE_MODEL, and LIVE_KEY if the server needs one')
@@ -48,6 +48,20 @@ describe.concurrent(`${LIVE_MODEL}`, () => {
     expect(done.text).not.toBe('')
     expect(events.flatMap(event => event.type === 'text-delta' ? [event.text] : []).join('')).toBe(done.text)
     expect(done.usage.outputTokens).toBeGreaterThan(0)
+  })
+
+  it('waits for an approval, goes on from stored state, and respects a refusal', async () => {
+    const { ai, ran } = setup({ authorize: () => 'ask' })
+    const first = await ai.run({ messages: ask(QUESTION), context: A })
+    if (first.type !== 'suspended') throw new Error('The model did not call the tool')
+    expect(ran).toEqual([])
+    const state: RunState = JSON.parse(JSON.stringify(first.state))
+    const decide = (type: 'approve' | 'reject') => ai.run({ state, decisions: first.pending.map(({ id }) => ({ callId: id, type })), context: A })
+    const refused = await decide('reject')
+    expect(ran).toEqual([])
+    expect(refused.text).not.toBe('')
+    expect((await decide('approve')).text).toMatch(/shipped/i)
+    expect((await ai.run({ messages: ask('Never mind. Say hello.', first.messages), context: A })).text).not.toBe('')
   })
 
   it('calls the tool, uses its result and remembers it in the next turn', async () => {
