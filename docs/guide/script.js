@@ -14,7 +14,7 @@ function open() {
     else link.removeAttribute('aria-current')
   }
   document.title = page.querySelector('.crumbs b').textContent + ' · Turnweave SDK'
-  const headings = [...page.querySelectorAll('h2')]
+  const headings = [...page.querySelectorAll('h2:not(.plain)')]
   $('.toc').style.visibility = headings.length ? '' : 'hidden'
   spots = headings.map(heading => {
     const link = document.createElement('a')
@@ -31,7 +31,11 @@ function open() {
 function mark() {
   const passed = spots.filter(({ heading }) => heading.getBoundingClientRect().top < 130)
   const now = passed.at(-1) ?? spots[0]
-  for (const spot of spots) spot.link.classList.toggle('on', spot === now)
+  const last = spots.indexOf(now)
+  for (const [at, { link }] of spots.entries()) {
+    link.classList.toggle('on', at === last)
+    link.classList.toggle('past', at <= last)
+  }
 }
 function closeMenu() {
   $('#nav').classList.remove('open')
@@ -48,18 +52,36 @@ $('#theme').addEventListener('click', () => {
   try { localStorage.setItem('theme', theme) } catch { /* storage is off for some local files */ }
 })
 
+for (const button of document.querySelectorAll('.more')) {
+  button.addEventListener('click', () => {
+    const all = button.parentElement.classList.toggle('all')
+    button.setAttribute('aria-expanded', String(all))
+    button.querySelector('span').textContent = all ? 'Show less' : 'Show full prompt'
+  })
+}
+
 document.addEventListener('click', async event => {
   const button = event.target.closest('.copy')
   if (!button) return
   const code = button.closest('figure').querySelector('code')
+  const label = button.querySelector('span')
+  const say = text => {
+    if (label) label.textContent = text
+    else button.title = text
+    if (!label) button.setAttribute('aria-label', text)
+  }
   try {
     await navigator.clipboard.writeText(code.textContent)
-    button.textContent = 'Copied'
+    button.classList.add('done')
+    say('Copied')
   } catch {
     getSelection().selectAllChildren(code)
-    button.textContent = 'Press Ctrl+C'
+    say('Press Ctrl+C')
   }
-  setTimeout(() => { button.textContent = 'Copy' }, 2000)
+  setTimeout(() => {
+    button.classList.remove('done')
+    say(label ? 'Copy prompt' : 'Copy')
+  }, 2000)
 })
 
 const input = $('#search')

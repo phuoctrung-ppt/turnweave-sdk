@@ -20,10 +20,10 @@ const TOKENS = new RegExp(
     .join('|'),
   'g',
 )
-function highlight(code) {
+function highlight(code, tokens = TOKENS) {
   let html = ''
   let end = 0
-  for (const match of code.matchAll(TOKENS)) {
+  for (const match of code.matchAll(tokens)) {
     const [kind] = Object.entries(match.groups).find(([, text]) => text !== undefined)
     html += escape(code.slice(end, match.index)) + `<span class="${kind}">${escape(match[0])}</span>`
     end = match.index + match[0].length
@@ -31,16 +31,18 @@ function highlight(code) {
   return html + escape(code.slice(end))
 }
 
-const COPY = '<button class="copy" type="button">Copy</button>'
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`
+const COPY = `<button class="copy" type="button" aria-label="Copy" title="Copy">${icon('copy')}${icon('check')}</button>`
+const SHELL = /(?<string>https?:\S+)|(?<number>\b[A-Z_]+(?==))|(?<keyword>\b(?:npm|node)\b(?= ))/g
 function codeBlock(html) {
   const file = /^\{\{file:(.*)\}\}$/.exec(html)?.[1]
   const code = file ? read(`examples/${file}`).trim() : unescape(html).trim()
   const shell = /^(npm|[A-Z_]+=)/.test(code)
   const title = file ? basename(file) : shell ? 'Terminal' : 'TypeScript'
-  return `<figure class="code"><figcaption>${title}${COPY}</figcaption><pre tabindex="0"><code>${shell ? escape(code) : highlight(code)}</code></pre></figure>`
+  return `<figure class="code"><figcaption><span>${icon(shell ? 'terminal' : 'file')}${title}</span>${COPY}</figcaption><pre tabindex="0"><code>${highlight(code, shell ? SHELL : TOKENS)}</code></pre></figure>`
 }
 const promptBlock = (title, text) =>
-  `<figure class="code prompt"><figcaption>${title}${COPY}</figcaption><pre tabindex="0"><code>${escape(text.trim())}</code></pre></figure>`
+  `<figure class="code prompt"><figcaption><span>${icon('spark')}${title}</span><button class="copy button dark" type="button">${icon('copy')}${icon('check')}<span>Copy prompt</span></button></figcaption><pre tabindex="0"><code>${escape(text.trim())}</code></pre></figure>`
 
 export function buildGuide() {
   const { version } = JSON.parse(read('packages/gateway/package.json'))
@@ -62,7 +64,7 @@ export function buildGuide() {
       .replace(
         /<agent>\n([\s\S]*?)<\/agent>/,
         (_, text) =>
-          `<section class="agent" aria-label="Agent prompt"><p><strong>Let your coding agent do this.</strong> Paste this prompt into the agent in your repository, and fill in any <code>&lt;…&gt;</code>.</p>${promptBlock('Agent prompt', text)}</section>`,
+          `<section class="agent" aria-label="Agent prompt"><h2 class="plain">Ask your coding agent</h2><p>Paste this prompt into Claude Code, Codex, or Cursor${/<[^>]+>/.test(text) ? ', and fill in the parts in <code>&lt;…&gt;</code>' : ''}.</p>${promptBlock('Agent prompt', text)}<button class="more button" type="button" aria-expanded="false">${icon('down')}<span>Show full prompt</span></button></section>`,
       )
       .replace('<fullprompt></fullprompt>', () => promptBlock('Full agent prompt', fullPrompt))
       .replace(
@@ -75,11 +77,17 @@ export function buildGuide() {
       .replace(/<table>[\s\S]*?<\/table>/g, table => `<div class="table">${table}</div>`)
       .replace(/<h2>(.*?)<\/h2>/g, (_, title) => `<h2 id="${id}-${plain(title).toLowerCase().replace(/\W+/g, '-')}">${title}</h2>`)
     const link = (page, label) => (page ? `<a href="#${page.id}"><small>${label}</small>${page.nav}</a>` : '<span></span>')
-    return `<article id="${id}"><p class="crumbs">Docs<span>›</span>${group}<span>›</span><b>${pages[index].nav}</b></p><h1>${title}</h1>${html}<nav class="turn" aria-label="Previous and next page">${link(pages[index - 1], 'Previous')}${link(pages[index + 1], 'Next')}</nav></article>`
+    const out = html.replace(/\{\{icon:(\w+)\}\}/g, (_, name) => icon(name))
+    return `<article id="${id}"><p class="crumbs"><span>Docs</span>${icon('right')}<span>${group}</span>${icon('right')}<b>${pages[index].nav}</b></p><h1>${title}</h1>${out}<nav class="turn" aria-label="Previous and next page">${link(pages[index - 1], 'Previous')}${link(pages[index + 1], 'Next')}</nav></article>`
   }
 
   return read('docs/guide/template.html')
-    .replace('{{style}}', () => read('docs/guide/style.css').trim())
+    .replace('{{style}}', () =>
+      read('docs/guide/style.css')
+        .trim()
+        .replace(/url\((fonts\/.*?)\)/g, (_, path) => `url(data:font/woff2;base64,${readFileSync(resolve(root, 'docs/guide', path), 'base64')})`),
+    )
+    .replace(/\{\{icon:(\w+)\}\}/g, (_, name) => icon(name))
     .replace('{{script}}', () => read('docs/guide/script.js').trim())
     .replaceAll('{{version}}', version)
     .replace('{{nav}}', () => nav)
