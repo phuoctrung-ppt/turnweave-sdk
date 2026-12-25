@@ -6,6 +6,8 @@ import { RULES as MSG } from './messages/policy.js'
 import { allows, denial, parseRules, type PermissionRules, type Subject } from './policy/permissions.js'
 import { loadProjectInstructions, projectPrompt } from './prompts/project-instructions.js'
 import { codingPrompt, type CodingMode } from './prompts/prompt.js'
+import { builtinSkills, loadSkills, skillsPrompt, type SkillDirectory } from './skills/catalog.js'
+import { skillTool } from './skills/tool.js'
 import { openWorkspace } from './tools/define.js'
 import { editingTools, type FileChange } from './tools/file-edit.js'
 import { codingTools } from './tools/file-tools.js'
@@ -37,6 +39,11 @@ export interface CodingAgentOptions<C> extends WorkspaceOptions<C> {
   instructions?: string | ((context: C) => string | Promise<string>)
   /** Puts AGENTS.md, or CLAUDE.md, from the root of the workspace into the prompt of every turn. Default: true. */
   projectInstructions?: boolean
+  /**
+   * Directories with skills, see `loadSkills`. The prompt lists the skills, and the tool `load_skill` loads one. Of the same name the first
+   * counts. Default: only `builtinSkills`. An empty list turns skills off, and so the tool.
+   */
+  skills?: PerTurn<C, readonly SkillDirectory[]>
   /** More tools. Those with the effect `write` need `authorize`. */
   tools?: readonly Tool<C>[]
   /** Decides on your own `write` tools. Rules and modes come first. */
@@ -60,7 +67,7 @@ const MODES: readonly CodingMode[] = ['ask', 'auto', 'read-only', 'plan']
 
 /** Everything an agent for software work needs besides a model: tools, rules, prompt and limits. It keeps nothing between two turns. */
 export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): CodingAgent<C> {
-  const { approve, mode = approve ? 'ask' : 'read-only', permissions = {}, tools: own = [], projectInstructions = true } = options
+  const { approve, mode = approve ? 'ask' : 'read-only', permissions = {}, tools: own = [], projectInstructions = true, skills = [builtinSkills] } = options
   const { allowSecretFiles, maxOutputBytes } = options
   // Later the process may work in another directory.
   const workspaceRoot = typeof options.workspaceRoot === 'string' ? resolve(options.workspaceRoot) : options.workspaceRoot
@@ -78,12 +85,21 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
   const checkCommand = withCommands
     ? commandTools<Asked>({ ...commands, workspaceRoot: root, approve: (command, { ask }) => ask({ kind: 'command', command }) }) : undefined
 
+  const skillsOf = (context: C) => {
+    const directories = typeof skills === 'function' ? skills(context) : skills
+    for (const { source } of directories) if (!/^[\w-]+$/.test(source)) throw new ConfigError(RULE_CONFIG.skillSource(source))
+    return directories
+  }
+  const withSkills = typeof skills === 'function' || skills.length > 0
+  if (typeof skills !== 'function') skillsOf(undefined as C)
+
   const builtin: Tool<C>[] = [
     ...codingTools<C>(sized), ...editingTools<C>(edits).tools, ...(withCommands ? commandTools<C>(commands).tools : []),
+    ...(withSkills ? [skillTool<C>(skillsOf, maxOutputBytes ?? 30_000)] : []),
   ]
   const names = builtin.map(({ name }) => name)
-  // A name in a rule must not depend on the system, or the same settings would fail elsewhere.
-  const known = [...new Set([...names, 'run_command'])]
+  // A name in a rule must not depend on the system or on other options, or the same settings would fail elsewhere.
+  const known = [...new Set([...names, 'run_command', 'load_skill'])]
   for (const { name } of own) if (known.includes(name)) throw new ConfigError(RULE_CONFIG.sameName(name))
 
   const parse = (rules: PermissionRules) => parseRules(rules, known, own.map(({ name }) => name))
@@ -99,6 +115,7 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
   /** Undefined for a path that the tool will refuse anyway. */
   async function subjectOf({ name, arguments: input }: ToolCall, context: C): Promise<Subject | undefined> {
     if (name === 'run_command') return { command: String(input.command) }
+    if (name === 'load_skill') return { paths: [String(input.name)] }
     const asked = typeof input.path === 'string' ? input.path : '.'
     const workspace = await open(context)
     try {
@@ -120,7 +137,8 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
       const added = typeof options.instructions === 'function' ? await options.instructions(context) : options.instructions
       const project = projectInstructions
         ? await loadProjectInstructions(typeof workspaceRoot === 'function' ? await workspaceRoot(context) : workspaceRoot) : undefined
-      return [codingPrompt(modeOf(context), withCommands), added, project && projectPrompt(project)].filter(Boolean).join('\n\n')
+      const list = withSkills ? skillsPrompt((await loadSkills(skillsOf(context))).skills) : undefined
+      return [codingPrompt(modeOf(context), withCommands), added, project && projectPrompt(project), list].filter(Boolean).join('\n\n')
     },
 
     async authorize(call, tool, context, signal) {

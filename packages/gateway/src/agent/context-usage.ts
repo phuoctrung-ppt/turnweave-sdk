@@ -1,5 +1,5 @@
 import type { ModelMessage, ModelToolSpec } from '../contracts/model.js'
-import { TokenEstimate, sizeOf } from './compaction.js'
+import { BYTES_PER_TOKEN, TokenEstimate, sizeOf } from './compaction.js'
 
 /** What fills the next request, in tokens. The parts add up to `total`. How they share it is always an estimate, by their size. */
 export interface ContextUsage {
@@ -14,6 +14,8 @@ export interface ContextUsage {
   toolResults: number
   /** `toolDefinitions` for each tool, in the order of the tools. */
   tools: Array<{ name: string; tokens: number }>
+  /** What the parts were shared out with. Divide the bytes of a text by it to see what that text takes, such as a section of the instructions. */
+  bytesPerToken: number
 }
 
 export function contextUsage(system: readonly ModelMessage[], specs: readonly ModelToolSpec[], messages: readonly ModelMessage[], known?: number): ContextUsage {
@@ -31,7 +33,7 @@ export function contextUsage(system: readonly ModelMessage[], specs: readonly Mo
     return Math.round(total * sum / (size || 1)) - before
   })
   return {
-    total: size ? total : 0, instructions, toolDefinitions: tools.reduce((all, tokens) => all + tokens, 0), conversation, toolCalls, toolResults,
+    total: size ? total : 0, bytesPerToken: size && total ? size / total : BYTES_PER_TOKEN, instructions, toolDefinitions: tools.reduce((all, tokens) => all + tokens, 0), conversation, toolCalls, toolResults,
     tools: tools.map((tokens, index) => ({ name: specs[index].name, tokens })),
   }
 }

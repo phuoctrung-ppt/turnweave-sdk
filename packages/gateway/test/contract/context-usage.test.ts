@@ -21,6 +21,8 @@ it('tells what fills the request, with the real instructions and tools, and asks
   expect(usage.toolCalls).toBeGreaterThan(200)
   expect(usage.tools.map(({ name }) => name)).toEqual(['small', 'big'])
   expect(usage.tools[1].tokens).toBeGreaterThan(300)
+  expect(usage.bytesPerToken).toBeCloseTo(3, 1)
+  expect((await ai.contextUsage({ messages, context: 'you', totalTokens: Math.round(usage.total / 2) })).bytesPerToken).toBeCloseTo(6, 1)
   expect(provider.requests).toEqual([])
 })
 
@@ -37,5 +39,5 @@ it('shares out the total that the provider reported, without losing a token to r
 it('works before the first question and with nothing at all', async () => {
   expect(await ai.contextUsage({ messages: [], context: 'you' })).toMatchObject({ conversation: 0, instructions: 90 })
   const empty = createGateway({ model: 'm', provider })
-  expect(await empty.contextUsage({ messages: [], context: undefined })).toEqual({ total: 0, instructions: 0, toolDefinitions: 0, conversation: 0, toolCalls: 0, toolResults: 0, tools: [] })
+  expect(await empty.contextUsage({ messages: [], context: undefined })).toEqual({ total: 0, instructions: 0, toolDefinitions: 0, conversation: 0, toolCalls: 0, toolResults: 0, tools: [], bytesPerToken: 3 })
 })
