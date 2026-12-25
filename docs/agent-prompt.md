@@ -62,7 +62,7 @@ Conversation storage, and exactly-once writes when the backend does not reject d
 5. Return only the fields that the model needs for its answer. Set onToolError to log errors.
 6. Set additionalProperties: false and declare required for every inputSchema.
 7. When the client disconnects, abort the AbortSignal that you passed to stream.
-8. Only save a turn after a done or suspended event. The conversation key must include the tenant and user.
+8. Only save a turn after a done or suspended event. The conversation key must include the tenant and user. Allow only one turn per conversation at a time, and lock the conversation for decisions too.
 9. Do not send event.messages of done to the browser, because it contains tool results. { type: 'done' } is enough.
 10. The client only sends the new question. Do not accept a messages array from the client.
 11. Do not show error messages to users. Log them on the server and return a generic message.

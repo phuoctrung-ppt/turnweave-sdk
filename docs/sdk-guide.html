@@ -38,6 +38,7 @@ strong { font-weight: 600; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+[tabindex='-1']:focus { outline: none; }
 .skip { position: absolute; left: -99rem; }
 .skip:focus { left: 1rem; top: 1rem; z-index: 9; background: var(--bg); padding: 0.5rem; }
 .icon { flex: none; width: 1rem; height: 1rem; fill: none; stroke: currentcolor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -127,7 +128,7 @@ pre code { font: inherit; }
 .agent .code { position: relative; margin: 0; background-color: var(--raised); border-radius: 0; }
 .agent .code::before { --s: 8px; content: ''; position: absolute; inset: -1px; pointer-events: none; }
 .agent figcaption { min-height: 3.4rem; padding: 0.6rem 0.7rem 0.6rem 1.1rem; background: repeating-linear-gradient(135deg, var(--hatch) 0 1px, transparent 1px 5px); }
-.js .agent:not(.all) pre { max-height: 10.5rem; overflow: hidden; mask-image: linear-gradient(#000 45%, transparent); }
+.js .agent:not(.all) pre { max-height: 9.6rem; overflow: hidden; mask-image: linear-gradient(#000 76%, transparent); }
 .more { display: none; margin-top: 1rem; }
 .js .more { display: inline-flex; }
 .all .more .icon { transform: rotate(180deg); }
@@ -176,9 +177,9 @@ pre code { font: inherit; }
 .hero .copy { align-self: center; margin-right: 0.6rem; color: #55605a; }
 .hero .copy:hover { background: #e6ebe6; color: #1d1d1b; }
 .hero :focus-visible { outline-color: #c5f58a; }
-.pause { position: absolute; right: 1.25rem; bottom: 1.25rem; display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0; background: rgb(6 24 18 / 55%); border: 1px solid rgb(255 255 255 / 22%); border-radius: 3px; color: #fbfdf9; }
+.pause { position: absolute; right: 1.25rem; bottom: 1.25rem; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; padding: 0; background: #10382e; border: 1px solid rgb(255 255 255 / 45%); border-radius: 3px; color: #fbfdf9; }
 .pause[hidden] { display: none; }
-.pause:hover { background: rgb(6 24 18 / 85%); }
+.pause:hover { background: #1b5745; }
 .pause .icon:nth-of-type(1), .pause.paused .icon:nth-of-type(2), .play .icon:nth-of-type(2), .play.on .icon:nth-of-type(1) { display: none; }
 .pause.paused .icon:nth-of-type(1), .play.on .icon:nth-of-type(2) { display: block; }
 .under { margin-bottom: 2.5rem; color: var(--muted); font-size: 0.875rem; }
@@ -290,6 +291,7 @@ article .talk > p:first-child { margin-top: auto; }
 .keyline span::before { content: ''; display: inline-block; width: 0.6rem; height: 0.6rem; margin-right: 0.4rem; border-radius: 2px; background: var(--k); }
 .act { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 3.5rem; margin-top: 1.1rem; }
 .act .say { margin: 0; color: var(--ink); font-size: 0.875rem; line-height: 1.6; }
+.gauge small { color: var(--muted); font-size: 0.75rem; }
 .act [aria-disabled] { opacity: 0.45; cursor: default; }
 
 .turn { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 4.5rem; padding-top: 2rem; border-top: 1px solid var(--line); }
@@ -313,6 +315,11 @@ article .talk > p:first-child { margin-top: auto; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes run { 0% { opacity: 0; translate: 0; } 25%, 75% { opacity: 1; } 100% { opacity: 0; translate: 2.1rem; } }
 
+@media (min-width: 56.01rem) and (max-height: 60rem) {
+  .side section { padding-block: 0.7rem; }
+  .side a { margin: 0; padding-block: 0.27rem; }
+  #theme { margin-block: 0.7rem; }
+}
 @media (max-width: 78rem) {
   .grid { grid-template-columns: 16rem minmax(0, 1fr); }
   .top { grid-template-columns: 16rem minmax(0, 1fr) auto; }
@@ -324,11 +331,12 @@ article .talk > p:first-child { margin-top: auto; }
   .brand span, .version, .top a.button, kbd { display: none; }
   .bar { padding: 0 1rem; }
   .actions { padding: 0 1rem 0 0; border: 0; }
-  #menu { display: inline-flex; height: 2.5rem; }
+  .js #menu { display: inline-flex; height: 2.5rem; }
   .find { width: 100%; }
   .find input { font-size: 1rem; }
   #results { position: fixed; top: 4.25rem; left: 1rem; right: 1rem; width: auto; }
   .grid { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; height: auto; border: 0; }
   .js .side { display: none; position: fixed; inset: 4rem 0 0; z-index: 4; height: auto; border: 0; }
   .js .side.open { display: flex; }
   .side a { padding-block: 0.6rem; font-size: 0.9375rem; }
@@ -337,6 +345,9 @@ article .talk > p:first-child { margin-top: auto; }
   article { padding: 2rem 1.25rem 4rem; }
   h1 { font-size: 1.875rem; }
   .agent { padding: 1.25rem 1.1rem; }
+  .js .agent:not(.all) pre { display: none; }
+  .agent:not(.all) figcaption { border-bottom: 0; }
+  .talk { height: 14.5rem; }
   .cards { grid-template-columns: minmax(0, 1fr); }
   .flow { grid-template-columns: minmax(0, 1fr); font-size: 0.8125rem; }
   .wire { grid-template-columns: 1fr auto auto 1fr; align-items: center; gap: 0.6rem; padding: 0.6rem 0; font-size: 0.75rem; }
@@ -369,7 +380,10 @@ article .talk > p:first-child { margin-top: auto; }
   .grid { display: block; }
   .js article { display: block; break-before: page; }
   .hero canvas, .pause, .keys { display: none; }
-  .js .agent:not(.all) pre { max-height: none; mask: none; }
+  .js .agent:not(.all) pre { display: block; max-height: none; mask: none; }
+  .code pre { overflow: visible; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .table { overflow: visible; }
+  *, ::before, ::after { animation: none !important; }
 }
 </style>
 </head>
@@ -538,31 +552,50 @@ Requirements:
 - The conversation key includes the tenant and the user. Save messages only after done.
 - Stream events to the UI, but never send messages or error details to the browser.
 - Abort the turn when the client disconnects.
+- Allow only one turn per conversation at a time.
 - Test with a fake provider: a lookup, a second turn with history, and a user who must not see data of another tenant.</code></pre></figure><button class="more button" type="button" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span>Show full prompt</span></button></section>
 <ol class="walk">
 <li><h2 id="step-chatbot-1"><span class="mark">1</span>Assistant and tool</h2>
-<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>assistant.ts</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { ChatCompletionsAdapter, createGateway, <span class="keyword">type</span> ModelMessage, <span class="keyword">type</span> ReadTool } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
+<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>assistant.ts</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> {
+  ChatCompletionsAdapter,
+  createGateway,
+  <span class="keyword">type</span> ModelMessage,
+  <span class="keyword">type</span> ReadTool,
+} <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
 
 <span class="keyword">export</span> <span class="keyword">type</span> Principal = { tenantId: string; userId: string }
 
-<span class="comment">/** Replace this with your existing service. It must check permissions on each record. */</span>
+<span class="comment">/**
+ * Replace this with your existing service. It must check permissions on each
+ * record.
+ */</span>
 <span class="keyword">export</span> <span class="keyword">interface</span> OrderService {
   status(code: string, actor: Principal, signal: AbortSignal): Promise&lt;string&gt;
 }
 
 <span class="comment">/** Create it once at startup and share it between all users. */</span>
-<span class="keyword">export</span> <span class="keyword">function</span> createAssistant(orders: OrderService, config: { endpoint: string; apiKey?: string; model: string }) {
+<span class="keyword">export</span> <span class="keyword">function</span> createAssistant(
+  orders: OrderService,
+  config: { endpoint: string; apiKey?: string; model: string },
+) {
   <span class="keyword">const</span> ordersFind: ReadTool&lt;Principal&gt; = {
     name: <span class="string">'orders_find'</span>,
-    description: <span class="string">'Look up the status of an order by the number the customer provides, such as ORD001'</span>,
+    description: <span class="string">'Look up the status of an order by its number, such as ORD001'</span>,
     effect: <span class="string">'read'</span>,
     inputSchema: {
       type: <span class="string">'object'</span>,
-      properties: { code: { type: <span class="string">'string'</span>, pattern: <span class="string">'^ORD\\d+$'</span>, description: <span class="string">'Order number'</span> } },
+      properties: {
+        code: {
+          type: <span class="string">'string'</span>,
+          pattern: <span class="string">'^ORD\\d+$'</span>,
+          description: <span class="string">'Order number'</span>,
+        },
+      },
       required: [<span class="string">'code'</span>],
       additionalProperties: <span class="keyword">false</span>,
     },
-    execute: (input, principal, signal) =&gt; orders.status(String(input.code), principal, signal),
+    execute: (input, principal, signal) =&gt;
+      orders.status(String(input.code), principal, signal),
   }
 
   <span class="keyword">return</span> createGateway&lt;Principal&gt;({
@@ -571,16 +604,26 @@ Requirements:
       endpoint: config.endpoint,
       ...(config.apiKey &amp;&amp; { apiKey: config.apiKey }),
     }),
-    instructions: <span class="string">'You are a sales assistant. Only discuss an order after looking it up with the tool.'</span>,
+    instructions:
+      <span class="string">'You are a sales assistant. Look up an order before you discuss it.'</span>,
     tools: [ordersFind],
     limits: { deadlineMs: <span class="number">120_000</span> },
-    onToolError: (error, call) =&gt; console.error(<span class="string">`Tool ${call.name} failed`</span>, error),
+    onToolError: (error, call) =&gt;
+      console.error(<span class="string">`Tool ${call.name} failed`</span>, error),
   })
 }
 
-<span class="comment">/** Keeps the most recent turns. Cuts right before a question, so that no tool call is separated from its result. */</span>
-<span class="keyword">export</span> <span class="keyword">function</span> recentTurns(messages: readonly ModelMessage[], turns: number): ModelMessage[] {
-  <span class="keyword">const</span> questions = messages.flatMap((message, index) =&gt; (message.role === <span class="string">'user'</span> ? [index] : []))
+<span class="comment">/**
+ * Keeps the most recent turns. Cuts right before a question, so that no tool
+ * call is separated from its result.
+ */</span>
+<span class="keyword">export</span> <span class="keyword">function</span> recentTurns(
+  messages: readonly ModelMessage[],
+  turns: number,
+): ModelMessage[] {
+  <span class="keyword">const</span> questions = messages.flatMap((message, index) =&gt;
+    message.role === <span class="string">'user'</span> ? [index] : [],
+  )
   <span class="keyword">return</span> messages.slice(questions.at(-turns) ?? <span class="number">0</span>)
 }</code></pre></figure>
 </li>
@@ -588,17 +631,28 @@ Requirements:
 <p>Replace the three parts at the top with your own service, authentication, and database.</p>
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>server.ts</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { createServer, <span class="keyword">type</span> IncomingMessage } <span class="keyword">from</span> <span class="string">'node:http'</span>
 <span class="keyword">import</span> <span class="keyword">type</span> { ModelMessage } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
-<span class="keyword">import</span> { createAssistant, recentTurns, <span class="keyword">type</span> OrderService, <span class="keyword">type</span> Principal } <span class="keyword">from</span> <span class="string">'./assistant.ts'</span>
+<span class="keyword">import</span> {
+  createAssistant,
+  recentTurns,
+  <span class="keyword">type</span> OrderService,
+  <span class="keyword">type</span> Principal,
+} <span class="keyword">from</span> <span class="string">'./assistant.ts'</span>
 
 <span class="comment">// ── Replace these three parts with your own systems ─────────────────</span>
 <span class="keyword">const</span> orders: OrderService = {
   <span class="keyword">async</span> status(code, actor) {
-    <span class="keyword">return</span> actor.tenantId === <span class="string">'store_a'</span> &amp;&amp; code === <span class="string">'ORD001'</span> ? <span class="string">'ORD001: Processing'</span> : <span class="string">'Order not found'</span>
+    <span class="keyword">return</span> actor.tenantId === <span class="string">'store_a'</span> &amp;&amp; code === <span class="string">'ORD001'</span>
+      ? <span class="string">'ORD001: Processing'</span>
+      : <span class="string">'Order not found'</span>
   },
 }
 <span class="comment">/** Take the identity from a verified session, never from the request body. */</span>
-<span class="keyword">async</span> <span class="keyword">function</span> authenticate(req: IncomingMessage): Promise&lt;Principal | <span class="keyword">undefined</span>&gt; {
-  <span class="keyword">return</span> req.headers.authorization === <span class="string">'Bearer demo'</span> ? { tenantId: <span class="string">'store_a'</span>, userId: <span class="string">'u_1'</span> } : <span class="keyword">undefined</span>
+<span class="keyword">async</span> <span class="keyword">function</span> authenticate(
+  req: IncomingMessage,
+): Promise&lt;Principal | <span class="keyword">undefined</span>&gt; {
+  <span class="keyword">return</span> req.headers.authorization === <span class="string">'Bearer demo'</span>
+    ? { tenantId: <span class="string">'store_a'</span>, userId: <span class="string">'u_1'</span> }
+    : <span class="keyword">undefined</span>
 }
 <span class="comment">/** The demo keeps the history in memory. Use your database in production. */</span>
 <span class="keyword">const</span> conversations = <span class="keyword">new</span> Map&lt;string, ModelMessage[]&gt;()
@@ -610,7 +664,9 @@ Requirements:
   model: process.env.MODEL!,
 })
 
-<span class="keyword">async</span> <span class="keyword">function</span> readMessage(req: IncomingMessage): Promise&lt;{ conversationId: string; message: string } | <span class="keyword">undefined</span>&gt; {
+<span class="keyword">async</span> <span class="keyword">function</span> readMessage(
+  req: IncomingMessage,
+): Promise&lt;{ conversationId: string; message: string } | <span class="keyword">undefined</span>&gt; {
   <span class="keyword">let</span> raw = <span class="string">''</span>
   <span class="keyword">for</span> <span class="keyword">await</span> (<span class="keyword">const</span> chunk <span class="keyword">of</span> req.setEncoding(<span class="string">'utf8'</span>)) {
     raw += chunk
@@ -618,14 +674,20 @@ Requirements:
   }
   <span class="keyword">try</span> {
     <span class="keyword">const</span> { conversationId, message } = JSON.parse(raw)
-    <span class="keyword">if</span> (typeof conversationId === <span class="string">'string'</span> &amp;&amp; typeof message === <span class="string">'string'</span> &amp;&amp; message.trim()) <span class="keyword">return</span> { conversationId, message }
+    <span class="keyword">if</span> (
+      typeof conversationId === <span class="string">'string'</span> &amp;&amp;
+      typeof message === <span class="string">'string'</span> &amp;&amp;
+      message.trim()
+    )
+      <span class="keyword">return</span> { conversationId, message }
   } <span class="keyword">catch</span> {
     <span class="comment">/* answered with 400 below */</span>
   }
 }
 
 <span class="keyword">export</span> <span class="keyword">const</span> server = createServer(<span class="keyword">async</span> (req, res) =&gt; {
-  <span class="keyword">if</span> (req.method !== <span class="string">'POST'</span> || req.url !== <span class="string">'/chat'</span>) <span class="keyword">return</span> <span class="keyword">void</span> res.writeHead(<span class="number">404</span>).end()
+  <span class="keyword">if</span> (req.method !== <span class="string">'POST'</span> || req.url !== <span class="string">'/chat'</span>)
+    <span class="keyword">return</span> <span class="keyword">void</span> res.writeHead(<span class="number">404</span>).end()
   <span class="keyword">const</span> principal = <span class="keyword">await</span> authenticate(req)
   <span class="keyword">if</span> (!principal) <span class="keyword">return</span> <span class="keyword">void</span> res.writeHead(<span class="number">401</span>).end()
   <span class="keyword">const</span> body = <span class="keyword">await</span> readMessage(req)
@@ -634,17 +696,36 @@ Requirements:
   <span class="comment">// Stop the model and the tools when the user closes the tab.</span>
   <span class="keyword">const</span> abort = <span class="keyword">new</span> AbortController()
   res.on(<span class="string">'close'</span>, () =&gt; abort.abort())
-  res.writeHead(<span class="number">200</span>, { <span class="string">'Content-Type'</span>: <span class="string">'text/event-stream; charset=utf-8'</span>, <span class="string">'Cache-Control'</span>: <span class="string">'no-cache'</span> })
-  <span class="keyword">const</span> send = (event: object) =&gt; res.write(<span class="string">`data: ${JSON.stringify(event)}\n\n`</span>)
+  res.writeHead(<span class="number">200</span>, {
+    <span class="string">'Content-Type'</span>: <span class="string">'text/event-stream; charset=utf-8'</span>,
+    <span class="string">'Cache-Control'</span>: <span class="string">'no-cache'</span>,
+  })
+  <span class="keyword">const</span> send = (event: object) =&gt;
+    res.write(<span class="string">`data: ${JSON.stringify(event)}\n\n`</span>)
 
-  <span class="comment">// The key includes the tenant and user, so knowing the ID of another conversation does not give access to it.</span>
-  <span class="keyword">const</span> key = JSON.stringify([principal.tenantId, principal.userId, body.conversationId])
+  <span class="comment">// The key includes the tenant and user, so knowing the ID of another</span>
+  <span class="comment">// conversation does not give access to it.</span>
+  <span class="keyword">const</span> key = JSON.stringify([
+    principal.tenantId,
+    principal.userId,
+    body.conversationId,
+  ])
+  <span class="comment">// Allow one turn per conversation at a time, with a lock in your database.</span>
+  <span class="comment">// Otherwise the turn that ends last overwrites the other.</span>
   <span class="keyword">const</span> history = recentTurns(conversations.get(key) ?? [], <span class="number">20</span>)
-  <span class="keyword">const</span> messages: ModelMessage[] = [...history, { role: <span class="string">'user'</span>, content: body.message }]
+  <span class="keyword">const</span> messages: ModelMessage[] = [
+    ...history,
+    { role: <span class="string">'user'</span>, content: body.message },
+  ]
   <span class="keyword">try</span> {
-    <span class="keyword">for</span> <span class="keyword">await</span> (<span class="keyword">const</span> event <span class="keyword">of</span> assistant.stream({ messages, context: principal, signal: abort.signal })) {
+    <span class="keyword">for</span> <span class="keyword">await</span> (<span class="keyword">const</span> event <span class="keyword">of</span> assistant.stream({
+      messages,
+      context: principal,
+      signal: abort.signal,
+    })) {
       <span class="keyword">if</span> (event.type === <span class="string">'done'</span>) {
-        <span class="comment">// Only save completed turns. messages contains tool results, so it is not sent to the browser.</span>
+        <span class="comment">// Only save completed turns. messages contains tool results, so it is</span>
+        <span class="comment">// not sent to the browser.</span>
         conversations.set(key, event.messages)
         send({ type: <span class="string">'done'</span> })
       } <span class="keyword">else</span> send(event)
@@ -652,7 +733,10 @@ Requirements:
   } <span class="keyword">catch</span> (error) {
     <span class="keyword">if</span> (!abort.signal.aborted) {
       console.error(error)
-      send({ type: <span class="string">'error'</span>, message: <span class="string">'Something went wrong. Please try again.'</span> })
+      send({
+        type: <span class="string">'error'</span>,
+        message: <span class="string">'Something went wrong. Please try again.'</span>,
+      })
     }
   }
   res.end()
@@ -666,7 +750,13 @@ server.listen(Number(process.env.PORT ?? <span class="number">3000</span>))</cod
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>client.ts</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">type</span> ChatEvent =
   | { type: <span class="string">'text-delta'</span>; text: string; round: number }
   | { type: <span class="string">'tool-call'</span>; id: string; name: string }
-  | { type: <span class="string">'tool-result'</span>; id: string; name: string; ok: boolean; data?: unknown }
+  | {
+      type: <span class="string">'tool-result'</span>
+      id: string
+      name: string
+      ok: boolean
+      data?: unknown
+    }
   | { type: <span class="string">'usage'</span>; usage: object }
   | { type: <span class="string">'done'</span> }
   | { type: <span class="string">'error'</span>; message: string }
@@ -682,7 +772,10 @@ server.listen(Number(process.env.PORT ?? <span class="number">3000</span>))</cod
     method: <span class="string">'POST'</span>,
     signal,
     body: JSON.stringify(body),
-    headers: { <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span>, Authorization: <span class="string">`Bearer ${token}`</span> },
+    headers: {
+      <span class="string">'Content-Type'</span>: <span class="string">'application/json'</span>,
+      Authorization: <span class="string">`Bearer ${token}`</span>,
+    },
   })
   <span class="keyword">if</span> (!response.ok || !response.body) <span class="keyword">throw</span> <span class="keyword">new</span> Error(<span class="string">`HTTP ${response.status}`</span>)
   <span class="keyword">const</span> reader = response.body.pipeThrough(<span class="keyword">new</span> TextDecoderStream()).getReader()
@@ -698,7 +791,7 @@ server.listen(Number(process.env.PORT ?? <span class="number">3000</span>))</cod
 }</code></pre></figure>
 </li>
 </ol>
-<div class="warn"><p><strong>Your service enforces permissions.</strong> The model can send any order number. The lookup function must check that the user in <code>context</code> is allowed to see the record.</p></div>
+<div class="warn"><p><strong>Run one turn per conversation at a time.</strong> The demo has no lock. If a user sends two messages at once, the turn that ends last overwrites the other. Take a lock on the conversation, or reject the second message.</p><p><strong>Your service enforces permissions.</strong> The model can send any order number. The lookup function must check that the user in <code>context</code> is allowed to see the record.</p></div>
 <nav class="turn" aria-label="Previous and next page"><a href="#how"><small>Previous</small>How a turn works</a><a href="#tools"><small>Next</small>Defining tools</a></nav></article>
 <article id="tools"><p class="crumbs"><span>Docs</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Build</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><b>Defining tools</b></p><h1>Defining tools</h1><p class="lead">A tool is a function of your backend that the model may call. You describe it, and the SDK validates the arguments and runs it.</p>
 <section class="agent" aria-label="Agent prompt"><h2 class="plain">Ask your coding agent</h2><p>Paste this prompt into Claude Code, Codex, or Cursor, and fill in the parts in <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Agent prompt</span><button class="copy button dark" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy prompt</span></button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
@@ -725,12 +818,16 @@ Test valid input, invalid input, no result, and a record that belongs to someone
 <h2 id="schema">Schema</h2>
 <p>Supported keywords are <code>type</code>, <code>properties</code>, <code>required</code>, <code>additionalProperties</code>, <code>propertyNames</code>, <code>items</code>, <code>enum</code>, <code>const</code>, <code>anyOf</code>, <code>oneOf</code>, <code>pattern</code>, and limits on numbers, lengths, and item counts. <code>format</code> is only a hint for the model. Other keywords, such as <code>$ref</code>, cause an error at startup.</p>
 <p>With Zod 4, generate the schema from Zod and let Zod fill in the defaults:</p>
-<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> Input = z.object({ code: z.string().regex(/^ORD\d+$/), limit: z.number().int().max(<span class="number">50</span>).default(<span class="number">10</span>) })
+<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> Input = z.object({
+  code: z.string().regex(/^ORD\d+$/),
+  limit: z.number().int().max(<span class="number">50</span>).default(<span class="number">10</span>),
+})
 
 <span class="keyword">const</span> tool: ReadTool&lt;Principal&gt; = {
   name: <span class="string">'orders_find'</span>, description: <span class="string">'Look up orders'</span>, effect: <span class="string">'read'</span>,
   inputSchema: z.toJSONSchema(Input, { io: <span class="string">'input'</span> }),
-  execute: (input, principal, signal) =&gt; orders.find(Input.parse(input), principal, signal),
+  execute: (input, principal, signal) =&gt;
+    orders.find(Input.parse(input), principal, signal),
 }</code></pre></figure>
 <nav class="turn" aria-label="Previous and next page"><a href="#chatbot"><small>Previous</small>Complete chatbot</a><a href="#override"><small>Next</small>Controlling tool calls</a></nav></article>
 <article id="override"><p class="crumbs"><span>Docs</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Build</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><b>Controlling tool calls</b></p><h1>Controlling tool calls</h1><p class="lead">Hooks let you change arguments, check permissions, mask results, and log errors, without writing your own loop.</p>
@@ -745,10 +842,18 @@ Do not modify the shared tool definitions. Use overrides if one deployment needs
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> ai = createGateway&lt;Principal&gt;({
   model, provider,
   tools: sharedTools,
-  overrides: { read_file: { execute: ({ path }, user) =&gt; s3.read(user, String(path)) } },
+  overrides: {
+    read_file: { execute: ({ path }, user) =&gt; s3.read(user, String(path)) },
+  },
   beforeTool: <span class="keyword">async</span> call =&gt; ({ arguments: { ...call.arguments, limit: <span class="number">20</span> } }),
-  authorize: <span class="keyword">async</span> (call, tool, user) =&gt; <span class="keyword">await</span> mayUse(user, call) ? <span class="string">'allow'</span> : { deny: <span class="string">'You can only view your own orders.'</span> },
-  afterTool: <span class="keyword">async</span> (call, result) =&gt; ({ ...result, content: maskCards(result.content) }),
+  authorize: <span class="keyword">async</span> (call, tool, user) =&gt;
+    (<span class="keyword">await</span> mayUse(user, call))
+      ? <span class="string">'allow'</span>
+      : { deny: <span class="string">'You can only view your own orders.'</span> },
+  afterTool: <span class="keyword">async</span> (call, result) =&gt; ({
+    ...result,
+    content: maskCards(result.content),
+  }),
   onToolError: (error, call) =&gt; logger.error({ tool: call.name, error }),
 })</code></pre></figure>
 <h2 id="override-hooks">Hooks</h2>
@@ -776,21 +881,41 @@ Require approval from the user before these tools run: &lt;tool names&gt;
 - authorize returns 'ask' for them.
 - Store state (JSON) on the server with the conversation. Send only the run ID and pending to the browser.
 - Add an endpoint that accepts the run ID and a decision for each callId. Read and delete state in a single database operation, so that a double click runs the tool once.
+- Lock the conversation, so that a decision and a new question never run at the same time.
 - Build the UI that shows what will happen, using the arguments in pending.
 - If the user asks something else, continue with the messages of suspended and discard state.
 
 Test approve, reject, approving twice, and a decision by a different user.</code></pre></figure><button class="more button" type="button" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span>Show full prompt</span></button></section>
 <p>When <code>authorize</code> returns <code>'ask'</code>, the turn pauses and ends with <code>suspended</code>. Save <code>state</code>, show <code>pending</code> to the user, and close the request. Once the user decides, another request resumes the turn, even on a different server or after a restart.</p>
 <h2 id="approval-example">Example</h2>
-<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>approval.ts</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { createGateway, <span class="keyword">type</span> GatewayResult, <span class="keyword">type</span> ModelMessage, <span class="keyword">type</span> ProviderAdapter, <span class="keyword">type</span> RunState, <span class="keyword">type</span> Tool } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
+<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>approval.ts</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> {
+  createGateway,
+  <span class="keyword">type</span> GatewayResult,
+  <span class="keyword">type</span> ModelMessage,
+  <span class="keyword">type</span> ProviderAdapter,
+  <span class="keyword">type</span> RunState,
+  <span class="keyword">type</span> Tool,
+} <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
 <span class="keyword">import</span> <span class="keyword">type</span> { Principal } <span class="keyword">from</span> <span class="string">'./assistant.ts'</span>
 
-<span class="comment">/** Replace this with a table in your database. The `chat` key must include the tenant and user. */</span>
+<span class="comment">/**
+ * `ask` and `decide` must not run at the same time for one conversation: take a
+ * lock on `chat` first. Otherwise the last to finish overwrites the other.
+ * Replace this with a table in your database. The `chat` key must include the
+ * tenant and user.
+ */</span>
 <span class="keyword">export</span> <span class="keyword">interface</span> ChatStore {
   load(chat: string): Promise&lt;ModelMessage[]&gt;
   <span class="comment">/** Overwrites both, so a new question discards the turn that is waiting. */</span>
-  save(chat: string, messages: ModelMessage[], waiting?: RunState): Promise&lt;<span class="keyword">void</span>&gt;
-  <span class="comment">/** Reads and deletes in one statement, such as `UPDATE ... RETURNING`, so that only one request gets it if the user clicks twice. */</span>
+  save(
+    chat: string,
+    messages: ModelMessage[],
+    waiting?: RunState,
+  ): Promise&lt;<span class="keyword">void</span>&gt;
+  <span class="comment">/**
+   * Reads and deletes in one statement, such as `UPDATE ... RETURNING`, so that
+   * only one request gets it if the user clicks twice.
+   */</span>
   takeWaiting(chat: string, runId: string): Promise&lt;RunState | <span class="keyword">undefined</span>&gt;
 }
 
@@ -802,9 +927,15 @@ Test approve, reject, approving twice, and a decision by a different user.</code
 ) {
   <span class="keyword">const</span> ordersCancel: Tool&lt;Principal&gt; = {
     name: <span class="string">'orders_cancel'</span>,
-    description: <span class="string">'Cancel an order by its number. The user is asked to confirm first, so call this whenever they request it'</span>,
+    description:
+      <span class="string">'Cancel an order by its number. The user is asked to confirm first'</span>,
     effect: <span class="string">'write'</span>,
-    inputSchema: { type: <span class="string">'object'</span>, properties: { code: { type: <span class="string">'string'</span>, pattern: <span class="string">'^ORD\\d+$'</span> } }, required: [<span class="string">'code'</span>], additionalProperties: <span class="keyword">false</span> },
+    inputSchema: {
+      type: <span class="string">'object'</span>,
+      properties: { code: { type: <span class="string">'string'</span>, pattern: <span class="string">'^ORD\\d+$'</span> } },
+      required: [<span class="string">'code'</span>],
+      additionalProperties: <span class="keyword">false</span>,
+    },
     execute: ({ code }, user) =&gt; cancel(String(code), user),
   }
   <span class="keyword">const</span> ai = createGateway&lt;Principal&gt;({
@@ -814,28 +945,50 @@ Test approve, reject, approving twice, and a decision by a different user.</code
     tools: [ordersCancel],
     authorize: (_call, tool) =&gt; (tool.effect === <span class="string">'write'</span> ? <span class="string">'ask'</span> : <span class="string">'allow'</span>),
   })
-  <span class="keyword">const</span> keyOf = (user: Principal, conversationId: string) =&gt; JSON.stringify([user.tenantId, user.userId, conversationId])
+  <span class="keyword">const</span> keyOf = (user: Principal, conversationId: string) =&gt;
+    JSON.stringify([user.tenantId, user.userId, conversationId])
 
-  <span class="comment">/** Returns the answer or what needs approval to the browser. `state` and `messages` stay on the server. */</span>
+  <span class="comment">/**
+   * Returns the answer or what needs approval to the browser. `state` and
+   * `messages` stay on the server.
+   */</span>
   <span class="keyword">async</span> <span class="keyword">function</span> finish(chat: string, result: GatewayResult) {
     <span class="keyword">const</span> waiting = result.type === <span class="string">'suspended'</span> ? result : <span class="keyword">undefined</span>
     <span class="keyword">await</span> store.save(chat, result.messages, waiting?.state)
-    <span class="keyword">return</span> { text: result.text, ...(waiting &amp;&amp; { runId: waiting.state.runId, pending: waiting.pending }) }
+    <span class="keyword">return</span> {
+      text: result.text,
+      ...(waiting &amp;&amp; { runId: waiting.state.runId, pending: waiting.pending }),
+    }
   }
 
   <span class="keyword">return</span> {
     <span class="keyword">async</span> ask(user: Principal, conversationId: string, question: string) {
       <span class="keyword">const</span> chat = keyOf(user, conversationId)
-      <span class="keyword">const</span> messages: ModelMessage[] = [...(<span class="keyword">await</span> store.load(chat)), { role: <span class="string">'user'</span>, content: question }]
+      <span class="keyword">const</span> messages: ModelMessage[] = [
+        ...(<span class="keyword">await</span> store.load(chat)),
+        { role: <span class="string">'user'</span>, content: question },
+      ]
       <span class="keyword">return</span> finish(chat, <span class="keyword">await</span> ai.run({ messages, context: user }))
     },
 
-    <span class="comment">/** Called when the user clicks a button. `approved` contains the ID of every tool call in `pending`. */</span>
-    <span class="keyword">async</span> decide(user: Principal, conversationId: string, runId: string, approved: Record&lt;string, boolean&gt;) {
+    <span class="comment">/**
+     * Called when the user clicks a button. `approved` contains the ID of every
+     * tool call in `pending`.
+     */</span>
+    <span class="keyword">async</span> decide(
+      user: Principal,
+      conversationId: string,
+      runId: string,
+      approved: Record&lt;string, boolean&gt;,
+    ) {
       <span class="keyword">const</span> chat = keyOf(user, conversationId)
       <span class="keyword">const</span> state = <span class="keyword">await</span> store.takeWaiting(chat, runId)
-      <span class="keyword">if</span> (!state) <span class="keyword">return</span> <span class="keyword">undefined</span> <span class="comment">// Already decided, or the conversation has moved on</span>
-      <span class="keyword">const</span> decisions = Object.entries(approved).map(([callId, yes]) =&gt; ({ callId, type: yes ? (<span class="string">'approve'</span> <span class="keyword">as</span> <span class="keyword">const</span>) : (<span class="string">'reject'</span> <span class="keyword">as</span> <span class="keyword">const</span>) }))
+      <span class="comment">// Already decided, or the conversation has moved on.</span>
+      <span class="keyword">if</span> (!state) <span class="keyword">return</span> <span class="keyword">undefined</span>
+      <span class="keyword">const</span> decisions = Object.entries(approved).map(([callId, yes]) =&gt; ({
+        callId,
+        type: yes ? (<span class="string">'approve'</span> <span class="keyword">as</span> <span class="keyword">const</span>) : (<span class="string">'reject'</span> <span class="keyword">as</span> <span class="keyword">const</span>),
+      }))
       <span class="keyword">return</span> finish(chat, <span class="keyword">await</span> ai.run({ state, decisions, context: user }))
     },
   }
@@ -848,6 +1001,7 @@ Test approve, reject, approving twice, and a decision by a different user.</code
 </tbody></table></div>
 <h2 id="approval-behavior-to-know-about">Behavior to know about</h2>
 <ul>
+<li><strong>Do not process a decision and a new question at the same time.</strong> Take a lock on the conversation for both. Otherwise the old action can still run, and the request that ends last overwrites the conversation of the other.</li>
 <li><strong>If the user asks something else instead of deciding,</strong> continue with the <code>messages</code> of <code>suspended</code> and discard <code>state</code>. The model knows that the action was not performed.</li>
 <li><strong><code>authorize</code> is called again on resume.</strong> If a permission was revoked in the meantime, <code>deny</code> takes precedence. <code>beforeTool</code> does not run again.</li>
 <li><strong>Several tool calls in one turn</strong> run in the order given by the model. Calls that follow a pending call also wait. If a decision is missing, the turn pauses again and keeps the decisions already made in the new <code>state</code>.</li>
@@ -870,7 +1024,14 @@ Make this tool safe against crashes and repeated calls: &lt;tool name&gt;
 Test a crash before the write and a crash after it. In both cases exactly one record must exist. If we have nowhere to store the key, stop and tell me.</code></pre></figure><button class="more button" type="button" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span>Show full prompt</span></button></section>
 <p>If a server crashes while a tool is writing, nobody knows whether the write went through. Running the tool again could refund a customer twice. Set <code>onCheckpoint</code> to save the turn around every <code>write</code> tool. The SDK then asks you what happened instead of running the tool again.</p>
 <h2 id="checkpoint-example">Example</h2>
-<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>checkpoint.ts</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { createGateway, <span class="keyword">type</span> Decision, <span class="keyword">type</span> GatewayResult, <span class="keyword">type</span> ProviderAdapter, <span class="keyword">type</span> RunState, <span class="keyword">type</span> Tool } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
+<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>checkpoint.ts</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> {
+  createGateway,
+  <span class="keyword">type</span> Decision,
+  <span class="keyword">type</span> GatewayResult,
+  <span class="keyword">type</span> ProviderAdapter,
+  <span class="keyword">type</span> RunState,
+  <span class="keyword">type</span> Tool,
+} <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
 
 <span class="keyword">export</span> <span class="keyword">interface</span> Turn {
   turnId: string
@@ -885,19 +1046,33 @@ Test a crash before the write and a crash after it. In both cases exactly one re
 }
 
 <span class="keyword">export</span> <span class="keyword">interface</span> Payments {
-  <span class="comment">/** Stores `key` with the transaction, under a UNIQUE constraint. For an existing key, it returns the earlier result and does not refund again. */</span>
+  <span class="comment">/**
+   * Stores `key` with the transaction, under a UNIQUE constraint. For an
+   * existing key, it returns the earlier result and does not refund again.
+   */</span>
   refund(code: string, tenantId: string, key: string): Promise&lt;string&gt;
   <span class="comment">/** The result of the transaction with this `key`, if it took place. */</span>
   find(tenantId: string, key: string): Promise&lt;string | <span class="keyword">undefined</span>&gt;
 }
 
-<span class="keyword">export</span> <span class="keyword">function</span> createRefundDesk(provider: ProviderAdapter, model: string, store: TurnStore, payments: Payments) {
+<span class="keyword">export</span> <span class="keyword">function</span> createRefundDesk(
+  provider: ProviderAdapter,
+  model: string,
+  store: TurnStore,
+  payments: Payments,
+) {
   <span class="keyword">const</span> refund: Tool&lt;Turn&gt; = {
     name: <span class="string">'orders_refund'</span>,
     description: <span class="string">'Refund an order by its number'</span>,
     effect: <span class="string">'write'</span>,
-    inputSchema: { type: <span class="string">'object'</span>, properties: { code: { type: <span class="string">'string'</span>, pattern: <span class="string">'^ORD\\d+$'</span> } }, required: [<span class="string">'code'</span>], additionalProperties: <span class="keyword">false</span> },
-    execute: ({ code }, { tenantId }, _signal, { operationKey }) =&gt; payments.refund(String(code), tenantId, operationKey),
+    inputSchema: {
+      type: <span class="string">'object'</span>,
+      properties: { code: { type: <span class="string">'string'</span>, pattern: <span class="string">'^ORD\\d+$'</span> } },
+      required: [<span class="string">'code'</span>],
+      additionalProperties: <span class="keyword">false</span>,
+    },
+    execute: ({ code }, { tenantId }, _signal, { operationKey }) =&gt;
+      payments.refund(String(code), tenantId, operationKey),
   }
   <span class="keyword">const</span> ai = createGateway&lt;Turn&gt;({
     model,
@@ -914,22 +1089,40 @@ Test a crash before the write and a crash after it. In both cases exactly one re
   }
 
   <span class="keyword">return</span> {
-    ask: <span class="keyword">async</span> (turn: Turn, question: string) =&gt; finish(turn, <span class="keyword">await</span> ai.run({ messages: [{ role: <span class="string">'user'</span>, content: question }], context: turn })),
+    ask: <span class="keyword">async</span> (turn: Turn, question: string) =&gt;
+      finish(
+        turn,
+        <span class="keyword">await</span> ai.run({
+          messages: [{ role: <span class="string">'user'</span>, content: question }],
+          context: turn,
+        }),
+      ),
 
-    <span class="comment">/** Call this for every turn left in the table whose process has died. Only one caller may handle each turn. */</span>
+    <span class="comment">/**
+     * Call this for every turn left in the table whose process has died. Only
+     * one caller may handle each turn.
+     */</span>
     <span class="keyword">async</span> recover(turn: Turn) {
       <span class="keyword">const</span> state = <span class="keyword">await</span> store.load(turn.turnId)
       <span class="keyword">if</span> (!state) <span class="keyword">return</span> <span class="keyword">undefined</span>
       <span class="keyword">const</span> result = <span class="keyword">await</span> ai.run({ state, decisions: [], context: turn })
       <span class="keyword">if</span> (result.type === <span class="string">'done'</span>) <span class="keyword">return</span> finish(turn, result)
       <span class="keyword">const</span> decisions = <span class="keyword">await</span> Promise.all(
-        result.pending.map(<span class="keyword">async</span> ({ id: callId, operationKey }): Promise&lt;Decision&gt; =&gt; {
-          <span class="keyword">const</span> output = <span class="keyword">await</span> payments.find(turn.tenantId, operationKey)
-          <span class="comment">// Run it again if there is no transaction. This is safe because `refund` does not repeat a key.</span>
-          <span class="keyword">return</span> output === <span class="keyword">undefined</span> ? { callId, type: <span class="string">'approve'</span> } : { callId, type: <span class="string">'result'</span>, output }
-        }),
+        result.pending.map(
+          <span class="keyword">async</span> ({ id: callId, operationKey }): Promise&lt;Decision&gt; =&gt; {
+            <span class="keyword">const</span> output = <span class="keyword">await</span> payments.find(turn.tenantId, operationKey)
+            <span class="comment">// Run it again if there is no transaction. This is safe because</span>
+            <span class="comment">// `refund` does not repeat a key.</span>
+            <span class="keyword">return</span> output === <span class="keyword">undefined</span>
+              ? { callId, type: <span class="string">'approve'</span> }
+              : { callId, type: <span class="string">'result'</span>, output }
+          },
+        ),
       )
-      <span class="keyword">return</span> finish(turn, <span class="keyword">await</span> ai.run({ state: result.state, decisions, context: turn }))
+      <span class="keyword">return</span> finish(
+        turn,
+        <span class="keyword">await</span> ai.run({ state: result.state, decisions, context: turn }),
+      )
     },
   }
 }</code></pre></figure>
@@ -948,12 +1141,13 @@ Test a crash before the write and a crash after it. In both cases exactly one re
 </ul>
 <div class="warn"><p><strong>The SDK alone does not guarantee exactly-once writes.</strong> Your backend must reject duplicate <code>operationKey</code> values, and only one request may resume a given <code>state</code>.</p></div>
 <nav class="turn" aria-label="Previous and next page"><a href="#approval"><small>Previous</small>Waiting for user approval</a><a href="#long"><small>Next</small>Long conversations</a></nav></article>
-<article id="long"><p class="crumbs"><span>Docs</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Build</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><b>Long conversations</b></p><h1>Long conversations</h1><p class="lead">Compaction keeps a conversation within the context window of the model, without losing the current question.</p>
+<article id="long"><p class="crumbs"><span>Docs</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Build</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><b>Long conversations</b></p><h1>Long conversations</h1><p class="lead">Compaction shortens a conversation before it outgrows the context window of the model, without losing the current question.</p>
 <figure class="gauge" aria-label="Simulated context window">
 <div class="read"><strong class="sum">64,000 tokens</strong><span><code>maxInputTokens</code> 100,000</span></div>
 <div class="cells" aria-hidden="true"></div>
 <div class="keyline"><span class="question">Question</span><span class="result">Tool result</span><span class="answer">Answer</span><span class="summary">Summary</span></div>
 <div class="act"><p class="say" aria-live="polite">Ask two more questions to fill the context window.</p><button class="next button dark" type="button">Ask a question</button></div>
+<small>Simulation with example numbers. No model is called.</small>
 </figure>
 <section class="agent" aria-label="Agent prompt"><h2 class="plain">Ask your coding agent</h2><p>Paste this prompt into Claude Code, Codex, or Cursor.</p><figure class="code prompt"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Agent prompt</span><button class="copy button dark" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy prompt</span></button></figcaption><pre tabindex="0"><code>First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md.
 
@@ -968,15 +1162,20 @@ Then turn on compaction for our chatbot.
 Test with a low maxInputTokens and a fake provider: the turn completes, and the current question reaches the model unchanged.</code></pre></figure><button class="more button" type="button" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span>Show full prompt</span></button></section>
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code>createGateway({
   model, provider,
-  compaction: { maxInputTokens: <span class="number">100_000</span> }, <span class="comment">// about 80% of the model's context window</span>
+  <span class="comment">// About 80% of the context window of the model.</span>
+  compaction: { maxInputTokens: <span class="number">100_000</span> },
 })</code></pre></figure>
 <h2 id="long-what-the-sdk-does">What the SDK does</h2>
-<p>By default, the SDK sends the full history, so a long enough conversation exceeds the limit of the model. With <code>compaction</code>, whenever a request would exceed <code>maxInputTokens</code>, the SDK replaces long results of earlier tool calls with a note. If the request is still above half of the limit, the SDK asks the model to summarize the older part. The current question and the latest steps are always kept verbatim.</p>
+<p>By default, the SDK sends the full history, so a long enough conversation exceeds the limit of the model. With <code>compaction</code>, whenever a request would exceed <code>maxInputTokens</code>, the SDK replaces long results of earlier tool calls with a note. If the request is still above half of the limit, and the older part is long enough to be worth it, the SDK asks the model to summarize that part. The current question and the latest steps are always kept verbatim.</p>
 <div class="warn"><p><strong><code>done.messages</code> is then the compacted conversation.</strong> Save it for the next turn as usual. To show users the full conversation, store a separate copy.</p></div>
-<p>Token counts are estimates, calibrated with the numbers that the provider reports. A summary requires an additional model call, which is added to <code>done.usage</code> but does not count toward <code>maxRounds</code>. If summarizing fails, the turn continues. <code>maxInputTokens</code> also accepts a function, <code>(context) =&gt; number | undefined</code>, where <code>undefined</code> turns compaction off for that turn.</p>
+<p>Token counts are estimates, calibrated with the numbers that the provider reports. A summary requires an additional model call, which is added to <code>done.usage</code> but does not count toward <code>maxRounds</code>. If summarizing fails, the turn continues. When nothing more can be shortened, for example because the prompt and tools alone exceed the limit, the request is sent as it is and the provider may reject it with <code>context_exceeded</code>. <code>maxInputTokens</code> also accepts a function, <code>(context) =&gt; number | undefined</code>, where <code>undefined</code> turns compaction off for that turn.</p>
 <h2 id="long-compacting-on-demand">Compacting on demand</h2>
 <p>To summarize on demand, for example when the user clicks a button, call this between two turns:</p>
-<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> { messages, summarized } = <span class="keyword">await</span> ai.compact({ messages: history, focus: <span class="string">'order ORD001'</span>, signal })</code></pre></figure>
+<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> { messages, summarized } = <span class="keyword">await</span> ai.compact({
+  messages: history,
+  focus: <span class="string">'order ORD001'</span>,
+  signal,
+})</code></pre></figure>
 <p><code>focus</code> is optional. <code>compact</code> keeps the last message unchanged, works even if <code>compaction</code> is off, and throws if the model fails.</p>
 <h2 id="long-showing-context-usage">Showing context usage</h2>
 <p>To display context usage, call <code>await ai.contextUsage({ messages, context, totalTokens })</code>. It returns the tokens used by the prompt, each tool, the conversation, tool calls, and tool results, without calling the model. <code>totalTokens</code> is optional and is the number that the provider last reported. The split between the parts is an estimate.</p>
@@ -1017,7 +1216,11 @@ Then connect the event stream to our UI:
 Test with a fake provider that streams text, calls a tool, and then fails in the middle of an answer.</code></pre></figure><button class="more button" type="button" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg><span>Show full prompt</span></button></section>
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">for</span> <span class="keyword">await</span> (<span class="keyword">const</span> event <span class="keyword">of</span> ai.stream({ messages, context, signal })) { <span class="comment">/* ... */</span> }
 
-<span class="keyword">const</span> { text, messages: next, usage } = <span class="keyword">await</span> ai.run({ messages, context, signal })</code></pre></figure>
+<span class="keyword">const</span> { text, messages: next, usage } = <span class="keyword">await</span> ai.run({
+  messages,
+  context,
+  signal,
+})</code></pre></figure>
 <p><code>run</code> takes the same arguments and returns the final event directly, either <code>done</code> or <code>suspended</code>. Use it when you do not need streaming. For a single question without history, call <code>ai.stream('question', context, signal)</code>.</p>
 <div class="table"><table><thead><tr><th>Argument</th><th>Description</th></tr></thead><tbody>
 <tr><td><code>messages</code></td><td>The conversation, ending with the new question <code>{ role: 'user', content }</code>. <code>system</code> messages are not accepted</td></tr>
@@ -1104,7 +1307,8 @@ Verify with one real request that streams text, and one that calls a tool. Tell 
 <p>For reasoning models such as DeepSeek, the SDK keeps <code>reasoning_content</code> in <code>messages</code> and sends it back when the model needs it, but does not stream it. Save <code>messages</code> unmodified, including <code>providerState</code>.</p>
 <p>The endpoint must support streaming and tool calling. To set <code>temperature</code> or <code>reasoningEffort</code>, wrap the provider:</p>
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> provider: ProviderAdapter = {
-  stream: (request, signal) =&gt; base.stream({ ...request, temperature: <span class="number">0</span>.<span class="number">2</span> }, signal),
+  stream: (request, signal) =&gt;
+    base.stream({ ...request, temperature: <span class="number">0</span>.<span class="number">2</span> }, signal),
 }</code></pre></figure>
 <nav class="turn" aria-label="Previous and next page"><a href="#bounds"><small>Previous</small>Limits and retries</a><a href="#errors"><small>Next</small>Error handling</a></nav></article>
 <article id="errors"><p class="crumbs"><span>Docs</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Reference</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><b>Error handling</b></p><h1>Error handling</h1><p class="lead">Configuration mistakes are reported at startup. Failures during a turn make the stream throw a typed error.</p>
@@ -1154,12 +1358,17 @@ Test in a temporary repository: a question, an approved edit, a rejected edit, a
     endpoint: process.env.CHAT_COMPLETIONS_URL,
     ...(process.env.MODEL_KEY &amp;&amp; { apiKey: process.env.MODEL_KEY }),
   }),
-  ...codingAgent({ workspaceRoot: process.cwd() }), <span class="comment">// read-only, because there is no approve</span>
+  <span class="comment">// Read-only, because there is no `approve`.</span>
+  ...codingAgent({ workspaceRoot: process.cwd() }),
 })
 
-<span class="keyword">for</span> <span class="keyword">await</span> (<span class="keyword">const</span> event <span class="keyword">of</span> ai.stream(process.argv[<span class="number">2</span>] ?? <span class="string">'What does this project do?'</span>, <span class="keyword">undefined</span>)) {
+<span class="keyword">for</span> <span class="keyword">await</span> (<span class="keyword">const</span> event <span class="keyword">of</span> ai.stream(
+  process.argv[<span class="number">2</span>] ?? <span class="string">'What does this project do?'</span>,
+  <span class="keyword">undefined</span>,
+)) {
   <span class="keyword">if</span> (event.type === <span class="string">'text-delta'</span>) process.stdout.write(event.text)
-  <span class="keyword">if</span> (event.type === <span class="string">'tool-result'</span>) console.error(<span class="string">`· ${event.name}`</span>, event.data ?? <span class="string">'failed'</span>)
+  <span class="keyword">if</span> (event.type === <span class="string">'tool-result'</span>)
+    console.error(<span class="string">`· ${event.name}`</span>, event.data ?? <span class="string">'failed'</span>)
 }</code></pre></figure>
 <p>The tools cannot read outside <code>workspaceRoot</code>, and they block secret files such as <code>.env</code> and private keys by default. Everything they read is sent to the model provider.</p>
 <h2 id="coding-edit">Editing files and running commands</h2>
@@ -1169,7 +1378,10 @@ Test in a temporary repository: a question, an approved edit, a rejected edit, a
   approve: <span class="keyword">async</span> (request, context, signal) =&gt; request.kind === <span class="string">'change'</span>
     ? askUser(request.change.path, request.change.diff, signal)
     : askUser(request.command.command, request.command.danger, signal),
-  permissions: { allow: [<span class="string">'run_command:npm test'</span>], deny: [<span class="string">'run_command:git push *'</span>] },
+  permissions: {
+    allow: [<span class="string">'run_command:npm test'</span>],
+    deny: [<span class="string">'run_command:git push *'</span>],
+  },
 })</code></pre></figure>
 <p><code>codingAgent</code> combines the tools, prompt, limits, rules, and the <code>AGENTS.md</code> file of the repository. Set <code>mode</code> to <code>ask</code>, <code>auto</code>, <code>read-only</code>, or <code>plan</code>. If a file changes while a change waits for approval, nothing is written.</p>
 <h2 id="skills">Skills</h2>
@@ -1194,7 +1406,11 @@ List the tools of the server first and show them to me.</code></pre></figure><bu
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { createGateway } <span class="keyword">from</span> <span class="string">'@turnweave/gateway'</span>
 <span class="keyword">import</span> { mcpTool, parseServers, requestServer } <span class="keyword">from</span> <span class="string">'@turnweave/mcp'</span>
 
-<span class="keyword">const</span> servers = parseServers(<span class="string">'{ "mcpServers": { "docs": { "command": "/usr/bin/node", "args": ["/opt/docs/server.mjs"] } } }'</span>)
+<span class="keyword">const</span> servers = parseServers(<span class="string">`{
+  "mcpServers": {
+    "docs": { "command": "/usr/bin/node", "args": ["/opt/docs/server.mjs"] }
+  }
+}`</span>)
 
 <span class="keyword">const</span> ai = createGateway({
   model, provider,
@@ -1202,8 +1418,9 @@ List the tools of the server first and show them to me.</code></pre></figure><bu
   authorize: (call, tool) =&gt; (tool.effect === <span class="string">'write'</span> ? <span class="string">'ask'</span> : <span class="string">'allow'</span>),
 })</code></pre></figure>
 <p>You can also call a server yourself, for example to show its tools to the user:</p>
-<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">await</span> requestServer(servers.get(<span class="string">'docs'</span>)!, signal) <span class="comment">// list the tools</span>
-<span class="keyword">await</span> requestServer(servers.get(<span class="string">'docs'</span>)!, signal, <span class="string">'search'</span>, { q: <span class="string">'x'</span> }) <span class="comment">// call a tool</span></code></pre></figure>
+<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> docs = servers.get(<span class="string">'docs'</span>)!
+<span class="keyword">await</span> requestServer(docs, signal) <span class="comment">// list the tools</span>
+<span class="keyword">await</span> requestServer(docs, signal, <span class="string">'search'</span>, { q: <span class="string">'x'</span> }) <span class="comment">// call a tool</span></code></pre></figure>
 <h2 id="mcp-behavior-to-know-about">Behavior to know about</h2>
 <ul>
 <li><strong><code>command</code> must be an absolute path.</strong> Only load configuration from sources you trust.</li>
@@ -1270,7 +1487,7 @@ Conversation storage, and exactly-once writes when the backend does not reject d
 5. Return only the fields that the model needs for its answer. Set onToolError to log errors.
 6. Set additionalProperties: false and declare required for every inputSchema.
 7. When the client disconnects, abort the AbortSignal that you passed to stream.
-8. Only save a turn after a done or suspended event. The conversation key must include the tenant and user.
+8. Only save a turn after a done or suspended event. The conversation key must include the tenant and user. Allow only one turn per conversation at a time, and lock the conversation for decisions too.
 9. Do not send event.messages of done to the browser, because it contains tool results. { type: 'done' } is enough.
 10. The client only sends the new question. Do not accept a messages array from the client.
 11. Do not show error messages to users. Log them on the server and return a generic message.
@@ -1301,9 +1518,16 @@ const links = [...document.querySelectorAll('.side a')]
 let spots = []
 
 /** Opens the page that holds the target of the address. */
-function open() {
-  const target = document.getElementById(decodeURIComponent(location.hash.slice(1))) ?? pages[0]
-  if (target.id === 'content') return target.focus()
+function open(event) {
+  let target = pages[0]
+  try {
+    target = document.getElementById(decodeURIComponent(location.hash.slice(1))) ?? target
+  } catch { /* not a valid address */ }
+  if (target.id === 'content') {
+    target.focus()
+    if ($('article.open')) return
+    target = pages[0]
+  }
   const page = target.closest('article') ?? pages[0]
   for (const other of pages) other.classList.toggle('open', other === page)
   for (const link of links) {
@@ -1323,7 +1547,14 @@ function open() {
   closeMenu()
   if (target === page) scrollTo(0, 0)
   else target.scrollIntoView()
+  if (event) {
+    // Keyboards and screen readers go on from here.
+    const place = target === page ? page.querySelector('h1') : target
+    place.tabIndex = -1
+    place.focus({ preventScroll: true })
+  }
   mark()
+  document.dispatchEvent(new Event('pagechange'))
 }
 function mark() {
   const reach = innerHeight * 0.6
@@ -1379,6 +1610,9 @@ document.addEventListener('click', async event => {
     button.classList.add('done')
     say('Copied')
   } catch {
+    // On phones the prompt is closed, and hidden text cannot be selected.
+    const more = button.closest('.agent:not(.all)')?.querySelector('.more')
+    more?.click()
     getSelection().selectAllChildren(code)
     say('Press Ctrl+C')
   }
@@ -1650,7 +1884,7 @@ const TURN = [
   { at: 'call out model', say: 'Turnweave sends the conversation and the tool descriptions to the model.' },
   { at: 'model back', say: 'The model does not know the order, so it asks for a tool.' },
   { at: 'validate events', say: 'Turnweave reports the call and validates the arguments against the schema of the tool.', log: [['tool-call', 'orders_find']] },
-  { at: 'allow', say: 'It checks permissions. authorize can allow the call, deny it, or ask the user first.' },
+  { at: 'allow', say: 'It checks permissions. `authorize` can allow the call, deny it, or ask the user first.' },
   { at: 'run out tool', say: 'It runs your function, with a time limit.' },
   { at: 'tool back events', say: 'The result goes into the conversation. If the tool fails, the model is told.', log: [['tool-result', 'ok: true']] },
   { at: 'repeat call out model', say: 'The loop repeats: the model is called again, now with the result.' },
@@ -1672,8 +1906,15 @@ function player(figure) {
     const { at, say: text } = TURN[step]
     const lit = at.split(' ')
     for (const part of parts) part.classList.toggle('lit', lit.includes(part.dataset.at))
-    say.textContent = text
-    count.textContent = `${step + 1} / ${TURN.length}`
+    say.replaceChildren(
+      ...text.split('`').map((part, index) => {
+        if (index % 2 === 0) return part
+        const code = document.createElement('code')
+        code.textContent = part
+        return code
+      }),
+    )
+    count.textContent = `Step ${step + 1} of ${TURN.length}`
     line.style.transform = `scaleX(${(step + 1) / TURN.length})`
     back.disabled = step === 0
     next.disabled = step === TURN.length - 1
@@ -1728,6 +1969,8 @@ function player(figure) {
   play.addEventListener('click', () => run(!playing))
   back.addEventListener('click', () => go(-1))
   next.addEventListener('click', () => go(1))
+  document.addEventListener('pagechange', () => playing && !figure.offsetParent && run(false))
+  still.addEventListener('change', () => playing && still.matches && run(false))
   show(0)
   const start = new IntersectionObserver(
     ([entry]) => {
@@ -1782,6 +2025,7 @@ function chatDemo(figure) {
     stop.hidden = true
     list.removeAttribute('aria-busy')
     for (const chip of chips) chip.removeAttribute('aria-pressed')
+    for (const row of list.querySelectorAll('.tool.busy')) row.classList.remove('busy')
   }
   async function write(text, mine) {
     const bubble = add(make('p', 'bot'))
@@ -1848,6 +2092,7 @@ function chatDemo(figure) {
       list.removeAttribute('aria-busy')
       const choice = await decide(talk.tool)
       if (mine !== turn) return
+      list.setAttribute('aria-busy', 'true')
       if (choice === 'approve') await use(talk.tool, mine)
       if (mine !== turn) return
       await write(talk[choice], mine)
@@ -1856,12 +2101,17 @@ function chatDemo(figure) {
   }
   stop.addEventListener('click', () => {
     turn++
-    list.querySelector('.tool.busy')?.classList.remove('busy')
     end()
     add(make('p', 'aside', 'Stopped. The model stops too, and the turn is not saved.'))
     list.focus({ preventScroll: true })
   })
   for (const chip of chips) chip.addEventListener('click', () => play(chip))
+  document.addEventListener('pagechange', () => {
+    // A turn that waits for a decision keeps waiting.
+    if (figure.offsetParent || !list.hasAttribute('aria-busy')) return
+    turn++
+    end()
+  })
   if (!calm.matches || !list.querySelector('.bot')) {
     list.replaceChildren(add(make('p', 'bot', 'Hello! How can I help you with your order?')))
     whenSeen(figure, () => turn === 0 && play(chips[0]))
@@ -1898,7 +2148,8 @@ function barDemo(figure) {
     await pauseFor(350)
     add('result')
     if (total() > 100) {
-      say.textContent = 'This request would exceed the limit.'
+      next.textContent = 'Compacting…'
+      say.textContent = 'This request would exceed the limit, so the SDK compacts it.'
       await pauseFor(1700)
       for (const cell of cells.slice(0, -2)) if (cell.kind === 'result') cell.kind = 'note'
       show()
@@ -1917,6 +2168,7 @@ function barDemo(figure) {
       }
     } else say.textContent = 'The request fits, so nothing changes.'
     add('answer')
+    next.textContent = 'Ask a question'
     next.removeAttribute('aria-disabled')
   }
   next.addEventListener('click', () => next.hasAttribute('aria-disabled') || ask())

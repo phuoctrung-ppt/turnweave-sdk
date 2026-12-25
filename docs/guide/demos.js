@@ -40,6 +40,7 @@ function chatDemo(figure) {
     stop.hidden = true
     list.removeAttribute('aria-busy')
     for (const chip of chips) chip.removeAttribute('aria-pressed')
+    for (const row of list.querySelectorAll('.tool.busy')) row.classList.remove('busy')
   }
   async function write(text, mine) {
     const bubble = add(make('p', 'bot'))
@@ -106,6 +107,7 @@ function chatDemo(figure) {
       list.removeAttribute('aria-busy')
       const choice = await decide(talk.tool)
       if (mine !== turn) return
+      list.setAttribute('aria-busy', 'true')
       if (choice === 'approve') await use(talk.tool, mine)
       if (mine !== turn) return
       await write(talk[choice], mine)
@@ -114,12 +116,17 @@ function chatDemo(figure) {
   }
   stop.addEventListener('click', () => {
     turn++
-    list.querySelector('.tool.busy')?.classList.remove('busy')
     end()
     add(make('p', 'aside', 'Stopped. The model stops too, and the turn is not saved.'))
     list.focus({ preventScroll: true })
   })
   for (const chip of chips) chip.addEventListener('click', () => play(chip))
+  document.addEventListener('pagechange', () => {
+    // A turn that waits for a decision keeps waiting.
+    if (figure.offsetParent || !list.hasAttribute('aria-busy')) return
+    turn++
+    end()
+  })
   if (!calm.matches || !list.querySelector('.bot')) {
     list.replaceChildren(add(make('p', 'bot', 'Hello! How can I help you with your order?')))
     whenSeen(figure, () => turn === 0 && play(chips[0]))
@@ -156,7 +163,8 @@ function barDemo(figure) {
     await pauseFor(350)
     add('result')
     if (total() > 100) {
-      say.textContent = 'This request would exceed the limit.'
+      next.textContent = 'Compacting…'
+      say.textContent = 'This request would exceed the limit, so the SDK compacts it.'
       await pauseFor(1700)
       for (const cell of cells.slice(0, -2)) if (cell.kind === 'result') cell.kind = 'note'
       show()
@@ -175,6 +183,7 @@ function barDemo(figure) {
       }
     } else say.textContent = 'The request fits, so nothing changes.'
     add('answer')
+    next.textContent = 'Ask a question'
     next.removeAttribute('aria-disabled')
   }
   next.addEventListener('click', () => next.hasAttribute('aria-disabled') || ask())
