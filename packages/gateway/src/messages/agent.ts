@@ -1,15 +1,18 @@
+/** Without it some models repeat the call until the round limit ends the turn, and the user gets no answer. */
+const GO_ON = 'Do not repeat the call. Answer with what you know, and tell the user what could not be looked up.'
+
 export const AGENT_MESSAGES = {
   invalidToolArguments: (name: string) =>
     `Tool not executed: arguments for ${name} were not a valid JSON object. Resend the call with complete JSON arguments.`,
   invalidToolInput: (name: string, errors: readonly string[]) => `Tool not executed: invalid arguments for ${name}. ${errors.join('; ')}`,
   unknownTool: (name: string) => `Tool not executed: ${name} does not exist.`,
-  toolFailed: (name: string) => `Tool ${name} failed and returned no result.`,
+  toolFailed: (name: string) => `Tool ${name} failed and returned no result. ${GO_ON}`,
   denied: (name: string, reason: string) => `Tool not executed: ${name} was refused. ${reason}`,
   needsApproval: (name: string) => `Tool not executed: ${name} needs an approval, which cannot be given here.`,
   toolResultNotText: (name: string) => `The result of ${name} must be a string or an object with a string \`content\``,
   invalidChange: (name: string, errors: readonly string[]) => `beforeTool returned invalid arguments for ${name}: ${errors.join('; ')}`,
   invalidVerdict: (name: string) => `authorize must return 'allow', 'ask' or { deny: reason } for ${name}`,
-  toolTimedOut: (name: string) => `Tool ${name} did not finish in time and returned no result.`,
+  toolTimedOut: (name: string) => `Tool ${name} did not finish in time and returned no result. ${GO_ON}`,
   toolTimeout: (name: string, ms: number) => `${name} took longer than ${ms} ms`,
   toolOutputCut: (shown: number, total: number) => `[Result cut: the first ${shown} of ${total} bytes are shown.]`,
   roundLimit: (max: number) => `Round limit reached: no answer after ${max} model requests`,

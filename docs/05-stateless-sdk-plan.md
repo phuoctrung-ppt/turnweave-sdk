@@ -223,4 +223,4 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 
 ## 9. Bước tiếp theo
 
-Đã thử với `qwen2.5:1.5b` qua Ollama: stream, tool, nhớ hội thoại, tool lỗi, từ chối quyền, override, hủy và giới hạn độ dài. Để phát hành 0.1: thử với một model lớn có suy nghĩ như DeepSeek, thử prompt với một agent ở repo trống, và xác nhận scope `@turnweave`. Sau đó bản 0.2 bắt đầu từ **T10**.
+Đã thử với `qwen2.5:1.5b` qua Ollama và `free-stack` qua OmniRoute: stream, tool, nhớ hội thoại, hai tenant song song, tool lỗi, từ chối quyền, hủy. Chưa thử việc gửi lại `reasoning_content` với chính DeepSeek. Để phát hành 0.1: thử prompt với một agent ở repo trống, và xác nhận scope `@turnweave`. Sau đó bản 0.2 bắt đầu từ **T10**.
