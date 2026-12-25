@@ -2,7 +2,7 @@
 
 Vòng lặp chatbot cho Node.js 22+, TypeScript ESM: stream, tool call và lịch sử hội thoại. Không dependency, không lưu gì giữa hai lượt.
 
-Bản này là **0.1.0-rc.4**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
+Bản này là **0.1.0-rc.5**, chưa có trên npm. Cách dùng đầy đủ ở [Hướng dẫn SDK](../../docs/sdk-guide.html).
 
 ~~~ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
@@ -86,6 +86,8 @@ Câu hỏi đang trả lời và các bước mới nhất luôn giữ nguyên v
 - `maxInputTokens` nhận cả hàm `(context) => number | undefined`. `undefined` là tắt cho lượt đó.
 
 `await ai.compact({ messages, focus?, signal? })` tóm tắt ngay giữa hai lượt, không cần bật `compaction`. Nó trả `{ messages, summarized, beforeTokens, afterTokens, usage }`, và throw khi model lỗi.
+
+`await ai.contextUsage({ messages, context, totalTokens? })` cho biết cái gì đang chiếm ngữ cảnh: `instructions`, `toolDefinitions` (kèm từng tool trong `tools`), `conversation`, `toolCalls`, `toolResults` và `total`. Hàm này không gọi model. Truyền `totalTokens` là input cộng output provider báo ở lần gọi gần nhất thì `total` đúng bằng số đó. Tỷ lệ giữa các phần luôn là ước lượng theo kích thước.
 
 ## Hành vi cần biết
 
