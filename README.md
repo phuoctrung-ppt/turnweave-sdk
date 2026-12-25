@@ -19,11 +19,13 @@ You declare a model and a set of tools. Turnweave runs the rest of the chat turn
 
 ## Getting started
 
-Turnweave requires Node.js 22 or later. The packages are **not on npm yet**. Download the `.tgz` files from the [latest release](https://github.com/phuoctrung-ppt/turnweave-sdk/releases/latest), then install the ones you need:
+Turnweave requires Node.js 22 or later.
 
 ```sh
-npm install ./turnweave-gateway-<version>.tgz
+npm install @turnweave/gateway
 ```
+
+The unscoped `turnweave` package on npm is an unrelated project, so always include `@turnweave/`.
 
 ```ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'

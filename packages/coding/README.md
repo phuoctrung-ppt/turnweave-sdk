@@ -1,9 +1,9 @@
 # @turnweave/coding
 
-Turns [`@turnweave/gateway`](../gateway/README.md) into an agent that works on a codebase. It reads, searches, and edits files and runs commands, with your approval.
+Turns [`@turnweave/gateway`](https://www.npmjs.com/package/@turnweave/gateway) into an agent that works on a codebase. It reads, searches, and edits files and runs commands, with your approval.
 
 ```sh
-npm install ./turnweave-gateway-<version>.tgz ./turnweave-coding-<version>.tgz # not on npm yet
+npm install @turnweave/gateway @turnweave/coding
 ```
 
 ## Ready-made agent
@@ -196,7 +196,7 @@ These restrictions apply to the tools that read, search, and edit files. They do
 - `search_code` and `glob_files` skip `node_modules` and anything excluded by `.gitignore`. `read_file` can still read those files if it knows the path.
 - This is not a sandbox. If someone else can change symlinks in the workspace while a tool runs, isolate it at the operating system level.
 
-Runnable example: [`examples/coding/ask.mjs`](../../examples/coding/ask.mjs).
+Runnable example: `examples/coding/ask.mjs`, included in this package.
 
 ## Reading several files at once
 

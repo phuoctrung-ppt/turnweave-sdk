@@ -2,6 +2,12 @@
 
 All packages share one version number. Before 1.0, a minor release (such as 0.2.0) may change the API.
 
+## 0.1.2
+
+- First release on npm.
+- `@turnweave/gateway` includes the SDK guide, the prompt template, and the chatbot example. `@turnweave/coding` includes its example.
+- No code changes.
+
 ## 0.1.1
 
 - The documentation, examples, and package READMEs are now in English.
