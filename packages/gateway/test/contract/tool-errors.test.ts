@@ -76,3 +76,10 @@ describe('tool errors', () => {
     expect(JSON.parse(fetched.mock.calls[1][1]!.body as string).messages.at(-1)).toMatchObject({ role: 'tool', tool_call_id: 'a', content: expect.stringMatching(/valid JSON/) })
   })
 })
+
+it('tells the model to answer instead of calling a broken tool again', async () => {
+  const provider = new ScriptedProvider([[...call('a', 'broken', '{}'), end], [text('Sorry'), end]])
+  const tool = { name: 'broken', description: '', effect: 'read' as const, inputSchema: { type: 'object' }, execute: async () => { throw new Error('down') } }
+  await collect(createGateway({ model: 'm', provider, tools: [tool] }).stream('?', undefined))
+  expect(provider.requests[1].messages.at(-1)!.content).toMatch(/do not repeat the call/i)
+})
