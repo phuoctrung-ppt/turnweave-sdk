@@ -212,6 +212,7 @@ await history.undo(id, shellPaths)
 
 - **`observeCoding(profile, root, allowedPath, consent?)`** báo cho context biết từng tool call và từng file bị đổi, theo `CodingObserver`. `consent` chỉ siết thêm quyền, không nới được.
 - **File do lệnh shell đổi** có thể lẫn chỉnh sửa của người dùng. `preview` đánh dấu chúng là `shell`, và `undo` dừng trước khi ghi nếu thiếu đường dẫn nào trong tham số thứ hai.
-- **Snapshot shell không đầy đủ:** chỉ file Git đang theo dõi, tối đa 256 file, 1 MiB mỗi file và 8 MiB tổng.
+- **File bị lệnh shell xóa** được tạo lại, kèm thư mục và quyền của nó. `preview` ghi `deleted: true`.
+- **Snapshot shell có giới hạn:** chỉ trong repo Git, bỏ qua file bị ignore và link, tối đa 2.000 file, 1 MiB mỗi file và 32 MiB tổng. File chưa commit được ưu tiên. File mới do lệnh tạo ra không bị xóa khi hoàn tác.
 - **`historyFile`** giữ nội dung cũ của file, nên đặt ngoài workspace, ở nơi chỉ người dùng đọc được. Nhiều tiến trình dùng chung được. Gọi `await history.refresh()` trước khi hiện danh sách. Lịch sử đổi sau lần xem đó thì `undo` từ chối.
 - **Không lưu được lịch sử sau khi đã ghi file** thì tool báo lỗi, nhưng file vẫn đã đổi.

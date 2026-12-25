@@ -1,6 +1,7 @@
-import { it, expect } from 'vitest'
-import { codingAgent, mayRead, Checkpoints, sha256 } from '../src/index.js'
-import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { captureShell, codingAgent, mayRead, Checkpoints, sha256 } from '../src/index.js'
+import { execFileSync } from 'node:child_process'
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, statSync, symlinkSync, writeFileSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 it('protects the same files in batch reads as in individual reads', async () => {
@@ -86,4 +87,95 @@ it('says in a batch where a long file was cut, so that nobody takes the part for
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
+})
+
+describe('a shell command that deletes files', () => {
+  let base: string, root: string, history: Checkpoints
+  const at = (path: string) => join(root, path)
+  const put = (path: string, content: string) => {
+    mkdirSync(join(at(path), '..'), { recursive: true })
+    writeFileSync(at(path), content)
+  }
+  beforeEach(async () => {
+    base = realpathSync(mkdtempSync(join(tmpdir(), 'tw-deleted-')))
+    root = join(base, 'project')
+    mkdirSync(root)
+    execFileSync('git', ['init', '-q'], { cwd: root })
+    put('.gitignore', 'out\n')
+    put('src/deep/tracked.ts', 'committed')
+    execFileSync('git', ['add', '.'], { cwd: root })
+    execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', 'commit', '-qm', 'x'], { cwd: root })
+    put('src/deep/tracked.ts', 'not committed')
+    put('src/new.sh', 'never added')
+    chmodSync(at('src/new.sh'), 0o755)
+    history = await Checkpoints.open(root, join(base, 'history'))
+  })
+  afterEach(() => rmSync(base, { recursive: true, force: true }))
+
+  /** Runs it as `run_command` would. */
+  async function shell(command: string, title = command) {
+    const { wrote } = history.start(title)
+    const finish = await captureShell(root, async path => path !== 'secret', new AbortController().signal)
+    execFileSync('sh', ['-c', command], { cwd: root })
+    await finish(wrote)
+  }
+  const undoLast = (reviewed = history) => {
+    const [{ id }] = reviewed.list()
+    return reviewed.undo(id, reviewed.preview(id).map(({ path }) => path))
+  }
+
+  it('gets back what was not in Git, with its directory and permissions, also after a restart', async () => {
+    await shell('rm -rf src')
+    const reopened = await Checkpoints.open(root, join(base, 'history'))
+    const [{ id }] = reopened.list()
+    expect(reopened.preview(id)).toEqual([
+      { path: 'src/new.sh', source: 'shell', deleted: true }, { path: 'src/deep/tracked.ts', source: 'shell', deleted: true },
+    ])
+    await expect(reopened.undo(id)).rejects.toThrow(/confirm/)
+    expect(existsSync(at('src'))).toBe(false)
+    await undoLast(reopened)
+    expect(readFileSync(at('src/deep/tracked.ts'), 'utf8')).toBe('not committed')
+    expect(readFileSync(at('src/new.sh'), 'utf8')).toBe('never added')
+    expect(statSync(at('src/new.sh')).mode & 0o777).toBe(0o755)
+    expect(reopened.list()).toEqual([])
+  })
+
+  it('leaves alone what the user has put in its place since', async () => {
+    await shell('rm src/new.sh')
+    writeFileSync(at('src/new.sh'), 'mine')
+    await expect(undoLast()).rejects.toThrow(/Nothing was undone.*new\.sh/)
+    expect(readFileSync(at('src/new.sh'), 'utf8')).toBe('mine')
+  })
+
+  it('does not follow a link that stands where the directory was', async () => {
+    await shell('rm -rf src')
+    mkdirSync(join(base, 'elsewhere'))
+    for (const target of ['elsewhere', 'nowhere']) {
+      symlinkSync(join(base, target), at('src'))
+      await expect(undoLast()).rejects.toThrow(/Nothing was undone/)
+      rmSync(at('src'))
+    }
+    expect(existsSync(join(base, 'elsewhere/new.sh'))).toBe(false)
+    expect(existsSync(join(base, 'nowhere'))).toBe(false)
+  })
+
+  it('is undone together with what came before and after it', async () => {
+    await shell('echo 2 > src/new.sh')
+    const [{ id }] = history.list()
+    await shell('rm src/new.sh')
+    await shell('echo ignored > src/new.sh; echo 3 > .gitignore')
+    // The new file is not known to the history, so it counts as one of the user.
+    await expect(history.undo(id, ['src/new.sh', '.gitignore'])).rejects.toThrow(/new\.sh/)
+    rmSync(at('src/new.sh'))
+    await history.undo(id, ['src/new.sh', '.gitignore'])
+    expect(readFileSync(at('src/new.sh'), 'utf8')).toBe('never added')
+    expect(readFileSync(at('.gitignore'), 'utf8')).toBe('out\n')
+  })
+
+  it('does not keep ignored files, or those that may not be read', async () => {
+    put('out', 'made again')
+    put('secret', 'x')
+    await shell('rm out secret')
+    expect(history.list()).toEqual([])
+  })
 })

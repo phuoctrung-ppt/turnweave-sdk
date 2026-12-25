@@ -30,13 +30,15 @@ export class CheckpointFile {
         throw Error('Invalid checkpoint')
       return {
         ...entry,
-        changes: entry.changes.map(({ path, after, source, before }) => {
+        changes: entry.changes.map(({ path, after, source, before, mode }) => {
           const full = resolve(base, path)
           if (
             !path ||
             relative(base, full) !== path ||
             path.split(/[\\/]/).includes('..') ||
-            !/^([a-f0-9]{64})$/.test(after) ||
+            // Something was there, or is there now.
+            (after === undefined ? before === undefined : !/^[a-f0-9]{64}$/.test(after)) ||
+            (mode !== undefined && !(Number.isInteger(mode) && mode >= 0 && mode <= 0o777)) ||
             (source !== undefined && source !== 'shell' && source !== 'tool') ||
             (before !== undefined && typeof before !== 'string')
           )
@@ -46,6 +48,7 @@ export class CheckpointFile {
             path,
             source,
             after,
+            mode,
             before: before === undefined ? undefined : Buffer.from(before, 'base64'),
           }
         }),
@@ -60,10 +63,11 @@ export class CheckpointFile {
       .filter((e) => e.commands || e.changes.length)
       .map((e) => ({
         ...e,
-        changes: e.changes.map(({ path, source, after, before }) => ({
+        changes: e.changes.map(({ path, source, after, before, mode }) => ({
           path,
           source,
           after,
+          mode,
           before: before && Buffer.from(before).toString('base64'),
         })),
       }))

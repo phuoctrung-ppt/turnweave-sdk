@@ -1,10 +1,10 @@
 import { createHash, randomUUID } from 'node:crypto'
-import { realpath, lstat, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { realpath, lstat, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { CheckpointFile } from './checkpoint-file.js'
 import { withFileLock } from './file-lock.js'
 import { dirname, join } from 'node:path'
 
-/** A file that a tool has written. */
+/** A file that a tool or command has written or deleted. */
 export type Written = {
   /** Shell snapshots may include concurrent edits from other programs. */
   source?: 'tool' | 'shell'
@@ -14,8 +14,10 @@ export type Written = {
   path: string
   /** Undefined when the file was created. */
   before?: Uint8Array
-  /** SHA-256 of what was written. */
-  after: string
+  /** SHA-256 of what was written. Undefined when the file was deleted. */
+  after?: string
+  /** The permissions of a deleted file. */
+  mode?: number
 }
 export type Checkpoint = {
   id: string
@@ -71,16 +73,17 @@ export class Checkpoints {
     return this.all.filter(({ changes }) => changes.length).reverse()
   }
 
+  /** The files that `undo` would change. `deleted`: gone now, as far as the history knows. */
   preview(id: string) {
     const from = this.all.findIndex((item) => item.id === id)
     if (from < 0) throw Error('This checkpoint is gone')
-    const files = new Map<string, 'shell' | 'tool'>()
+    const files = new Map<string, { source: 'shell' | 'tool'; deleted: boolean }>()
     for (const checkpoint of this.all.slice(from)) {
-      for (const change of checkpoint.changes) {
-        if (files.get(change.path) !== 'shell') files.set(change.path, change.source ?? 'tool')
+      for (const { path, source = 'tool', after } of checkpoint.changes) {
+        files.set(path, { source: files.get(path)?.source === 'shell' ? 'shell' : source, deleted: after === undefined })
       }
     }
-    return [...files].map(([path, source]) => ({ path, source }))
+    return [...files].map(([path, file]) => ({ path, ...file }))
   }
 
   /** Gets what the tools do for one question. */
@@ -94,9 +97,9 @@ export class Checkpoints {
     }
     const store = this.storage
     let activeId = checkpoint.id
-    const append = (change?: Written) => {
+    const append = (changes?: Written[]) => {
       const apply = (entry: Checkpoint) => {
-        if (change) entry.changes.push(change)
+        if (changes) entry.changes.push(...changes)
         else entry.commands++
         this.trim()
       }
@@ -121,7 +124,7 @@ export class Checkpoints {
         }),
       )
     }
-    return { wrote: (change: Written) => append(change), ran: () => append() }
+    return { wrote: (...changes: Written[]) => append(changes), ran: () => append() }
   }
 
   /**
@@ -152,36 +155,36 @@ export class Checkpoints {
       throw Error('Review and confirm shell changes before restoring files')
     }
     const undone = this.all.slice(from)
-    const files = new Map<string, { path: string; expected?: string; before?: Uint8Array; broken: boolean }>()
-    for (const { full, path, before, after } of undone.flatMap(({ changes }) => changes).reverse()) {
+    const files = new Map<string, { path: string; expected?: string; before?: Uint8Array; mode?: number; broken: boolean }>()
+    for (const { full, path, before, after, mode } of undone.flatMap(({ changes }) => changes).reverse()) {
       const later = files.get(full)
       files.set(full, {
         path,
         before,
+        mode: mode ?? later?.mode,
         expected: later ? later.expected : after,
         // Something else wrote between two changes of the agent, and that would get lost.
-        broken: !!later && (later.broken || !later.before || sha256(later.before) !== after),
+        broken: !!later && (later.broken || (later.before && sha256(later.before)) !== after),
       })
     }
     const changed: string[] = []
-    const todo: [string, Uint8Array | undefined, string | undefined][] = []
-    for (const [full, { path, expected, before, broken }] of files) {
-      const parent = dirname(full)
-      if ((await realpath(parent).catch(() => undefined)) !== parent) {
+    const todo: { full: string; before?: Uint8Array; expected?: string; mode?: number }[] = []
+    for (const [full, { path, expected, before, mode, broken }] of files) {
+      if (!(await isPlace(full, expected === undefined))) {
         changed.push(path)
         continue
       }
       const now = await current(full)
       if (now === (before ? sha256(before) : undefined)) continue
       if (broken || now !== expected) changed.push(path)
-      else todo.push([full, before, expected])
+      else todo.push({ full, before, expected, mode })
     }
     if (changed.length)
       throw Error('Nothing was undone. Changed by you or a command in the meantime: ' + changed.join(', '))
-    for (const [full, before, expected] of todo) {
-      if ((await realpath(dirname(full))) !== dirname(full) || (await current(full)) !== expected)
+    for (const { full, before, expected, mode } of todo) {
+      if (!(await isPlace(full, expected === undefined)) || (await current(full)) !== expected)
         throw Error('Restore stopped because a file changed during undo. Check the working tree.')
-      if (before) await replace(full, before)
+      if (before) await replace(full, before, mode)
       else await rm(full)
     }
     this.all = this.all.slice(0, from)
@@ -199,6 +202,19 @@ export class Checkpoints {
   }
 }
 
+/** Whether the directory is where it was, and no link leads elsewhere. `missing`: it may be gone, and then its nearest parent counts. */
+async function isPlace(full: string, missing: boolean): Promise<boolean> {
+  for (let parent = dirname(full); ; parent = dirname(parent)) {
+    try {
+      return (await realpath(parent)) === parent && (await lstat(parent)).isDirectory()
+    } catch (error) {
+      // Also a link that leads nowhere has no real path.
+      const gone = await lstat(parent).then(() => false, () => true)
+      if (!missing || !gone || (error as NodeJS.ErrnoException).code !== 'ENOENT') return false
+    }
+  }
+}
+
 async function current(full: string): Promise<string | undefined> {
   try {
     // A link is not what the agent has written.
@@ -210,10 +226,11 @@ async function current(full: string): Promise<string | undefined> {
   }
 }
 /** Whoever reads the file sees the one or the other content, never a part. */
-async function replace(full: string, content: Uint8Array) {
+async function replace(full: string, content: Uint8Array, deletedMode = 0o644) {
   const temp = join(dirname(full), '.' + randomUUID() + '.tmp')
   try {
-    const { mode } = await lstat(full)
+    await mkdir(dirname(full), { recursive: true })
+    const { mode } = await lstat(full).catch(() => ({ mode: deletedMode }))
     await writeFile(temp, content, { flag: 'wx', mode: mode & 0o777 })
     await rename(temp, full)
   } catch (error) {

@@ -8,7 +8,8 @@ import { isSecretFile } from './workspace/workspace-paths.js'
 import type { PermissionRules } from './policy/permissions.js'
 export interface ChangeObserver {
   ran?(): void
-  wrote?(change: Written): void
+  /** All files of one command come together. */
+  wrote?(...changes: Written[]): void
 }
 /** Tells the watcher what is needed to undo a change. */
 export function recordChanges<C extends ChangeObserver | undefined>(
