@@ -13,3 +13,12 @@ export const GUARD = {
   download: 'the command runs code that it downloads',
   unclear: 'what the command would do cannot be checked. Write it more simply, without heredocs, eval or generated commands. Create files with write_file.',
 } as const
+
+export const RULES = {
+  readOnly: 'Nothing may be changed and no command may run in this mode. Go on without it, and tell the user what you would do.',
+  denied: (rule: string) => `A rule of the user forbids this: ${rule}. Do not look for a way around it.`,
+  unread: (rule: string) => `The command cannot be compared with the rule of the user "${rule}". Write it more simply, without heredocs or eval.`,
+  noOneToAsk: 'No rule allows this, and nobody can be asked here. Tell the user what you would have done.',
+  blocked: (reason: string) => `Not run: ${reason.replace(/\.?$/, '.')} Nobody is asked in this mode, so such commands are blocked. Do not look for a way `
+    + 'around it. If it is needed, tell the user the command, so that they can run it themselves.',
+} as const

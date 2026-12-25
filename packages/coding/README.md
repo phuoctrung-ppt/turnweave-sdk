@@ -1,10 +1,68 @@
 # @turnweave/coding
 
-Tool để chatbot dùng [`@turnweave/gateway`](../gateway/README.md) đọc, tìm và sửa codebase. `codingTools` chỉ đọc. `editingTools` sửa file và `commandTools` chạy lệnh, cả hai hỏi bạn trước mỗi lần.
+Biến [`@turnweave/gateway`](../gateway/README.md) thành agent làm việc với codebase: đọc, tìm, sửa file và chạy lệnh, có hỏi trước.
 
 ~~~sh
 npm install @turnweave/gateway @turnweave/coding   # chưa có trên npm, hiện cài từ hai file .tgz
 ~~~
+
+## Agent ghép sẵn
+
+~~~ts
+import { createGateway } from '@turnweave/gateway'
+import { codingAgent } from '@turnweave/coding'
+
+const ai = createGateway({
+  model, provider,
+  ...codingAgent({
+    workspaceRoot: '/repo',
+    approve: async (request, context, signal) => request.kind === 'change'
+      ? hoiNguoiDung(request.change.path, request.change.diff, signal)
+      : hoiNguoiDung(request.command.command, request.command.danger, signal),
+    permissions: { allow: ['run_command:npm test'], deny: ['run_command:git push *', '*:secrets/**'] },
+    instructions: 'Bạn là trợ lý của đội Thanh toán.',
+  }),
+})
+~~~
+
+`codingAgent` trả `tools`, `authorize`, `instructions` và `limits` (50 vòng, 150 tool call, tool chạy tối đa 610 giây). Muốn thay phần nào thì đặt phần đó sau `...codingAgent(...)`.
+
+| Tùy chọn | Mặc định | Ý nghĩa |
+|---|---|---|
+| `workspaceRoot` | Bắt buộc | Thư mục, hoặc hàm `(context) => thư mục` |
+| `approve` | Không có | Hỏi người dùng. Trả `true`, `false` hoặc `{ deny: lý do cho model }` |
+| `mode` | `ask` nếu có `approve`, ngược lại `read-only` | Xem bảng dưới. Nhận cả hàm `(context) => mode` |
+| `permissions` | `{}` | Luật `allow` và `deny`. Nhận cả hàm theo `context` |
+| `instructions` | Không có | Thêm vào prompt có sẵn của gói |
+| `projectInstructions` | `true` | Đọc `AGENTS.md` (không có thì `CLAUDE.md`) ở gốc workspace vào prompt, đọc lại mỗi lượt, tối đa 32 KB |
+| `tools`, `authorize` | Không có | Tool của bạn. Tool `write` cần `authorize` hoặc luật `allow` |
+| `env`, `secrets`, `allowSecretFiles`, `maxOutputBytes` | | Như ở các tool bên dưới |
+
+| `mode` | Sửa file và chạy lệnh |
+|---|---|
+| `ask` | Hỏi `approve`, trừ khi có luật `allow` |
+| `auto` | Chạy luôn. Lệnh nguy hiểm bị chặn, không hỏi |
+| `read-only` | Từ chối tất cả |
+| `plan` | Từ chối tất cả, và model trả lời bằng một kế hoạch |
+
+### Luật
+
+Luật là `tool` hoặc `tool:mẫu`. `*` là mọi tool của gói này.
+
+- `run_command:npm test` khớp đúng lệnh đó. `run_command:git log *` khớp thêm mọi tham số.
+- `edit_file:src/**` so đường dẫn tính từ gốc workspace, kể cả sau khi đi qua symlink.
+- **`deny` xét trước, ở mọi `mode`, kể cả với tool đọc.** Lệnh con trong `&&`, `sh -c`, `$(...)` cũng bị xét. Lệnh không phân tích được thì bị từ chối.
+- **`allow` không bỏ qua được câu hỏi với lệnh nguy hiểm**, và không áp dụng cho lệnh có `&&`, `|`, `>`, `$`.
+- Tên tool sai làm `codingAgent` throw `ConfigError`, để lỗi gõ nhầm không mở ra thứ bạn muốn chặn.
+- Luật `deny` theo đường dẫn không lọc kết quả của `search_code` và `glob_files` khi tìm từ thư mục cha, và lệnh shell vẫn đọc được file đó. Muốn giấu hẳn thì để file ngoài workspace.
+
+`initPrompt(focus?)` trả câu yêu cầu viết `AGENTS.md`, để làm lệnh như `/init`. `loadProjectInstructions(root)` cho biết file nào đang được dùng.
+
+`AGENTS.md` đến từ repo, nên repo lạ có thể viết vào đó điều bạn không muốn. Prompt nói rõ file này không cho thêm quyền, nhưng đừng dùng `auto` trên repo bạn không tin.
+
+## Dùng riêng từng tool
+
+`codingTools` chỉ đọc. `editingTools` sửa file và `commandTools` chạy lệnh, cả hai hỏi bạn trước mỗi lần.
 
 ~~~ts
 import { codingTools } from '@turnweave/coding'
@@ -52,7 +110,7 @@ const ai = createGateway({
 
 `data` của cả hai là `path`, `created`, `added`, `removed`, `sha256`.
 
-- **Chỉ `true` mới được ghi.** Mọi câu trả lời khác là từ chối, và model được dặn không thử lại cách khác.
+- **Chỉ `true` mới được ghi.** Mọi câu trả lời khác là từ chối, và model được dặn không thử lại cách khác. `{ deny: lý do }` cho model biết vì sao.
 - **Thứ được duyệt là thứ được ghi.** Mỗi lần sửa phải kèm sha256 của file lúc đọc. File đổi sau đó, kể cả khi đang chờ duyệt, thì không có gì được ghi.
 - **`diff` chứa text của model và của file.** Hãy escape trước khi hiển thị trên web hay terminal.
 - Thời gian chờ duyệt tính vào `limits.deadlineMs`.

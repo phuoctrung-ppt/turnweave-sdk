@@ -2,10 +2,10 @@ import { createHash } from 'node:crypto'
 import { statSync } from 'node:fs'
 import { readFile, stat } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { ConfigError, type Tool, type ToolResult } from '@turnweave/gateway'
+import { ConfigError, type Tool, type ToolResult, type Verdict } from '@turnweave/gateway'
 import { CONFIG } from '../messages/config.js'
 import { MESSAGES as MSG } from '../messages/tools.js'
-import type { WorkspaceOptions } from '../config/options.js'
+import type { Answer, WorkspaceOptions } from '../config/options.js'
 import { ToolFailure, Workspace } from '../workspace/workspace-paths.js'
 
 export const MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -47,4 +47,10 @@ export async function readText(full: string, path: string): Promise<Buffer> {
   const bytes = await readFile(full).catch(() => { throw new ToolFailure(MSG.unreadable(path)) })
   if (bytes.subarray(0, 8_000).includes(0)) throw new ToolFailure(MSG.binary(path))
   return bytes
+}
+
+/** Anything but a clear yes is a no. */
+export function verdict(answer: Answer, refused: string): Verdict {
+  if (answer === true) return 'allow'
+  return { deny: answer && typeof answer.deny === 'string' ? answer.deny : refused }
 }

@@ -30,7 +30,7 @@ try {
   npm(['install','--prefer-offline','--no-fund','--no-audit','--ignore-scripts','./'+coding.filename],dir)
   writeFileSync(join(dir,'coding.ts'), `
     import { createGateway, type ProviderAdapter } from '@turnweave/gateway'
-    import { codingTools, editingTools } from '@turnweave/coding'
+    import { codingAgent, codingTools, editingTools } from '@turnweave/coding'
     const provider: ProviderAdapter = { async *stream({ messages }) {
       const last = messages.at(-1)!
       if (last.role === 'user') yield { type: 'tool-call-delta', id: 'a', name: 'search_code', argumentsDelta: '{"query":"NEEDLE"}' }
@@ -44,6 +44,7 @@ try {
       yield { type: 'end' }
     } }
     await createGateway({ model: 'demo', provider: writer, tools: edits.tools, authorize: edits.authorize }).run({ messages: [{ role: 'user', content: '?' }], context: undefined })
+    export const agent = createGateway<{ root: string }>({ model: 'demo', provider, ...codingAgent({ workspaceRoot: ({ root }) => root, approve: request => request.kind === 'change', permissions: { deny: ['run_command:git push *'] } }) })
     export const answer = (await ai.run({ messages: [{ role: 'user', content: '?' }], context: { root: 'workspace' } })).text`)
   mkdirSync(join(dir,'workspace')); writeFileSync(join(dir,'workspace','a.py'),'x\nneedle')
   writeFileSync(join(dir,'tsconfig.json'), JSON.stringify({compilerOptions:{module:'NodeNext',target:'ES2022',strict:true,types:[]}}))

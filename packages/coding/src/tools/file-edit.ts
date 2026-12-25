@@ -3,8 +3,8 @@ import { constants } from 'node:fs'
 import { access, chmod, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { Tool, ToolCall, Verdict } from '@turnweave/gateway'
-import { MAX_FILE_BYTES, hash, openWorkspace, readText, toolMaker } from './define.js'
-import type { WorkspaceOptions } from '../config/options.js'
+import { MAX_FILE_BYTES, hash, openWorkspace, readText, toolMaker, verdict } from './define.js'
+import type { Answer, WorkspaceOptions } from '../config/options.js'
 import { unifiedDiff } from './diff.js'
 import { MESSAGES as MSG } from '../messages/tools.js'
 import { ToolFailure, type Workspace } from '../workspace/workspace-paths.js'
@@ -21,8 +21,11 @@ export interface FileChange {
 }
 
 export interface EditingToolsOptions<C> extends WorkspaceOptions<C> {
-  /** Shows the change to the user and returns `true` only when they approve it. The signal aborts when the turn is cancelled. */
-  approve(change: FileChange, context: C, signal: AbortSignal): boolean | Promise<boolean>
+  /**
+   * Shows the change to the user and returns `true` only when they approve it, or `{ deny }` with a reason for the model. The signal aborts
+   * when the turn is cancelled.
+   */
+  approve(change: FileChange, context: C, signal: AbortSignal): Answer | Promise<Answer>
 }
 
 export interface EditingTools<C> {
@@ -81,7 +84,7 @@ export function editingTools<C = unknown>(options: EditingToolsOptions<C>): Edit
         throw error
       }
       const { path, created, diff, added, removed } = change
-      return await approve({ path, created, diff, added, removed }, context, signal) === true ? 'allow' : { deny: MSG.refused }
+      return verdict(await approve({ path, created, diff, added, removed }, context, signal), MSG.refused)
     },
   }
 }

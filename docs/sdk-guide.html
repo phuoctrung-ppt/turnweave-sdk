@@ -491,11 +491,11 @@ const tool: ReadTool&lt;Principal&gt; = {
 <p>Tool lỗi không nằm trong bảng này: chat vẫn tiếp tục, và lý do tới <code>onToolError</code>.</p>
 
 <h2 id="coding">Làm agent coding</h2>
-<p>Cài thêm <code>@turnweave/coding</code> để có tool đọc file, liệt kê thư mục, tìm trong code và tìm file theo tên:</p>
-<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-coding-0.1.0-rc.3.tgz</code></pre>
+<p>Cài thêm <code>@turnweave/coding</code> để có agent đọc, tìm và sửa code:</p>
+<pre><code>npm install ~/Desktop/idea/turnweave/artifacts/turnweave-coding-0.1.0-rc.4.tgz</code></pre>
 <p><code>ask.mjs</code> trả lời câu hỏi về dự án ở thư mục hiện tại:</p>
 <pre><code>import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
-import { codingTools } from '@turnweave/coding'
+import { codingAgent } from '@turnweave/coding'
 
 const ai = createGateway({
   model: process.env.MODEL,
@@ -503,9 +503,7 @@ const ai = createGateway({
     endpoint: process.env.CHAT_COMPLETIONS_URL,
     ...(process.env.MODEL_KEY &amp;&amp; { apiKey: process.env.MODEL_KEY }),
   }),
-  instructions: 'Bạn trả lời câu hỏi về codebase. Dùng tool để đọc code trước khi trả lời, và nêu tên file.',
-  tools: codingTools({ workspaceRoot: process.cwd() }),
-  limits: { maxRounds: 30, maxToolCalls: 100, deadlineMs: 300_000 },
+  ...codingAgent({ workspaceRoot: process.cwd() }), // không có approve nên chỉ đọc
 })
 
 for await (const event of ai.stream(process.argv[2] ?? 'Dự án này làm gì?', undefined)) {
@@ -513,20 +511,16 @@ for await (const event of ai.stream(process.argv[2] ?? 'Dự án này làm gì?'
   if (event.type === 'tool-result') console.error(`· ${event.name}`, event.data ?? 'lỗi')
 }</code></pre>
 <p>Tool không đọc ra ngoài <code>workspaceRoot</code> và mặc định chặn file bí mật như <code>.env</code> hay khóa riêng. Nội dung đọc được sẽ gửi tới nhà cung cấp model.</p>
-<p>Để agent sửa file, thêm <code>editingTools</code>. Mỗi thay đổi đi qua <code>approve</code> kèm diff, và chỉ <code>true</code> mới được ghi:</p>
-<pre><code>import { codingTools, editingTools } from '@turnweave/coding'
-
-const edits = editingTools({
+<p>Để agent sửa file và chạy lệnh, thêm <code>approve</code>. Chỉ câu trả lời <code>true</code> mới cho làm:</p>
+<pre><code>...codingAgent({
   workspaceRoot: process.cwd(),
-  approve: async ({ path, diff }, context, signal) =&gt; hoiNguoiDung(path, diff, signal),
-})
-const ai = createGateway({
-  model, provider,
-  tools: [...codingTools({ workspaceRoot: process.cwd() }), ...edits.tools],
-  authorize: edits.authorize,
+  approve: async (request, context, signal) =&gt; request.kind === 'change'
+    ? hoiNguoiDung(request.change.path, request.change.diff, signal)
+    : hoiNguoiDung(request.command.command, request.command.danger, signal),
+  permissions: { allow: ['run_command:npm test'], deny: ['run_command:git push *'] },
 })</code></pre>
-<p>Nếu file đổi trong lúc chờ duyệt thì không có gì được ghi.</p>
-<p><code>commandTools</code> cho agent chạy lệnh shell, cũng qua <code>approve</code>. Đây không phải sandbox: lệnh làm được mọi thứ mà tiến trình của bạn làm được. Cách ghép với <code>editingTools</code> và cách tăng <code>toolTimeoutMs</code> nằm trong README của gói coding.</p>
+<p><code>codingAgent</code> ghép sẵn tool, prompt, giới hạn, luật và nội dung <code>AGENTS.md</code> của repo. <code>mode</code> chọn <code>ask</code>, <code>auto</code>, <code>read-only</code> hoặc <code>plan</code>. Nếu file đổi trong lúc chờ duyệt thì không có gì được ghi.</p>
+<p>Đây không phải sandbox: một lệnh đã chạy làm được mọi thứ mà tiến trình của bạn làm được. Bảng tùy chọn, cách viết luật và cách dùng riêng từng tool nằm trong README của gói coding.</p>
 
 <h2 id="limits">Chưa có trong bản này</h2>
 <table><thead><tr><th>Bạn cần</th><th>Dự kiến</th></tr></thead><tbody>

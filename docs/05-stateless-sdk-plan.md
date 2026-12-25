@@ -195,6 +195,7 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 | [x] T14 | T13 | Tool sửa file và `codingPolicy()` từ `K/coding/src/policy` | File đổi sau lần đọc thì từ chối ghi. Mặc định mọi lần sửa đều hỏi |
 | [x] T15 | T14 | Tool chạy lệnh | Hủy thì cả cây tiến trình dừng. Biến môi trường chứa khóa không lọt vào lệnh. Tài liệu ghi rõ đây không phải sandbox |
 | [x] T16 | T08 | `compaction` và `ai.compact()` ở gateway: bỏ kết quả tool cũ, rồi tóm tắt. Nguồn ý tưởng: `K/sdk/src/agent/in-task-compaction.ts` | Không tách tool call khỏi kết quả. Câu hỏi đang trả lời và kết quả model chưa đọc giữ nguyên. Tóm tắt lỗi không làm hỏng lượt chat |
+| [x] T17 | T15 | `codingAgent()`: ghép tool, `mode`, luật `allow`/`deny`, prompt và `AGENTS.md`. Nguồn: `K/profile.ts`, `K/policy/engine.ts`, `K/prompts` | `deny` thắng mọi `mode`. `allow` không mở lệnh nguy hiểm hay lệnh ghép. Luật sai tên tool báo lỗi ngay |
 
 **T14 không đợi T11:** `authorize` có thể chờ người duyệt trong cùng lượt chat, đủ cho terminal và ứng dụng một tiến trình. Vì vậy effect `write` đã mở, với điều kiện bắt buộc có `authorize`. Sửa file không ghi trùng khi chạy lại vì phải khớp `expected_sha256`. T10 và T11 vẫn cần cho web, nơi việc duyệt nằm ở một request khác. `codingPolicy()` nay là `editingTools().authorize`.
 
@@ -216,7 +217,10 @@ K = `~/Desktop/coding-agent/packages/coding/src`. Thư mục và file cùng tên
 | `tools/process-manager.ts` | `K/tools/process-manager.ts` | Thêm khóa quyền root trên Linux |
 | `tools/define.ts`, `output.ts` | `sdk/tools/registry.ts` | Phần dùng chung khi khai báo tool |
 | `policy/guards.ts` | `K/policy/guards.ts` | Tách `forbidden` và `dangerous` |
-| `policy/command-rules.ts` | `K/policy/command-rules.ts` | Chỉ tách lệnh. Chưa có luật allow/deny của người dùng |
+| `policy/command-rules.ts` | `K/policy/command-rules.ts` | Chỉ tách lệnh |
+| `policy/permissions.ts` | `K/policy/engine.ts`, `sdk/policy/decision.ts` | Cùng cú pháp luật. Luật sai tên tool là lỗi. Chưa có `readOnlyCommands` |
+| `prompts/prompt.ts`, `project-instructions.ts` | `K/prompts/*` | `AGENTS.md` chỉ nạp ở gốc. Ở thư mục con thì model được dặn tự đọc |
+| `profile.ts` | `K/profile.ts`, `K/domain.ts` | `codingAgent()` trả tùy chọn cho `createGateway`, không giữ trạng thái |
 | `policy/secrets.ts` | `sdk/tools/child-env.ts` | Thêm che giá trị trong output |
 | `workspace/workspace-paths.ts` | `K/workspace/workspace-paths.ts` | Kèm danh sách file bí mật |
 | `messages/*`, `config/options.ts` | `K/messages/*`, `K/config/schema.ts` | |
@@ -225,9 +229,7 @@ Chiều phụ thuộc: `tools` → `policy`, `config` → `workspace` → `messa
 
 | Keelson có, ở đây chưa có | Hướng |
 |---|---|
-| `policy/engine.ts` (allow/deny, tự duyệt) | Nên có. Hiện host tự ghép `edits.authorize` với `commands.authorize` |
 | `context/` | Phần rút gọn đã có ở gateway (T16). Chưa có: ghim kết quả còn cần, đính kèm lại file vừa sửa sau khi tóm tắt |
-| `prompts/` (prompt coding, `AGENTS.md`) | Nên có. Hiện mỗi host tự viết |
 | `verification/` | Sau. Cần theo dõi thay đổi trong một lượt |
 | `session/`, `sessions/` | Không đưa vào. Host lưu `messages` |
 | `skills/`, `workflows/` | Sau, khi có người dùng cần |
@@ -257,6 +259,6 @@ Chiều phụ thuộc: `tools` → `policy`, `config` → `workspace` → `messa
 
 ## 9. Bước tiếp theo
 
-**Kế tiếp:** một hàm ghép sẵn tool đọc, sửa, chạy lệnh, luật cho phép/từ chối, prompt coding và `AGENTS.md`, vì mỗi host đang phải tự nối các phần này (xem bản đồ ở mục 6).
+**Kế tiếp:** T10 và T11, để ứng dụng web chờ duyệt qua nhiều request.
 
 Đã thử với `qwen2.5:1.5b` qua Ollama và `free-stack` qua OmniRoute: stream, tool, nhớ hội thoại, hai tenant song song, tool lỗi, từ chối quyền, hủy. Chưa thử việc gửi lại `reasoning_content` với chính DeepSeek. Để phát hành 0.1: thử prompt với một agent ở repo trống, và xác nhận scope `@turnweave`. Sau đó bản 0.2 bắt đầu từ **T10**.

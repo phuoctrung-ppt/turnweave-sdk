@@ -1,12 +1,12 @@
 import { stat } from 'node:fs/promises'
 import { ConfigError, type Tool, type ToolCall, type Verdict } from '@turnweave/gateway'
-import { checkOutputBytes, type WorkspaceOptions } from '../config/options.js'
+import { checkOutputBytes, type Answer, type WorkspaceOptions } from '../config/options.js'
 import { CONFIG } from '../messages/config.js'
 import { MESSAGES as MSG } from '../messages/tools.js'
 import { checkCommand } from '../policy/guards.js'
 import { redact, valuesOfEnvFiles, withoutSecrets } from '../policy/secrets.js'
 import { ToolFailure, type Workspace } from '../workspace/workspace-paths.js'
-import { openWorkspace, toolMaker } from './define.js'
+import { openWorkspace, toolMaker, verdict } from './define.js'
 import { runShell } from './process-manager.js'
 
 export interface CommandRequest {
@@ -35,8 +35,6 @@ export interface CommandToolsOptions<C> extends WorkspaceOptions<C> {
   /** Longest output. Keep it below `limits.maxToolOutputBytes` of the gateway. Default: 30000. */
   maxOutputBytes?: number
 }
-
-type Answer = boolean | { deny: string }
 
 export interface CommandTools<C> {
   /** `run_command`. */
@@ -85,9 +83,7 @@ export function commandTools<C = unknown>({ workspaceRoot, allowSecretFiles = fa
         if (error instanceof ToolFailure) return { deny: error.message }
         throw error
       }
-      const answer = await approve(asked, context, signal)
-      if (answer === true) return 'allow'
-      return { deny: answer && typeof answer.deny === 'string' ? answer.deny : MSG.commandRefused }
+      return verdict(await approve(asked, context, signal), MSG.commandRefused)
     },
   }
 }
