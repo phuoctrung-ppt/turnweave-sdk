@@ -41,8 +41,6 @@ export const PROVIDER_MESSAGES = {
   toolCallsNotArray: 'tool_calls is not an array',
   legacyFunctionCallWithoutId: 'legacy function_call has no ID',
   invalidFinishReason: 'invalid finish_reason',
-  incompleteToolArguments: 'tool arguments are incomplete or not JSON',
-  toolArgumentsNotObject: 'tool arguments must be an object',
   invalidUsage: 'invalid usage',
   invalidTokenUsage: 'invalid token usage',
   endedBeforeDone: 'ended before [DONE]',

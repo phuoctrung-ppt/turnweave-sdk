@@ -180,7 +180,6 @@ describe('ChatCompletionsAdapter', () => {
     [frame({ unexpected: true }) + finish, 'wrong shape'],
     [frame(delta({ content: 42 })) + finish, 'invalid content'],
     [frame(delta({ tool_calls: [{ index: 0, function: { arguments: '{}' } }] })) + finish, 'missing ID'],
-    [frame(delta({ tool_calls: [{ index: 0, id: 'a', function: { name: 'read_file', arguments: '{' } }] })) + finish, 'incomplete arguments'],
     [frame(delta({ tool_calls: [
       { index: 0, id: 'a', function: { name: 'read_file', arguments: '{}' } },
       { index: 1, id: 'a', function: { name: 'read_file', arguments: '{}' } },

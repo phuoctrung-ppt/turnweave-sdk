@@ -1,5 +1,7 @@
 # 03 · Hợp đồng tích hợp
 
+> Trang này mô tả bản 0.0.1. Hành vi của bản đang phát triển nằm ở [README của gateway](../packages/gateway/README.md), hợp đồng đích ở [kế hoạch 05](05-stateless-sdk-plan.md).
+
 ## Đang dùng được ở phiên bản 0.0.1
 
 [Ví dụ chạy được](../examples/orders.mjs) dùng provider giả để thấy đầy đủ hai lượt gọi model mà không cần key. Để dùng endpoint thật, xem [README của package](../packages/gateway/README.md). Endpoint phải hỗ trợ Chat Completions streaming và tool calling. Dùng trong backend Node.js.
