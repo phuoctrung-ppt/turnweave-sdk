@@ -3,6 +3,11 @@
   "version": "0.1.0",
   "description": "Stdio MCP tools for Turnweave Gateway",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/phuoctrung-ppt/turnweave-sdk.git",
+    "directory": "packages/mcp"
+  },
   "contributors": [
     "phuoctrung-ppt"
   ],
