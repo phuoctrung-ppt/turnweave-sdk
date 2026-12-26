@@ -34,8 +34,8 @@ export type GatewayEvent =
    * `summarized`: older messages gave way to a summary. Otherwise only long results of older tool calls were removed.
    */
   | { type: 'compaction'; summarized: boolean; beforeTokens: number; afterTokens: number }
-  /** As the provider reports it, possibly several times per round, but not for a summary. The total stands in `done`. */
-  | { type: 'usage'; usage: ModelUsage }
+  /** As the provider reports it, possibly several times per `round`, but not for a summary. The total stands in `done`. */
+  | { type: 'usage'; usage: ModelUsage; round: number }
   /** Only with `loop`: what the turn does from now on. */
   | { type: 'phase'; phase: LoopPhase }
   /** Only with `loop`: how the model understood the request. */
@@ -220,7 +220,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
         case 'usage':
           // A provider repeats its running count, so the last one stands for the round.
           reply.usage = { ...reply.usage, ...event.usage }
-          yield event
+          yield { type: 'usage', usage: event.usage, round }
           break
         case 'tool-call-delta':
           guard.arguments(event.argumentsDelta ?? '')

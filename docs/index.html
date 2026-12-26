@@ -1448,6 +1448,17 @@ Test in a temporary repository: a question, an approved edit, a rejected edit, a
 <p>A <strong>skill</strong> is a set of instructions for one kind of task, stored in a directory with a <code>SKILL.md</code> file. The prompt contains only its name and description. The model loads the instructions with the <code>load_skill</code> tool when needed. The package includes <code>code-review</code>, <code>frontend-design</code>, <code>problem-solving</code>, <code>repository-discovery</code>, and <code>skill-creator</code>. Add your own directories with <code>skills: [{ source: 'project', path }, builtinSkills]</code>. If names collide, the directory listed first wins. Pass <code>[]</code> to disable skills.</p>
 <div class="warn"><p><strong>This is not a sandbox.</strong> A command can do anything that your process can do.</p></div>
 <p>The README of the coding package describes all options, the rule syntax, and how to use individual tools.</p>
+<h2 id="coding-loop">Verified changes</h2>
+<p>With <code>codingLoop</code>, changed code must pass the tests, a type check, a linter, or a build before the user sees the answer. If the model forgets the check, the SDK runs it through <code>authorize</code>.</p>
+<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { codingAgent, codingLoop } <span class="keyword">from</span> <span class="string">'@turnweave/coding'</span>
+
+<span class="keyword">const</span> ai = createGateway({
+  model,
+  provider,
+  ...codingAgent({ workspaceRoot: <span class="string">'/repo'</span>, approve }),
+  loop: codingLoop({ workspaceRoot: <span class="string">'/repo'</span> }),
+})</code></pre></figure>
+<p>The check command is found in <code>package.json</code>, or for Cargo and Go projects. Set <code>check: 'npm run verify'</code> to use another one, or <code>check: false</code> to require none. <a href="#loop">Verified answers</a> describes the events and the cost.</p>
 <nav class="turn" aria-label="Previous and next page"><a href="#errors"><small>Previous</small>Error handling</a><a href="#mcp"><small>Next</small>MCP servers</a></nav></article>
 <article id="mcp"><p class="crumbs"><span>Docs</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><span>Agents</span><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg><b>MCP servers</b></p><h1>MCP servers</h1><p class="lead">Let the model use the tools of any MCP server that runs over stdio.</p>
 <section class="agent" aria-label="Agent prompt"><h2 class="plain">Ask your coding agent</h2><p>Paste this prompt into Claude Code, Codex, or Cursor, and fill in the parts in <code>&lt;…&gt;</code>.</p><figure class="code prompt"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>Agent prompt</span><button class="copy button dark" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span>Copy prompt</span></button></figcaption><pre tabindex="0"><code>Install @turnweave/mcp and read node_modules/@turnweave/mcp/README.md. Also read the "Mandatory rules" section of node_modules/@turnweave/gateway/docs/agent-prompt.md.
