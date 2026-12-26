@@ -434,3 +434,105 @@ it('keeps question, contract and evidence when the history gets shorter', async 
   expect(provider.requests[4].messages.some(({ content }) => content.startsWith('Handle order 7\n\n[Task contract]'))).toBe(true)
   expect(last(events)).toMatchObject({ outcome: 'verified', evidence: [{ callId: 'a' }, { callId: 'b' }, { callId: 'c' }] })
 })
+
+describe('a request that is not clear', () => {
+  const asking = (questions: unknown, criteria: unknown[] = []) => json({ goal: 'Refund', taskKind: 'action', criteria, steps: [], questions })
+
+  it('is answered with a question, before any work', async () => {
+    const { start, provider, told } = setup([asking(['Which order?'])])
+    const events = await collect(start())
+    expect(kinds(events)).toEqual(['preparing', 'clarifying', 'text-delta', 'done'])
+    expect(last(events)).toMatchObject({ text: 'Which order?', outcome: 'blocked', evidence: [] })
+    expect(last(events).messages).toEqual([
+      { role: 'user', content: 'Handle order 7' },
+      { role: 'assistant', content: 'Which order?' },
+    ])
+    expect(provider.requests).toHaveLength(1)
+    expect(told(0)).toContain('"questions": []')
+  })
+
+  it('shows at most three questions, in whatever form they come', async () => {
+    const { start } = setup([asking(['A?', { id: 'q2', text: 'B?' }, { text: 'C?' }, 'D?'])])
+    expect(last(await collect(start())).text).toBe('1. A?\n2. B?\n3. C?')
+  })
+
+  it.each([[[]], [['none']], [''], [undefined], [[' ']], [{}]])('begins the work when the questions are %j', async questions => {
+    const { start } = setup([asking(questions, ['c']), use('a', 'pay'), say('Done'), pass('E1')])
+    expect(last(await collect(start()))).toMatchObject({ outcome: 'verified' })
+  })
+
+  it('is not asked about when nobody can answer', async () => {
+    const { start, told } = setup([asking(['Which?'], ['c']), use('a', 'pay'), say('Done'), pass('E1')], { clarify: false })
+    const events = await collect(start())
+    expect(last(events)).toMatchObject({ outcome: 'verified' })
+    expect(told(0)).not.toContain('"questions"')
+  })
+})
+
+describe('a failed check', () => {
+  const again = (recheck: Loop<undefined>['recheck']): Loop<undefined> => ({ ...testLoop, recheck })
+  const begin = [contract('action'), use('a', 'pay'), use('b', 'test')]
+
+  it('runs again after a change, without asking the model', async () => {
+    const recheck = vi.fn(() => true)
+    const { start, ran, results, provider } = setup([...begin, use('c', 'pay'), say('Done'), pass('E1', 'E3')], again(recheck))
+    results.test = ['broken', 'pass']
+    const events = await collect(start())
+    expect(ran).toEqual(['pay', 'test', 'pay', 'test'])
+    expect(last(events)).toMatchObject({ outcome: 'verified', evidence: [{}, {}, { kind: 'check', passed: true }] })
+    expect(recheck).toHaveBeenCalledExactlyOnceWith({ id: expect.any(String), name: 'test', arguments: {} }, undefined, expect.any(AbortSignal))
+    // The model sees the new result in its next request.
+    expect(provider.requests[4].messages.filter(({ role }) => role === 'tool').map(({ content }) => content)).toEqual([
+      'pay ok',
+      'broken',
+      'pay ok',
+      'pass',
+    ])
+  })
+
+  it('runs after every change until it passes, but not without one', async () => {
+    const { start, ran, results } = setup(
+      [...begin, use('c', 'pay'), use('d', 'find'), use('e', 'pay'), say('Done'), pass('E1', 'E4')],
+      again(() => true),
+    )
+    results.test = ['1', '2', 'pass']
+    expect(last(await collect(start()))).toMatchObject({ outcome: 'verified' })
+    expect(ran).toEqual(['pay', 'test', 'pay', 'test', 'find', 'pay', 'test'])
+  })
+
+  it.each([
+    ['the hook is missing', undefined, 'broken'],
+    ['the hook says no', () => false, 'broken'],
+    ['it had passed', () => true, 'pass'],
+  ])('is left to the model when %s', async (_name, recheck, first) => {
+    const { start, ran, results } = setup([...begin, use('c', 'pay'), use('d', 'test'), say('Done'), pass('E1', 'E3')], again(recheck))
+    results.test = [first, 'pass']
+    await collect(start())
+    expect(ran).toEqual(['pay', 'test', 'pay', 'test'])
+  })
+
+  it('does not run again beyond the limit of calls', async () => {
+    const { start, ran, results } = setup(
+      [...begin, use('c', 'pay')],
+      again(() => true),
+      { limits: { maxToolCalls: 3 } },
+    )
+    results.test = ['broken']
+    await expect(collect(start())).rejects.toThrow()
+    expect(ran).toEqual(['pay', 'test', 'pay'])
+  })
+
+  it('is still known when the user decides on the change in another process', async () => {
+    const options: Partial<GatewayOptions<undefined>> = { authorize: ({ id }) => (id === 'c' ? 'ask' : 'allow') }
+    const { start, resume, ran, results } = setup(
+      [...begin, use('c', 'pay'), say('Done'), pass('E1', 'E3')],
+      again(() => true),
+      options,
+    )
+    results.test = ['broken', 'pass']
+    const paused = (await collect(start())).at(-1) as Extract<GatewayEvent, { type: 'suspended' }>
+    expect(paused.type).toBe('suspended')
+    expect(last(await collect(resume(paused.state, [{ callId: 'c', type: 'approve' }])))).toMatchObject({ outcome: 'verified' })
+    expect(ran).toEqual(['pay', 'test', 'pay', 'test'])
+  })
+})

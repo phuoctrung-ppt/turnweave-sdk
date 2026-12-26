@@ -1,7 +1,8 @@
 import type { ToolCall } from '../contracts/model.ts'
 import type { ToolResult } from '../tools/tool.ts'
 
-export type LoopPhase = 'preparing' | 'executing' | 'verifying' | 'reviewing'
+/** `clarifying`: the turn ends with questions to the user, before any work. */
+export type LoopPhase = 'preparing' | 'clarifying' | 'executing' | 'verifying' | 'reviewing'
 
 /** A kind of task that the model can choose from. */
 export interface TaskKind {
@@ -71,7 +72,7 @@ export interface Loop<C> {
   /** Further kinds of task, besides `conversation`, `answer`, `analysis` and `action`. */
   kinds?: readonly TaskKind[]
   /** Lines added to the prompts of the phases, such as `- Amounts are in euros.` */
-  guidance?: Partial<Record<LoopPhase, string>>
+  guidance?: Partial<Record<Exclude<LoopPhase, 'clarifying'>, string>>
   /**
    * What this answer needs, on top of the defaults: a task of the kind `observe` or `change` is verified, and so is any answer once tools were
    * used. A field can only add a duty, never remove one. Must not have effects, because it is asked often. When it throws, the turn ends.
@@ -87,6 +88,18 @@ export interface Loop<C> {
    * and the limits like a call of the model. Unset: the model is told to run one.
    */
   missingCheck?(facts: LoopFacts, ctx: C): { name: string; arguments: Record<string, unknown> } | undefined
+  /**
+   * Lets the model ask the user before it begins, when the request can mean different things and no tool can tell which. The turn then ends with
+   * the questions and the outcome `blocked`, and the answer of the user begins a new one. `false` for a turn that nobody can answer.
+   * Default: true.
+   */
+  clarify?: boolean
+  /**
+   * Whether the gateway may run this failed check again after a change, so that the model gets the new result without asking for it. Say `true`
+   * only when nobody has to approve the call. It is not asked for a check that took longer than 30 seconds. When it throws, the turn ends.
+   * Unset: only the model runs it again.
+   */
+  recheck?(call: ToolCall, ctx: C, signal: AbortSignal): boolean | Promise<boolean>
   /**
    * Names the current state of what the tools work on, such as a version or a hash. It is asked around every call and before the answer. When
    * it differs, someone else has changed something, and what was looked up before does not count any more. Unset: only the calls of this turn
@@ -112,6 +125,8 @@ export interface LoopState {
   feedback?: { draft: string; issues: string[] }
   /** The gateway runs a check of its own, for this answer. */
   check?: { callId: string; draft: string; round: number }
+  /** The check that ran last. `outdated`: something has changed since. */
+  lastCheck?: { tool: string; arguments: Record<string, unknown>; passed: boolean; durationMs?: number; outdated?: true }
   /** Such a check was proposed since the last change. */
   checkProposed?: true
   source?: string

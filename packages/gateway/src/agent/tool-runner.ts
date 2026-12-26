@@ -21,20 +21,21 @@ export interface ToolRun<C> {
  * Takes one call to its result: check, `beforeTool`, check again, `authorize`, run, `afterTool`. The order is what makes it safe: whatever
  * runs has been authorized with exactly these arguments. Returns the call when it has to wait for someone, or with `hold` for its turn.
  * `wrote`: it ran after a checkpoint, which is out of date now. `finished`: the call as it ran, here or at the client, whether it succeeded or
- * not. Throws only when the turn is cancelled, or `checkpoint` or `onToolError` throws.
+ * not. `durationMs`: how long the tool itself took. Throws only when the turn is cancelled, or `checkpoint` or `onToolError` throws.
  * Nothing is waited for once the signal aborts.
  */
 export async function runTool<C>(
   { registry, hooks, ctx, signal, timeoutMs, runId, checkpoint }: ToolRun<C>,
   step: OpenCall,
   hold: boolean,
-): Promise<{ result: ToolResult; wrote?: boolean; finished?: ToolCall } | { open: OpenCall }> {
+): Promise<{ result: ToolResult; wrote?: boolean; finished?: ToolCall; durationMs?: number } | { open: OpenCall }> {
   const { id, name, arguments: requested, started, untouched } = step
   // Of one that was started nobody knows what it did.
   if (step.refused) return { result: step.refused, ...(started && { finished: { id, name, arguments: requested } }) }
   // Only the host can find out. Whatever is checked here would not change what has happened.
   if (step.reason === 'unknown-outcome') return { open: step }
   let wrote = false
+  let durationMs: number | undefined
   let ran = !!started
   const refused = (content: string) => ({
     result: { content: started ? MSG.unknownOutcome(name, content) : content, isError: true },
@@ -95,14 +96,16 @@ export async function runTool<C>(
         wrote = true
       }
       ran = true
+      const since = performance.now()
       answer = toResult(name, await execute(tool.execute))
+      durationMs = Math.round(performance.now() - since)
       signal.throwIfAborted()
     }
     if (hooks.afterTool) {
       answer = toResult(name, await abortable(hooks.afterTool(copy(), { ...answer }, ctx, signal), signal))
       signal.throwIfAborted()
     }
-    return { result: answer, wrote, finished: call }
+    return { result: answer, wrote, finished: call, durationMs }
   } catch (error) {
     signal.throwIfAborted()
     // Without its checkpoint the host could not tell later what has run, so nothing may.

@@ -1201,6 +1201,7 @@ Test with a fake provider: an answer without evidence is held back, a verified o
 <h2 id="loop-what-happens-in-a-turn">What happens in a turn</h2>
 <div class="table"><table><thead><tr><th>Phase</th><th>What the model does</th></tr></thead><tbody>
 <tr><td><code>preparing</code></td><td>Writes a contract: goal, kind of task, acceptance criteria, and steps. Greetings skip this</td></tr>
+<tr><td><code>clarifying</code></td><td>Only if the request is unclear: the turn ends with up to three questions to the user, before any work</td></tr>
 <tr><td><code>executing</code></td><td>Calls tools and drafts an answer. The SDK records each call as evidence</td></tr>
 <tr><td><code>verifying</code></td><td>Judges the draft against every criterion, and names the evidence for it</td></tr>
 <tr><td><code>reviewing</code></td><td>Looks for missed requirements and side effects. Only if you require it</td></tr>
@@ -1229,6 +1230,8 @@ Test with a fake provider: an answer without evidence is held back, a verified o
 <tr><td><code>requirements</code></td><td>Adds duties to an answer: <code>verify</code>, <code>observation</code>, <code>check</code>, <code>review</code>. It cannot remove one</td></tr>
 <tr><td><code>evidence</code></td><td>Says what a call showed: <code>observation</code>, <code>change</code>, <code>check</code>, or <code>nothing</code>. By default, a successful <code>read</code> tool is an observation and a <code>write</code> tool is a change</td></tr>
 <tr><td><code>missingCheck</code></td><td>A call for the SDK to make when only the check is missing. It still goes through <code>authorize</code></td></tr>
+<tr><td><code>clarify</code></td><td>Lets the model ask the user before it begins. Default: <code>true</code>. Set <code>false</code> for jobs without a user</td></tr>
+<tr><td><code>recheck</code></td><td>Whether a failed check may run again after a change without asking the model. Return <code>true</code> only if nobody has to approve the call</td></tr>
 <tr><td><code>sourceVersion</code></td><td>Names the current state of your data. If someone else changes it during the turn, earlier evidence no longer counts</td></tr>
 <tr><td><code>kinds</code>, <code>guidance</code></td><td>More kinds of task, and your own rules for each phase</td></tr>
 <tr><td><code>maxRejections</code></td><td>Drafts held back in a row before the turn ends. Default: 3</td></tr>
@@ -1449,14 +1452,14 @@ Test in a temporary repository: a question, an approved edit, a rejected edit, a
 <div class="warn"><p><strong>This is not a sandbox.</strong> A command can do anything that your process can do.</p></div>
 <p>The README of the coding package describes all options, the rule syntax, and how to use individual tools.</p>
 <h2 id="coding-loop">Verified changes</h2>
-<p>With <code>codingLoop</code>, changed code must pass the tests, a type check, a linter, or a build before the user sees the answer. If the model forgets the check, the SDK runs it through <code>authorize</code>.</p>
+<p>With <code>codingLoop</code>, changed code must pass the tests, a type check, a linter, or a build before the user sees the answer. If the model forgets the check, the SDK runs it through <code>authorize</code>. A failed check runs again after the next change if <code>mode</code> or <code>permissions</code> allow it without a prompt.</p>
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">import</span> { codingAgent, codingLoop } <span class="keyword">from</span> <span class="string">'@turnweave/coding'</span>
 
 <span class="keyword">const</span> ai = createGateway({
   model,
   provider,
-  ...codingAgent({ workspaceRoot: <span class="string">'/repo'</span>, approve }),
-  loop: codingLoop({ workspaceRoot: <span class="string">'/repo'</span> }),
+  ...codingAgent({ workspaceRoot: <span class="string">'/repo'</span>, approve, mode, permissions }),
+  loop: codingLoop({ workspaceRoot: <span class="string">'/repo'</span>, mode, permissions }),
 })</code></pre></figure>
 <p>The check command is found in <code>package.json</code>, or for Cargo and Go projects. Set <code>check: 'npm run verify'</code> to use another one, or <code>check: false</code> to require none. <a href="#loop">Verified answers</a> describes the events and the cost.</p>
 <nav class="turn" aria-label="Previous and next page"><a href="#errors"><small>Previous</small>Error handling</a><a href="#mcp"><small>Next</small>MCP servers</a></nav></article>
@@ -1544,7 +1547,7 @@ const { text, messages, usage } = await ai.run({ messages, context, signal })  /
 - overrides: { tool_name: { execute } } replaces part of an existing tool.
 - limits: maxRounds 5, maxToolCalls 20, toolTimeoutMs 30000, maxToolOutputBytes 32768. maxOutputTokens and deadlineMs are not set by default. Exceeding a limit of the turn throws a LimitError with a code.
 - compaction: { maxInputTokens } shortens long conversations and is off by default. Set it to about 80% of the model's context window. done.messages is then the compacted conversation, and there is an additional event, compaction { summarized, beforeTokens, afterTokens }. Do not write your own code to cut or summarize the history.
-- loop: off by default. loop: {} makes the model write a contract, work, and verify its answer against the tool results before it is shown. Use it for tasks whose answer must be right, not for plain chat: it adds at least 2 model requests per task, and the answer arrives in one piece. Defaults become maxRounds 30 and maxToolCalls 100. Extra events: phase { phase }, contract { contract }, held-back { text, issues } (never show it as an answer). done also has outcome 'verified' | 'blocked' | 'answered' and evidence. Too many rejected drafts throw LimitError no_progress. Hooks for requirements, checks, and outside changes are in dist/loop/loop.d.ts.
+- loop: off by default. loop: {} makes the model write a contract, work, and verify its answer against the tool results before it is shown. Use it for tasks whose answer must be right, not for plain chat: it adds at least 2 model requests per task, and the answer arrives in one piece. Defaults become maxRounds 30 and maxToolCalls 100. Extra events: phase { phase }, contract { contract }, held-back { text, issues } (never show it as an answer). done also has outcome 'verified' | 'blocked' | 'answered' and evidence. If the request is unclear, the turn ends with questions to the user and outcome 'blocked' (loop.clarify: false turns this off). Too many rejected drafts throw LimitError no_progress. Hooks for requirements, checks, and outside changes are in dist/loop/loop.d.ts.
 - retry: by default, 2 retries if the model is overloaded and nothing has been emitted. Do not add your own retries.
 
 ## NOT included in this version

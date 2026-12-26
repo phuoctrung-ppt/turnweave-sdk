@@ -12,7 +12,7 @@ import { cutOutput, runTool } from './agent/tool-runner.ts'
 import { addUsage } from './agent/usage.ts'
 import { check, resolveLimits, resolveRetry, type Limits, type Retry } from './config/limits.ts'
 import type { Evidence, Loop, LoopPhase, TaskContract } from './loop/loop.ts'
-import { fallbackContract, readContract, readVerdict, smallTalkContract, withoutEcho } from './loop/protocol.ts'
+import { fallbackContract, readContract, readQuestions, readVerdict, smallTalkContract, withoutEcho } from './loop/protocol.ts'
 import { LOOP_LIMITS, Task, answered, isLoopState, questionOf, resolveKinds, say } from './loop/task.ts'
 import { AGENT_MESSAGES as MSG } from './messages/agent.ts'
 import { COMPACTION_MESSAGES } from './messages/compaction.ts'
@@ -433,10 +433,12 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
           ...(isError && { toolSuccess: false }),
         })
         if (task && outcome.finished) {
-          const call = outcome.finished
+          const { finished: call, durationMs } = outcome
           const effect = registry.get(name)?.effect ?? 'write'
           await abortable(
-            task.record({ call, effect, result: outcome.result }, signal, error => options.onToolError?.(error, structuredClone(call), context)),
+            task.record({ call, effect, result: outcome.result, durationMs }, signal, error =>
+              options.onToolError?.(error, structuredClone(call), context),
+            ),
             signal,
           )
         }
@@ -494,6 +496,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
 
     // ── Loop ────────────────────────────────────────────────
 
+    const clarify = loop?.clarify !== false
     let phase: LoopPhase | undefined
     function* enter(next: LoopPhase): Generator<GatewayEvent> {
       if (phase === next) return
@@ -503,7 +506,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
 
     /** Asks for JSON until `read` can make something of the reply. The tools stay in the request, because servers want them with a history that holds calls. */
     async function* control<T>(
-      next: Exclude<LoopPhase, 'executing'>,
+      next: Exclude<LoopPhase, 'executing' | 'clarifying'>,
       request: ModelMessage[],
       attempts: number,
       read: (text: string) => T | undefined,
@@ -524,19 +527,25 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
           problem = LOOP_MESSAGES.cutReply
         }
         if (attempt === attempts) return undefined
-        asked = say(answered(request, said), LOOP_MESSAGES.repair(next, problem, kinds))
+        asked = say(answered(request, said), LOOP_MESSAGES.repair(next, problem, kinds, clarify))
       }
     }
 
-    async function* prepare(loop: Loop<C>): AsyncGenerator<GatewayEvent, Task<C>> {
+    /** Returns the questions to the user when the work cannot begin. */
+    async function* prepare(loop: Loop<C>): AsyncGenerator<GatewayEvent, Task<C> | string> {
       const question = questionOf(messages)
       let contract = smallTalkContract(question)
       let fallback = false
       if (!contract) {
         if (maxInputTokens !== undefined) yield* shortenHistory(maxInputTokens)
         const names = specs.map(({ name }) => name)
-        const request = say(messages, LOOP_MESSAGES.prepare(kinds, names, loop.guidance?.preparing))
-        contract = yield* control('preparing', request, 2, text => readContract(text, kinds))
+        const request = say(messages, LOOP_MESSAGES.prepare(kinds, names, clarify, loop.guidance?.preparing))
+        const reply = yield* control('preparing', request, 2, text => {
+          const questions = clarify ? readQuestions(text) : undefined
+          return questions ?? readContract(text, kinds)
+        })
+        if (typeof reply === 'string') return reply
+        contract = reply
         fallback = !contract
         contract ??= fallbackContract(question)
       }
@@ -571,10 +580,28 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       return verdict.blocked ? 'blocked' : 'verified'
     }
 
+    /** Runs a failed check again after a change. True when the turn is over for now. */
+    async function* recheck(task: Task<C>): AsyncGenerator<GatewayEvent, boolean> {
+      if (toolCalls >= maxToolCalls) return false
+      const proposal = await abortable(task.takeRecheck(signal), signal)
+      return !!proposal && (yield* act([{ call: { id: `recheck_${crypto.randomUUID()}`, ...proposal } }], ''))
+    }
+
     if (resumed) {
       const asked = messages.reduce((text, message) => (message.role === 'assistant' ? message.content : text), '')
       if (yield* settle(resumed.calls, asked)) return
-    } else if (loop) task = yield* prepare(loop)
+      if (task && (yield* recheck(task))) return
+    } else if (loop) {
+      const prepared = yield* prepare(loop)
+      if (typeof prepared === 'string') {
+        yield* enter('clarifying')
+        yield { type: 'text-delta', text: prepared, round: rounds }
+        messages.push({ role: 'assistant', content: prepared })
+        yield { type: 'done', text: prepared, messages, usage: usage ?? {}, outcome: 'blocked', evidence: [] }
+        return
+      }
+      task = prepared
+    }
     for (;;) {
       signal.throwIfAborted()
       let answer: { text: string; round: number; providerState?: ProviderState; quiet: boolean } | undefined
@@ -607,6 +634,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
           if (quiet && text) yield { type: 'text-delta', text, round: rounds }
           if (rounds === maxRounds) throw new LimitError('max_rounds', MSG.roundLimit(maxRounds))
           if (yield* act(pending.map(toToolCall), text, providerState)) return
+          if (task && (yield* recheck(task))) return
           continue
         }
         if (task && quiet && !text.trim()) {

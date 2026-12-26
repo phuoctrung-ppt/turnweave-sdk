@@ -82,6 +82,19 @@ export function readContract(text: string, kinds: readonly TaskKind[]): TaskCont
   return { goal, taskKind: kind.name, criteria, steps }
 }
 
+const MOST_QUESTIONS = 3
+
+/** What the model has to ask before it can begin, as a text for the user. */
+export function readQuestions(text: string): string | undefined {
+  const questions = items(readObject(text)?.questions, 'q')?.filter(({ text }) => !NO_ISSUE.test(text))
+  if (!questions?.length) return undefined
+  if (questions.length === 1) return questions[0].text
+  return questions
+    .slice(0, MOST_QUESTIONS)
+    .map(({ text }, index) => `${index + 1}. ${text}`)
+    .join('\n')
+}
+
 /** For a model that writes none: the answer is measured by the request itself. */
 export function fallbackContract(question: string): TaskContract {
   const goal = question.trim().slice(0, LONGEST_GOAL) || 'Handle the request of the user'

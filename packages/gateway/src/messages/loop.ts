@@ -5,11 +5,11 @@ const names = (kinds: readonly TaskKind[]) => kinds.map(({ name }) => name).join
 const rules = (own?: string) => (own ? `\n${own.trim()}` : '')
 
 const FORMATS = {
-  preparing: (kinds: readonly TaskKind[]) => `{
+  preparing: (kinds: readonly TaskKind[], clarify: boolean) => `{
   "goal": "what the user wants",
   "taskKind": "${names(kinds)}",
   "criteria": [{ "id": "c1", "text": "observable acceptance criterion" }],
-  "steps": [{ "id": "s1", "text": "actionable step" }]
+  "steps": [{ "id": "s1", "text": "actionable step" }]${clarify ? ',\n  "questions": []' : ''}
 }`,
   verifying: () => `{
   "passed": true,
@@ -24,6 +24,10 @@ const FORMATS = {
 }`,
 }
 
+const CLARIFY = `
+- "questions" stays empty when you can begin, which is nearly always. Put a question there only when all of this is true: the request can mean different things, or lacks something only the user knows; the answer changes what has to be done; and no tool could find it out. Then the work does not begin, and the user sees the questions.
+- Never ask for permission, for a preference with an obvious default, or for what the user has already answered or left to you. At most three short questions, in the language of the user, with the choices when you know them.`
+
 export const LOOP_MESSAGES = {
   kindTaken: (name: string) => `loop.kinds: the kind "${name}" exists already`,
   invalidKind: 'loop.kinds: every kind needs a name and a description',
@@ -33,8 +37,8 @@ export const LOOP_MESSAGES = {
   unknownCheck: (name: string) => `loop.missingCheck asked for ${name}, which is not a tool of this gateway`,
   stateNeedsLoop: 'This state belongs to a turn with `loop`. Go on with it on a gateway that has the option',
 
-  prepare: (kinds: readonly TaskKind[], tools: readonly string[], own?: string) => `[Preparation]
-Read the last request of the user above and write a contract for it. This is not the answer.
+  prepare: (kinds: readonly TaskKind[], tools: readonly string[], clarify: boolean, own?: string) => `[Preparation]
+Read the last request of the user above, together with the conversation before it, and write a contract for it. This is not the answer.
 
 Kinds of task:
 ${list(kinds)}
@@ -43,10 +47,10 @@ Rules:
 - Choose the kind by what the user asks for now. Do not choose one that changes something when only information is wanted.
 - Criteria are what must be true of a good answer. Do not invent requirements.
 - Conversation and simple answers may have empty criteria and steps. Other kinds need both.
-- Do not call tools now. Available later: ${tools.join(', ') || 'none'}.${rules(own)}
+- Do not call tools now. Available later: ${tools.join(', ') || 'none'}.${clarify ? CLARIFY : ''}${rules(own)}
 
 Return only this JSON:
-${FORMATS.preparing(kinds)}`,
+${FORMATS.preparing(kinds, clarify)}`,
 
   execute: ({ goal, taskKind, criteria, steps }: TaskContract, own?: string) => `[Task contract]
 ${JSON.stringify({ goal, taskKind, criteria, steps })}
@@ -90,8 +94,8 @@ ${JSON.stringify({ contract })}
 Return only this JSON:
 ${FORMATS.reviewing()}`,
 
-  repair: (phase: Exclude<LoopPhase, 'executing'>, problem: string, kinds: readonly TaskKind[]) =>
-    `[Correction]\nYour last reply was ${problem}. Return only the JSON object, without any other text:\n${FORMATS[phase](kinds)}`,
+  repair: (phase: Exclude<LoopPhase, 'executing' | 'clarifying'>, problem: string, kinds: readonly TaskKind[], clarify: boolean) =>
+    `[Correction]\nYour last reply was ${problem}. Return only the JSON object, without any other text:\n${FORMATS[phase](kinds, clarify)}`,
   notJson: 'not the JSON that was asked for',
   empty: 'empty',
   noTools: 'a tool call, and there are no tools in this step',

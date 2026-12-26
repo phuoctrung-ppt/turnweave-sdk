@@ -59,7 +59,7 @@ async function work(steps: (Step | (() => Step))[], options: Partial<CodingLoopO
     model: 'm',
     provider,
     ...codingAgent({ workspaceRoot: root, mode: 'auto' }),
-    loop: codingLoop({ workspaceRoot: root, ...options }),
+    loop: codingLoop({ workspaceRoot: root, mode: 'auto', ...options }),
   })
   const events: GatewayEvent[] = []
   for await (const event of ai.stream({ messages: [{ role: 'user', content: 'Do it' }], context: undefined })) events.push(event)
@@ -69,6 +69,12 @@ async function work(steps: (Step | (() => Step))[], options: Partial<CodingLoopO
   return {
     done,
     verifications,
+    /** Who asked for each command: the model, or the gateway with a check that was missing or had failed. */
+    askedBy: done.messages.flatMap(message =>
+      message.role === 'assistant'
+        ? (message.toolCalls ?? []).filter(({ name }) => name === 'run_command').map(({ id }) => id.split(/[_\d]/)[0])
+        : [],
+    ),
     phases: events.flatMap(event => (event.type === 'phase' ? [event.phase] : [])),
     held: events.flatMap(event => (event.type === 'held-back' ? [event.issues] : [])),
     evidence: done.evidence!.map(({ kind, name, passed }) => (kind === 'check' ? `${name}: ${passed}` : kind)),
@@ -82,6 +88,24 @@ describe.skipIf(process.platform === 'win32')('codingLoop', () => {
     expect(evidence).toEqual(['change', 'change', 'npm test: true'])
     expect(done).toMatchObject({ text: 'Really fixed', outcome: 'verified' })
     expect(verifications).toBe(1)
+  })
+
+  it('runs a failed check again right after the change, when nobody has to be asked', async () => {
+    const steps = [run('npm test'), set(3), set(2), 'Fixed']
+    expect(await work(steps)).toMatchObject({ askedBy: ['call', 'recheck', 'recheck'], evidence: ['change', 'change', 'npm test: true'], held: [] })
+    for (const options of [{ mode: 'ask' }, { recheck: false }, { permissions: { deny: ['run_command:npm test'] } }] as const) {
+      put('src/a.js', 'module.exports = 1\n')
+      expect((await work(steps, options)).askedBy).toEqual(['call', 'check'])
+    }
+    put('src/a.js', 'module.exports = 1\n')
+    const allowed = await work(steps, { mode: 'ask', permissions: { allow: ['run_command:npm test'] } })
+    expect(allowed.askedBy).toEqual(['call', 'recheck', 'recheck'])
+  })
+
+  it('does not run a check again that rewrites files', async () => {
+    put('src/a.js', 'module.exports = 1\n')
+    const { askedBy } = await work([run('npm test -- --fix'), set(2), 'Fixed'])
+    expect(askedBy).toEqual(['call', 'check'])
   })
 
   it('takes a check that the model ran, but not one with a pipe', async () => {

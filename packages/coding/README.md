@@ -101,21 +101,24 @@ import { codingAgent, codingLoop } from '@turnweave/coding'
 const ai = createGateway({
   model,
   provider,
-  ...codingAgent({ workspaceRoot: '/repo', approve }),
-  loop: codingLoop({ workspaceRoot: '/repo' }),
+  ...codingAgent({ workspaceRoot: '/repo', approve, mode, permissions }),
+  loop: codingLoop({ workspaceRoot: '/repo', mode, permissions }),
 })
 ```
 
 - **Changed code must pass a check.** Tests, linters, type checks, and builds count, such as `npm test`, `npx tsc --noEmit`, `pytest`, or `cargo test`. A command with a pipe, `;`, or `||` does not count, because it can hide a failure.
 - **If the model forgets the check, the SDK runs it.** It goes through `authorize`, so your `mode`, rules, and `approve` still apply. After another change, earlier checks no longer count.
+- **A failed check runs again after the next change**, so that the model gets the new result without asking for it. This happens only if `mode` or `permissions` allow the command without a prompt, the check took at most 30 seconds, and it does not rewrite files (`--fix`, `-u`).
 - Changes to documentation only (`.md`, `.txt`, and so on) need no check. Neither does a project in which no check command is found.
 - A command counts as a change only if the content of a file changed. Files excluded by `.gitignore` and build output are ignored. In a workspace with more than 20,000 files, every command that is not a check counts as a change.
 
-| Option          | Default                | Description                                                                                                                                                       |
-| --------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `workspaceRoot` | Required               | The same directory as for `codingAgent`, or a synchronous function `(context) => directory`                                                                       |
-| `check`         | `detectCheckCommand()` | The command that checks the project. `false` turns the duty off, which you need if the agent has no `run_command`. Also accepts a function `(context) => command` |
-| `review`        | `false`                | Adds a second look at changed code, which costs another model request                                                                                             |
+| Option                                           | Default                | Description                                                                                                                                                       |
+| ------------------------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspaceRoot`                                  | Required               | The same directory as for `codingAgent`, or a synchronous function `(context) => directory`                                                                       |
+| `check`                                          | `detectCheckCommand()` | The command that checks the project. `false` turns the duty off, which you need if the agent has no `run_command`. Also accepts a function `(context) => command` |
+| `review`                                         | `false`                | Adds a second look at changed code, which costs another model request                                                                                             |
+| `recheck`                                        | `true`                 | Runs a failed check again after a change, as described above                                                                                                      |
+| `mode`, `permissions`, `tools`, `extensionNames` | As for `codingAgent`   | Pass the same values. They decide whether a failed check may run again without a prompt                                                                           |
 
 `detectCheckCommand(root)` finds the `typecheck` and `test` scripts of `package.json`, or else `cargo test` or `go test ./...`. `isCheckCommand(command, cwd)` tells whether a command counts as a check. Events, outcomes, and costs are described under "Verified answers" in the SDK guide.
 
