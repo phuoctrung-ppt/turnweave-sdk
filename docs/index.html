@@ -1208,7 +1208,8 @@ Test with a fake provider: an answer without evidence is held back, a verified o
 <p><strong>The model does not have the last word.</strong> The SDK rejects a pass that cites no evidence, cites evidence that is out of date, or skips a criterion. The draft then goes back to the model with the reasons. After three drafts in a row without new work, the turn ends with a <code>LimitError</code> whose code is <code>no_progress</code>.</p>
 <p>A change makes earlier lookups and checks out of date. A failed call is not evidence. When the same call keeps returning the same result, the model is reminded, and later the call is refused once.</p>
 <h2 id="loop-outcome">Outcome</h2>
-<div class="table"><table><thead><tr><th><code>done.outcome</code></th><th>Meaning</th></tr></thead><tbody>
+<p><code>done.outcome</code> says how far you can rely on the answer:</p>
+<div class="table"><table><thead><tr><th>Value</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>verified</code></td><td>The answer holds against the contract and the evidence</td></tr>
 <tr><td><code>blocked</code></td><td>The answer claims no result: it asks the user for something, or says what prevents the task</td></tr>
 <tr><td><code>answered</code></td><td>Small talk or a simple answer without tools, so there was nothing to verify</td></tr>
