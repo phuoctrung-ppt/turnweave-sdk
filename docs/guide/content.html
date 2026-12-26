@@ -348,6 +348,63 @@ Test with a low maxInputTokens and a fake provider: the turn completes, and the 
 <p>To display context usage, call <code>await ai.contextUsage({ messages, context, totalTokens })</code>. It returns the tokens used by the prompt, each tool, the conversation, tool calls, and tool results, without calling the model. <code>totalTokens</code> is optional and is the number that the provider last reported. The split between the parts is an estimate.</p>
 </page>
 
+<page id="loop" group="Build" title="Verified answers" nav="Verified answers">
+<lead>With <code>loop</code>, the model plans the task, works on it, and has its answer checked against what the tools really returned before the user sees it.</lead>
+<agent>
+First read the API and "Mandatory rules" sections of node_modules/@turnweave/gateway/docs/agent-prompt.md, and node_modules/@turnweave/gateway/dist/loop/loop.d.ts.
+
+Then turn on the loop for <the assistant whose answers must be right>.
+
+- Start with loop: {}. Keep it off for plain question-and-answer chat, because it adds model requests to every task.
+- Show the phase events as a status. Do not show the text of held-back as an answer.
+- If a tool tests something, report it as a check in evidence, and require it in requirements after a change.
+- If other people can change the same data, implement sourceVersion with a version number or a hash.
+- Handle LimitError with the code no_progress, and log the last held-back event.
+
+Test with a fake provider: an answer without evidence is held back, a verified one is shown, and a suspended turn resumes with the same contract.
+</agent>
+<pre><code>const ai = createGateway({ model, provider, tools, authorize, loop: {} })
+
+const result = await ai.run({ messages, context })
+if (result.type === 'done') console.log(result.outcome, result.evidence)</code></pre>
+<h2>What happens in a turn</h2>
+<table><thead><tr><th>Phase</th><th>What the model does</th></tr></thead><tbody>
+<tr><td><code>preparing</code></td><td>Writes a contract: goal, kind of task, acceptance criteria, and steps. Greetings skip this</td></tr>
+<tr><td><code>executing</code></td><td>Calls tools and drafts an answer. The SDK records each call as evidence</td></tr>
+<tr><td><code>verifying</code></td><td>Judges the draft against every criterion, and names the evidence for it</td></tr>
+<tr><td><code>reviewing</code></td><td>Looks for missed requirements and side effects. Only if you require it</td></tr>
+</tbody></table>
+<p><strong>The model does not have the last word.</strong> The SDK rejects a pass that cites no evidence, cites evidence that is out of date, or skips a criterion. The draft then goes back to the model with the reasons. After three drafts in a row without new work, the turn ends with a <code>LimitError</code> whose code is <code>no_progress</code>.</p>
+<p>A change makes earlier lookups and checks out of date. A failed call is not evidence. When the same call keeps returning the same result, the model is reminded, and later the call is refused once.</p>
+<h2>Outcome</h2>
+<table><thead><tr><th><code>done.outcome</code></th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>verified</code></td><td>The answer holds against the contract and the evidence</td></tr>
+<tr><td><code>blocked</code></td><td>The answer claims no result: it asks the user for something, or says what prevents the task</td></tr>
+<tr><td><code>answered</code></td><td>Small talk or a simple answer without tools, so there was nothing to verify</td></tr>
+</tbody></table>
+<h2>Requiring a check</h2>
+<p>Tell the SDK which tool tests the result, and when a passed test is required. If an answer lacks only that check, the SDK can run it without asking the model.</p>
+<pre><code>loop: {
+  requirements: (contract, { changed }) =&gt; ({ check: changed, review: changed }),
+  evidence: (call, result) =&gt;
+    call.name === 'run_tests'
+      ? { kind: 'check', name: 'tests', passed: !result.isError }
+      : undefined,
+  missingCheck: () =&gt; ({ name: 'run_tests', arguments: {} }),
+}</code></pre>
+<h2>Options</h2>
+<table><thead><tr><th>Option</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>requirements</code></td><td>Adds duties to an answer: <code>verify</code>, <code>observation</code>, <code>check</code>, <code>review</code>. It cannot remove one</td></tr>
+<tr><td><code>evidence</code></td><td>Says what a call showed: <code>observation</code>, <code>change</code>, <code>check</code>, or <code>nothing</code>. By default, a successful <code>read</code> tool is an observation and a <code>write</code> tool is a change</td></tr>
+<tr><td><code>missingCheck</code></td><td>A call for the SDK to make when only the check is missing. It still goes through <code>authorize</code></td></tr>
+<tr><td><code>sourceVersion</code></td><td>Names the current state of your data. If someone else changes it during the turn, earlier evidence no longer counts</td></tr>
+<tr><td><code>kinds</code>, <code>guidance</code></td><td>More kinds of task, and your own rules for each phase</td></tr>
+<tr><td><code>maxRejections</code></td><td>Drafts held back in a row before the turn ends. Default: 3</td></tr>
+</tbody></table>
+<div class="warn"><p><strong>Expect more model requests and a later answer.</strong> A task needs at least two more requests, and its answer arrives in one piece after the verification. The verifier is the same model, so <code>verified</code> means supported by evidence, not guaranteed to be right.</p></div>
+<p>The contract and the evidence are part of <code>state</code>, so a paused turn resumes in any process. Resume it on a gateway that also has <code>loop</code>. The prompts of the loop and the rejected drafts never appear in <code>done.messages</code>.</p>
+</page>
+
 <page id="create-gateway" group="Reference" title="<code>createGateway</code>" nav="createGateway">
 <lead>Creates the gateway. Call it once at startup and share it between all users.</lead>
 <agent>
@@ -370,6 +427,7 @@ Review how this project calls createGateway. Report first, and wait for my OK be
 <tr><td><code>authorize</code>, <code>beforeTool</code>, <code>afterTool</code>, <code>onToolError</code></td><td>None</td><td>See <a href="#override">Controlling tool calls</a></td></tr>
 <tr><td><code>onCheckpoint</code></td><td>None. Recommended with <code>write</code> tools</td><td>Saves the turn before and after each tool that writes. See <a href="#checkpoint">Preventing duplicate writes</a></td></tr>
 <tr><td><code>compaction</code></td><td>Off</td><td>Shortens long conversations. See <a href="#long">Long conversations</a></td></tr>
+<tr><td><code>loop</code></td><td>Off</td><td>Plans tasks and verifies answers. See <a href="#loop">Verified answers</a></td></tr>
 <tr><td><code>limits</code></td><td>See <a href="#bounds">Limits and retries</a></td><td>Number of rounds and tool calls, time, and output size</td></tr>
 <tr><td><code>retry</code></td><td>2 retries</td><td>Retries when the model is overloaded. Set <code>false</code> to disable</td></tr>
 </tbody></table>
@@ -409,7 +467,10 @@ const { text, messages: next, usage } = await ai.run({
 <tr><td><code>tool-result</code></td><td><code>id</code>, <code>name</code>, <code>ok</code>, <code>data</code></td><td>Clear the status. <code>data</code> is what the tool returned for the UI</td></tr>
 <tr><td><code>usage</code></td><td><code>usage</code></td><td>Tokens reported by the provider. May be emitted several times. The total is in <code>done</code></td></tr>
 <tr><td><code>compaction</code></td><td><code>summarized</code>, <code>beforeTokens</code>, <code>afterTokens</code></td><td>The history has been compacted. Only emitted if <code>compaction</code> is on</td></tr>
-<tr><td><code>done</code></td><td><code>text</code>, <code>messages</code>, <code>usage</code></td><td>The turn is complete. Save <code>messages</code> for the next turn</td></tr>
+<tr><td><code>phase</code></td><td><code>phase</code></td><td>Show what the turn is doing. This and the next two are only emitted with <a href="#loop"><code>loop</code></a></td></tr>
+<tr><td><code>contract</code></td><td><code>contract</code></td><td>How the model understood the task: goal, criteria, and steps</td></tr>
+<tr><td><code>held-back</code></td><td><code>text</code>, <code>issues</code></td><td>A draft that did not pass. For your logs, not an answer</td></tr>
+<tr><td><code>done</code></td><td><code>text</code>, <code>messages</code>, <code>usage</code></td><td>The turn is complete. Save <code>messages</code> for the next turn. With <code>loop</code>, also <code>outcome</code> and <code>evidence</code></td></tr>
 <tr><td><code>suspended</code></td><td><code>text</code>, <code>messages</code>, <code>usage</code>, <code>state</code>, <code>pending</code></td><td>Emitted instead of <code>done</code> when the turn waits for the user. See <a href="#approval">Waiting for user approval</a></td></tr>
 </tbody></table>
 <p>On failure, the <code>for await</code> loop throws, and neither <code>done</code> nor <code>suspended</code> is emitted.</p>
@@ -516,7 +577,7 @@ Test every case with a fake provider that throws.
 <tr><td><code>ToolConfigError</code></td><td>Invalid tool or <code>overrides</code>, reported at startup</td><td>Check <code>code</code> and <code>tool</code></td></tr>
 <tr><td><code>TypeError</code></td><td><code>messages</code> is empty, contains a <code>system</code> message, or has unpaired tool calls and results</td><td>Check how you save and shorten the history</td></tr>
 <tr><td><code>ProviderError</code></td><td>The model refused, is still overloaded after the retries, or the stream is corrupt</td><td>Check <code>code</code>, <code>status</code>, and <code>retryAfterMs</code>. <code>context_exceeded</code> means that the conversation is too long: turn on <a href="#long"><code>compaction</code></a> or lower its limit</td></tr>
-<tr><td><code>LimitError</code></td><td>A limit of the turn was exceeded, or the model keeps repeating itself</td><td>Check <code>code</code>: <code>max_rounds</code>, <code>max_tool_calls</code>, <code>max_output_tokens</code>, <code>deadline</code>, or <code>repetition</code></td></tr>
+<tr><td><code>LimitError</code></td><td>A limit of the turn was exceeded, or the model keeps repeating itself</td><td>Check <code>code</code>: <code>max_rounds</code>, <code>max_tool_calls</code>, <code>max_output_tokens</code>, <code>deadline</code>, <code>repetition</code>, or <code>no_progress</code></td></tr>
 <tr><td><code>AbortError</code></td><td>You aborted <code>signal</code></td><td>Ignore it</td></tr>
 </tbody></table>
 <p>Tool failures are not in this table: the turn continues, and the error goes to <code>onToolError</code>.</p>

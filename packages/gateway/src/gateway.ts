@@ -1,4 +1,4 @@
-import type { ModelMessage, ModelRequest, ModelUsage, ProviderAdapter, ProviderState } from './contracts/model.ts'
+import { ProviderError, type ModelMessage, type ModelRequest, type ModelUsage, type ProviderAdapter, type ProviderState } from './contracts/model.ts'
 import { abortable, sleep, timeLimit, untilAborted } from './agent/abortable.ts'
 import { TokenEstimate, budget, sizeOf, split, transcript, withSummary, type Compaction } from './agent/compaction.ts'
 import { contextUsage as measure, type ContextUsage } from './agent/context-usage.ts'
@@ -11,8 +11,12 @@ import { appendToolDelta, toToolCall, type PendingToolCall } from './agent/tool-
 import { cutOutput, runTool } from './agent/tool-runner.ts'
 import { addUsage } from './agent/usage.ts'
 import { check, resolveLimits, resolveRetry, type Limits, type Retry } from './config/limits.ts'
+import type { Evidence, Loop, LoopPhase, TaskContract } from './loop/loop.ts'
+import { fallbackContract, readContract, readVerdict, smallTalkContract, withoutEcho } from './loop/protocol.ts'
+import { LOOP_LIMITS, Task, answered, isLoopState, questionOf, resolveKinds, say } from './loop/task.ts'
 import { AGENT_MESSAGES as MSG } from './messages/agent.ts'
 import { COMPACTION_MESSAGES } from './messages/compaction.ts'
+import { LOOP_MESSAGES } from './messages/loop.ts'
 import { createRegistry } from './tools/registry.ts'
 import type { ClientTool, Tool, ToolHooks, ToolOverride } from './tools/tool.ts'
 
@@ -32,6 +36,12 @@ export type GatewayEvent =
   | { type: 'compaction'; summarized: boolean; beforeTokens: number; afterTokens: number }
   /** As the provider reports it, possibly several times per round, but not for a summary. The total stands in `done`. */
   | { type: 'usage'; usage: ModelUsage }
+  /** Only with `loop`: what the turn does from now on. */
+  | { type: 'phase'; phase: LoopPhase }
+  /** Only with `loop`: how the model understood the request. */
+  | { type: 'contract'; contract: TaskContract }
+  /** Only with `loop`: an answer that is not shown, and why. The model goes on, unless there were too many. */
+  | { type: 'held-back'; text: string; issues: string[] }
   /**
    * Instead of `done`: the turn waits for a person or a client. Store `state`, end the request, and go on with `{ state, decisions }` when
    * the answers are there, in any process. Calls that stand behind an open one wait too, so that everything runs in the order of the model.
@@ -63,6 +73,13 @@ export type GatewayEvent =
       messages: ModelMessage[]
       /** Of all rounds together, and of summaries. Input or output tokens are missing when a round did not report them. */
       usage: ModelUsage
+      /**
+       * Only with `loop`. `verified`: the answer holds against contract and evidence. `blocked`: it claims no result, but asks for something
+       * or says what prevents the task. `answered`: there was nothing to verify.
+       */
+      outcome?: 'verified' | 'blocked' | 'answered'
+      /** Only with `loop`: the calls that the answer may rest on. */
+      evidence?: Evidence[]
     }
 
 export type GatewayResult = Extract<GatewayEvent, { type: 'done' | 'suspended' }>
@@ -82,7 +99,13 @@ export interface GatewayOptions<C> extends ToolHooks<C> {
    * with the reason `unknown-outcome`. Drop the state at the end of the turn, `suspended` has one of its own. Unset: nothing of the kind.
    */
   onCheckpoint?(state: RunState, ctx: C, signal: AbortSignal): Promise<void>
+  /** With `loop` the defaults are 30 rounds, which count the requests of every phase, and 100 tool calls. */
   limits?: Limits
+  /**
+   * Makes the model plan, work, and prove its answer before the user sees it. Costs at least two more requests for each task, and the text of
+   * the answer comes in one piece. Unset: the first answer is the answer.
+   */
+  loop?: Loop<C>
   /** Keeps long conversations within the context window of the model. Unset: the history is sent as it is, however long. */
   compaction?: Compaction<C>
   /** `false` turns it off. */
@@ -157,9 +180,18 @@ interface Reply {
   providerState?: ProviderState
 }
 
+/** The model wrote too much, or the same without end. */
+const wasCut = (error: unknown): error is LimitError =>
+  error instanceof LimitError && (error.code === 'max_output_tokens' || error.code === 'repetition')
+
 export function createGateway<C = undefined>(options: GatewayOptions<C>): Gateway<C> {
-  const { model, provider, instructions, tools = [], overrides = {}, compaction } = options
-  const limits = resolveLimits({ ...options.limits, maxRounds: options.limits?.maxRounds ?? options.maxRounds })
+  const { model, provider, instructions, tools = [], overrides = {}, compaction, loop } = options
+  const kinds = loop ? resolveKinds(loop) : []
+  const limits = resolveLimits({
+    ...options.limits,
+    maxRounds: options.limits?.maxRounds ?? options.maxRounds ?? (loop && LOOP_LIMITS.maxRounds),
+    maxToolCalls: options.limits?.maxToolCalls ?? (loop && LOOP_LIMITS.maxToolCalls),
+  })
   const { maxRounds, maxToolCalls, maxOutputTokens, maxToolOutputBytes, toolTimeoutMs, deadlineMs } = limits
   const retry = resolveRetry(options.retry ?? {})
   if (compaction && typeof compaction.maxInputTokens !== 'function') check(COMPACTION_MESSAGES.invalidMaximum, compaction.maxInputTokens, 1)
@@ -206,11 +238,12 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     return reply
   }
 
-  /** Reads a reply, from a new request when one failed before the host saw anything of it. */
+  /** Reads a reply, from a new request when one failed before the host saw anything of it. `quiet`: without the text. */
   async function* requestReply(
     asked: Pick<ModelRequest, 'messages' | 'tools' | 'maxOutputTokens'>,
     round: number,
     signal: AbortSignal,
+    quiet = false,
   ): AsyncGenerator<GatewayEvent, Reply> {
     for (let attempt = 0; ; attempt++) {
       const events = readReply(asked, round, signal)
@@ -219,6 +252,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
         for (;;) {
           const next = await events.next()
           if (next.done) return next.value
+          if (quiet && next.value.type === 'text-delta') continue
           shown = true
           yield next.value
         }
@@ -298,6 +332,12 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     const resumed = 'state' in input ? { state: input.state, calls: applyDecisions(input.state, input.decisions) } : undefined
     let messages = structuredClone([...('state' in input ? input.state.messages : input.messages)])
     if (!resumed) assertHistory(messages)
+    if (resumed?.state.loop) {
+      if (!loop) throw new TypeError(LOOP_MESSAGES.stateNeedsLoop)
+      if (!isLoopState(resumed.state.loop, kinds)) throw new TypeError(MSG.brokenState)
+    }
+    // A turn that began without a loop ends without one.
+    let task = loop && resumed?.state.loop && new Task(structuredClone(resumed.state.loop), loop, kinds, context, specs.length > 0)
     const runId = resumed?.state.runId ?? crypto.randomUUID()
     let { rounds, toolCalls } = resumed?.state.used ?? { rounds: 0, toolCalls: 0 }
     if (resumed && rounds >= maxRounds) throw new LimitError('max_rounds', MSG.roundLimit(maxRounds))
@@ -305,7 +345,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     const system = await systemMessages(context, signal)
     const maxInputTokens = typeof compaction?.maxInputTokens === 'function' ? compaction.maxInputTokens(context) : compaction?.maxInputTokens
     if (maxInputTokens !== undefined) check(COMPACTION_MESSAGES.invalidMaximum, maxInputTokens, 1)
-    const fixed = sizeOf(system, specs)
+    const overhead = sizeOf(system, specs)
     const estimate = new TokenEstimate()
     const seen = new Set(resumed && messages.flatMap(message => (message.role === 'assistant' ? (message.toolCalls?.map(({ id }) => id) ?? []) : [])))
     let usage = resumed?.state.usage
@@ -313,6 +353,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
 
     /** Whatever goes wrong with the summary, the turn goes on: the request may still be short enough. */
     async function* shortenHistory(max: number): AsyncGenerator<GatewayEvent> {
+      const fixed = overhead + (task ? sizeOf(task.toWork(messages)) - sizeOf(messages) : 0)
       const size = fixed + sizeOf(messages)
       const beforeTokens = estimate.of(size)
       if (beforeTokens <= max) return
@@ -341,12 +382,13 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     }
 
     const stateWith = (calls: OpenCall[]): RunState => ({
-      schemaVersion: 1,
+      schemaVersion: task ? 2 : 1,
       runId,
       messages,
       calls,
       used: { rounds, toolCalls },
       usage: { ...usage },
+      ...(task && { loop: task.state }),
     })
     const save = async (calls: OpenCall[]) => {
       await options.onCheckpoint?.(structuredClone(stateWith(calls)), context, signal)
@@ -360,6 +402,11 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
         const rest = steps.slice(index + 1)
         if (step.untouched) yield { type: 'tool-call', id, name }
         signal.throwIfAborted()
+        if (task && !calls.length) await abortable(task.sourceChanged(signal), signal)
+        if (task && step.untouched && !step.refused) {
+          const reason = await task.withdraw(step)
+          if (reason) step.refused = { content: reason, isError: true }
+        }
         const outcome = await runTool(
           {
             registry,
@@ -385,6 +432,14 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
           content: cutOutput(content, maxToolOutputBytes),
           ...(isError && { toolSuccess: false }),
         })
+        if (task && outcome.finished) {
+          const call = outcome.finished
+          const effect = registry.get(name)?.effect ?? 'write'
+          await abortable(
+            task.record({ call, effect, result: outcome.result }, signal, error => options.onToolError?.(error, structuredClone(call), context)),
+            signal,
+          )
+        }
         // Nothing is open before this call, or it would not have run.
         if (outcome.wrote) await abortable(save(rest), signal)
         yield { type: 'tool-result', id, name, ok: !isError, ...(data !== undefined && { data }) }
@@ -405,30 +460,20 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       return true
     }
 
-    if (resumed) {
-      const asked = messages.reduce((text, message) => (message.role === 'assistant' ? message.content : text), '')
-      if (yield* settle(resumed.calls, asked)) return
-    }
-    for (let round = rounds + 1; round <= maxRounds; round++) {
-      rounds = round
+    /** One request to the model, counted as a round. */
+    async function* ask(request: ModelMessage[], quiet: boolean): AsyncGenerator<GatewayEvent, Reply> {
       signal.throwIfAborted()
-      if (maxInputTokens !== undefined) yield* shortenHistory(maxInputTokens)
-      const reply = yield* requestReply(
-        { messages: [...system, ...messages], tools: specs, ...(maxOutputTokens !== undefined && { maxOutputTokens }) },
-        round,
-        signal,
-      )
-      const { text, providerState } = reply
-      estimate.learn(fixed + sizeOf(messages), reply.usage.inputTokens)
+      if (rounds >= maxRounds) throw new LimitError('max_rounds', MSG.roundLimit(maxRounds))
+      rounds++
+      const asked = { messages: [...system, ...request], tools: specs, ...(maxOutputTokens !== undefined && { maxOutputTokens }) }
+      const reply = yield* requestReply(asked, rounds, signal, quiet)
+      estimate.learn(overhead + sizeOf(request), reply.usage.inputTokens)
       usage = addUsage(usage, reply.usage)
-      if (!reply.pending.length) {
-        // Some providers refuse a history that holds an empty answer.
-        if (text || providerState) messages.push({ role: 'assistant', content: text, ...(providerState && { providerState }) })
-        yield { type: 'done', text, messages, usage }
-        return
-      }
-      if (round === maxRounds) throw new LimitError('max_rounds', MSG.roundLimit(maxRounds))
-      const calls = reply.pending.map(toToolCall)
+      return reply
+    }
+
+    /** Takes over the calls of a reply and runs them. True when the turn is over for now. */
+    async function* act(calls: ReturnType<typeof toToolCall>[], text: string, providerState?: ProviderState): AsyncGenerator<GatewayEvent, boolean> {
       for (const { call } of calls) {
         // Results could not be told apart.
         if (!call.id || seen.has(call.id)) throw new Error('Invalid or repeated call ID')
@@ -444,7 +489,152 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       }))
       const writes = steps.some(({ name, refused }) => !refused && registry.get(name)?.effect === 'write' && registry.get(name)?.execute)
       if (writes) await abortable(save(steps), signal)
-      if (yield* settle(steps, text)) return
+      return yield* settle(steps, text)
+    }
+
+    // ── Loop ────────────────────────────────────────────────
+
+    let phase: LoopPhase | undefined
+    function* enter(next: LoopPhase): Generator<GatewayEvent> {
+      if (phase === next) return
+      phase = next
+      yield { type: 'phase', phase }
+    }
+
+    /** Asks for JSON until `read` can make something of the reply. The tools stay in the request, because servers want them with a history that holds calls. */
+    async function* control<T>(
+      next: Exclude<LoopPhase, 'executing'>,
+      request: ModelMessage[],
+      attempts: number,
+      read: (text: string) => T | undefined,
+    ): AsyncGenerator<GatewayEvent, T | undefined> {
+      yield* enter(next)
+      let asked = request
+      for (let attempt = 1; ; attempt++) {
+        let problem: string
+        let said = ''
+        try {
+          const reply = yield* ask(asked, true)
+          said = reply.text
+          const value = reply.pending.length ? undefined : read(said)
+          if (value !== undefined) return value
+          problem = reply.pending.length ? LOOP_MESSAGES.noTools : said.trim() ? LOOP_MESSAGES.notJson : LOOP_MESSAGES.empty
+        } catch (error) {
+          if (!wasCut(error)) throw error
+          problem = LOOP_MESSAGES.cutReply
+        }
+        if (attempt === attempts) return undefined
+        asked = say(answered(request, said), LOOP_MESSAGES.repair(next, problem, kinds))
+      }
+    }
+
+    async function* prepare(loop: Loop<C>): AsyncGenerator<GatewayEvent, Task<C>> {
+      const question = questionOf(messages)
+      let contract = smallTalkContract(question)
+      let fallback = false
+      if (!contract) {
+        if (maxInputTokens !== undefined) yield* shortenHistory(maxInputTokens)
+        const names = specs.map(({ name }) => name)
+        const request = say(messages, LOOP_MESSAGES.prepare(kinds, names, loop.guidance?.preparing))
+        contract = yield* control('preparing', request, 2, text => readContract(text, kinds))
+        fallback = !contract
+        contract ??= fallbackContract(question)
+      }
+      yield { type: 'contract', contract: structuredClone(contract) }
+      const started = Task.start(contract, fallback, loop, kinds, context, specs.length > 0)
+      await abortable(started.sourceChanged(signal), signal)
+      return started
+    }
+
+    function* holdBack(task: Task<C>, text: string, issues: string[]): Generator<GatewayEvent> {
+      yield { type: 'held-back', text, issues }
+      if (task.reject(text, issues)) throw new LimitError('no_progress', MSG.noProgress(task.state.rejections))
+    }
+
+    /** Decides on an answer that nobody has seen. Undefined when it is held back. */
+    async function* judge(task: Task<C>, text: string): AsyncGenerator<GatewayEvent, 'verified' | 'blocked' | undefined> {
+      const changed = async () => await abortable(task.sourceChanged(signal), signal)
+      if (await changed()) return yield* holdBack(task, text, [LOOP_MESSAGES.sourceChanged])
+      const needs = task.requirements()
+      const unmet = task.unmet(needs)
+      const unusable = (next: LoopPhase) => new ProviderError('invalid_stream', LOOP_MESSAGES.invalidReply(next), true)
+      const verdict = yield* control('verifying', task.toVerify(messages, text, needs, unmet), 3, readVerdict)
+      if (!verdict) throw unusable('verifying')
+      let issues = task.judge(verdict, needs, unmet)
+      if (!issues.length && !verdict.blocked && needs.review) {
+        const review = yield* control('reviewing', task.toReview(messages, text), 3, readVerdict)
+        if (!review) throw unusable('reviewing')
+        issues = review.issues
+      }
+      if (!issues.length && (await changed())) issues = [LOOP_MESSAGES.sourceChanged]
+      if (issues.length) return yield* holdBack(task, text, issues)
+      return verdict.blocked ? 'blocked' : 'verified'
+    }
+
+    if (resumed) {
+      const asked = messages.reduce((text, message) => (message.role === 'assistant' ? message.content : text), '')
+      if (yield* settle(resumed.calls, asked)) return
+    } else if (loop) task = yield* prepare(loop)
+    for (;;) {
+      signal.throwIfAborted()
+      let answer: { text: string; round: number; providerState?: ProviderState; quiet: boolean } | undefined
+      if (task?.state.check) {
+        // The check that the answer lacked has run. If it passed, the answer may stand as it is.
+        const { draft, round } = task.state.check
+        delete task.state.check
+        const unmet = task.unmet()
+        if (unmet.length) yield* holdBack(task, draft, unmet)
+        else answer = { text: draft, round, quiet: true }
+      }
+      if (!answer) {
+        if (task) yield* enter('executing')
+        if (maxInputTokens !== undefined) yield* shortenHistory(maxInputTokens)
+        // Without a duty there is nothing to hold back, so the text may be read as it comes.
+        const quiet = !!task?.requirements().verify
+        const request = task ? task.toWork(messages) : messages
+        if (task) task.state.hints = []
+        let reply: Reply
+        try {
+          reply = yield* ask(request, quiet)
+        } catch (error) {
+          if (!task || !quiet || !wasCut(error)) throw error
+          yield* holdBack(task, '', [error.code === 'repetition' ? LOOP_MESSAGES.repetition : LOOP_MESSAGES.cutAnswer])
+          continue
+        }
+        const { pending, providerState } = reply
+        const text = quiet ? withoutEcho(reply.text) : reply.text
+        if (pending.length) {
+          if (quiet && text) yield { type: 'text-delta', text, round: rounds }
+          if (rounds === maxRounds) throw new LimitError('max_rounds', MSG.roundLimit(maxRounds))
+          if (yield* act(pending.map(toToolCall), text, providerState)) return
+          continue
+        }
+        if (task && quiet && !text.trim()) {
+          yield* holdBack(task, reply.text, [reply.text.trim() ? LOOP_MESSAGES.echoed : LOOP_MESSAGES.emptyAnswer])
+          continue
+        }
+        answer = { text, round: rounds, quiet, ...(text === reply.text && providerState && { providerState }) }
+      }
+      const { text, round, quiet, providerState } = answer
+      let outcome: 'verified' | 'blocked' | 'answered' = 'answered'
+      if (task && quiet) {
+        const proposal = task.proposeCheck(task.unmet())
+        if (proposal) {
+          if (!registry.has(proposal.name)) throw new TypeError(LOOP_MESSAGES.unknownCheck(proposal.name))
+          const call = { id: `check_${crypto.randomUUID()}`, ...proposal }
+          task.state.check = { callId: call.id, draft: text, round }
+          if (yield* act([{ call }], '')) return
+          continue
+        }
+        const verdict = yield* judge(task, text)
+        if (!verdict) continue
+        outcome = verdict
+        yield { type: 'text-delta', text, round }
+      }
+      // Some providers refuse a history that holds an empty answer.
+      if (text || providerState) messages.push({ role: 'assistant', content: text, ...(providerState && { providerState }) })
+      yield { type: 'done', text, messages, usage: usage ?? {}, ...(task && { outcome, evidence: task.state.evidence }) }
+      return
     }
   }
 

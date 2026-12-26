@@ -2,14 +2,14 @@
 
 **Đích đến:** developer cài một gói, khai báo model và tool của họ, rồi có chatbot stream được mà không tự viết vòng lặp hay xử lý tool call. Ai làm agent coding thì cài thêm một gói tool. SDK không giữ gì giữa hai request.
 
-[Hướng dẫn dùng SDK](sdk-guide.html) · [Prompt cho agent](agent-prompt.md) · [Backlog cũ](02-backlog.md)
+[Hướng dẫn dùng SDK](index.html) · [Prompt cho agent](agent-prompt.md) · [Backlog cũ](02-backlog.md)
 
 ## 1. Quyết định
 
 | | Chốt | Vì sao |
 |---|---|---|
 | **Q1. Phần coding** | Đã gỡ `packages/coding` và `apps/cli` khỏi turnweave. Tool coding sẽ lấy từ `@keelson/coding` hiện tại của `coding-agent` | Hai thư mục chụp từ commit `f57664b`. Từ đó `coding-agent` đã thêm 220 commit và tự tách xong SDK với coding |
-| **Q2. CLI Keelson** | Ở lại `coding-agent` với vòng lặp có xác minh | Theo sau Q1. CLI cần kiểm chứng, worktree và subagent, còn chatbot cần gọn và stream ngay. Đổi lại là duy trì hai vòng lặp |
+| **Q2. CLI Keelson** | Ở lại `coding-agent` với vòng lặp có xác minh | Theo sau Q1. CLI cần kiểm chứng, worktree và subagent, còn chatbot cần gọn và stream ngay. Đổi lại là duy trì hai vòng lặp. **T17 đã đưa phần kiểm chứng vào gateway** dưới dạng tùy chọn |
 
 **Tiến độ:** xong T01–T09, tức đủ phạm vi bản 0.1, và T13–T15. Còn các điều kiện phát hành ở mục 7.
 
@@ -197,6 +197,21 @@ Ollama dùng endpoint tương thích OpenAI, nên không chuyển adapter riêng
 | [x] T17 | T15 | `codingAgent()`: ghép tool, `mode`, luật `allow`/`deny`, prompt và `AGENTS.md`. Nguồn: `K/profile.ts`, `K/policy/engine.ts`, `K/prompts` | `deny` thắng mọi `mode`. `allow` không mở lệnh nguy hiểm hay lệnh ghép. Luật sai tên tool báo lỗi ngay |
 | [x] T18 | T17 | Skill: builtin trong gói `coding`, thư mục khác do host truyền vào, tool `load_skill`, `skillUsage()`. Nguồn ý tưởng: `K/sdk/src/skills` | Prompt chỉ chứa tên và mô tả. File ngoài thư mục skill và file bí mật không đọc được. Nguồn đứng trước thắng khi trùng tên |
 
+### T17 · Vòng lặp có xác minh của Keelson
+
+[x] Tùy chọn `loop` ở `G/src/loop`. Không bật thì gateway chạy như cũ.
+
+| Keelson | Gateway |
+|---|---|
+| Preparation, Execute, Verify, Review, sửa JSON hỏng, contract dự phòng, bỏ qua lời chào | Có |
+| Evidence theo revision, check, observation, thay đổi từ bên ngoài | Có: `evidence`, `sourceVersion` |
+| `completionRequirements`, tự chạy check còn thiếu | Có: `requirements`, `missingCheck` |
+| Chặn lặp, nhắc khi dậm chân, `no_progress` | Có |
+| Checkpoint của loop | Nằm trong `RunState.loop` |
+| Prompt điều khiển và nháp bị từ chối | Chỉ nằm trong request, không vào `messages` |
+| Nháp hỏi lại người dùng | Khác: được đi qua với `outcome: 'blocked'`. Keelson giữ lại cho tới khi hết lượt |
+| Báo cáo subagent, thay đổi thừa kế, `followUp`, tool nạp sau, ẩn tool ghi khi phân tích | Chưa đưa vào |
+
 ### Backlog
 
 Chưa xếp vào bản nào. Chỉ làm khi được chọn.
@@ -244,7 +259,7 @@ Chiều phụ thuộc: `tools` → `policy`, `config` → `workspace` → `messa
 | Keelson có, ở đây chưa có | Hướng |
 |---|---|
 | `context/` | Phần rút gọn đã có ở gateway (T16). Chưa có: ghim kết quả còn cần, đính kèm lại file vừa sửa sau khi tóm tắt |
-| `verification/` | Sau. Cần theo dõi thay đổi trong một lượt |
+| `verification/` | Gateway đã có `loop` (T17). Còn thiếu ở gói này: luật nhận ra lệnh test, lint, build là `check` |
 | `session/`, `sessions/` | Không đưa vào. Host lưu `messages` |
 | `skills/`, `workflows/` | Sau, khi có người dùng cần |
 | `code-search/`, `lsp/`, `subagents/` | Không đưa vào gói này: dependency nặng hoặc trạng thái sống lâu |

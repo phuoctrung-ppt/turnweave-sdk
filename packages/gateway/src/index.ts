@@ -6,6 +6,7 @@ export { appendToolDelta, toToolCall, type PendingToolCall } from './agent/tool-
 export * from './tools/tool.ts'
 export { ToolConfigError, type ToolConfigErrorCode } from './tools/registry.ts'
 export { conversationOf, type Decision, type OpenCall, type Pending, type PendingReason, type RunState } from './agent/run-state.ts'
+export type * from './loop/loop.ts'
 export { LimitError, type LimitErrorCode } from './agent/limit-error.ts'
 export type { ContextUsage } from './agent/context-usage.ts'
 export type { Compaction } from './agent/compaction.ts'
