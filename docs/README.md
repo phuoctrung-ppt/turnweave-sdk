@@ -2,7 +2,7 @@
 
 | Topic | Read |
 |---|---|
-| **Using the SDK in your application** | [SDK guide](sdk-guide.html) |
+| **Using the SDK in your application** | [SDK guide](index.html) |
 | Having a coding agent do the integration | [Prompt template](agent-prompt.md) |
 
 ## Design notes

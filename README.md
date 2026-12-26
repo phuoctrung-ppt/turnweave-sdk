@@ -53,7 +53,7 @@ node examples/orders.mjs
 
 | Topic                                    | Read                                    |
 | ---------------------------------------- | --------------------------------------- |
-| Using the SDK in your application        | [SDK guide](docs/sdk-guide.html)        |
+| Using the SDK in your application        | [SDK guide](docs/index.html)            |
 | Having a coding agent do the integration | [Prompt template](docs/agent-prompt.md) |
 | A working chatbot                        | [examples/chatbot](examples/chatbot)    |
 | Release history                          | [Changelog](CHANGELOG.md)               |
