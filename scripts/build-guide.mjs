@@ -1,4 +1,4 @@
-// Writes docs/sdk-guide.html from docs/guide, the examples and the prompt template: `npm run docs`. A test checks that it is up to date.
+// Writes docs/index.html from docs/guide, the examples and the prompt template: `npm run docs`. A test checks that it is up to date.
 import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -101,4 +101,4 @@ export function buildGuide() {
     .replace('{{pages}}', () => pages.map(article).join('\n'))
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) writeFileSync(resolve(root, 'docs/sdk-guide.html'), buildGuide())
+if (process.argv[1] === fileURLToPath(import.meta.url)) writeFileSync(resolve(root, 'docs/index.html'), buildGuide())

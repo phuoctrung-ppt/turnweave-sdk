@@ -11,7 +11,7 @@ try {
   writeFileSync(join(dir, 'package.json'), JSON.stringify({ type: 'module', private: true }))
   npm(['install', '--offline', '--no-fund', '--no-audit', '--ignore-scripts', './' + pack.filename], dir)
   // The README refers to them.
-  for (const file of ['docs/sdk-guide.html', 'docs/agent-prompt.md', 'examples/chatbot/approval.ts'])
+  for (const file of ['docs/index.html', 'docs/agent-prompt.md', 'examples/chatbot/approval.ts'])
     assert.ok(readFileSync(join(dir, 'node_modules/@turnweave/gateway', file)).length)
   copyFileSync('examples/orders.mjs', join(dir, 'demo.mjs'))
   const output = execFileSync(process.execPath, ['demo.mjs'], { cwd: dir, encoding: 'utf8' }).trim()
