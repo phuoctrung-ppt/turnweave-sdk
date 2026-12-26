@@ -91,6 +91,34 @@ import { builtinSkills, codingAgent } from '@turnweave/coding'
 
 `AGENTS.md` comes from the repository, so an unfamiliar repository may contain unwanted instructions. The prompt states that the file grants no permissions, but do not use `auto` in a repository that you do not trust.
 
+### Verified changes
+
+By default, the first answer of the model is the answer. With `codingLoop`, the model plans the task, and its answer is checked against what the tools really did before the user sees it:
+
+```ts
+import { codingAgent, codingLoop } from '@turnweave/coding'
+
+const ai = createGateway({
+  model,
+  provider,
+  ...codingAgent({ workspaceRoot: '/repo', approve }),
+  loop: codingLoop({ workspaceRoot: '/repo' }),
+})
+```
+
+- **Changed code must pass a check.** Tests, linters, type checks, and builds count, such as `npm test`, `npx tsc --noEmit`, `pytest`, or `cargo test`. A command with a pipe, `;`, or `||` does not count, because it can hide a failure.
+- **If the model forgets the check, the SDK runs it.** It goes through `authorize`, so your `mode`, rules, and `approve` still apply. After another change, earlier checks no longer count.
+- Changes to documentation only (`.md`, `.txt`, and so on) need no check. Neither does a project in which no check command is found.
+- A command counts as a change only if the content of a file changed. Files excluded by `.gitignore` and build output are ignored. In a workspace with more than 20,000 files, every command that is not a check counts as a change.
+
+| Option          | Default                | Description                                                                                                                                                       |
+| --------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `workspaceRoot` | Required               | The same directory as for `codingAgent`, or a synchronous function `(context) => directory`                                                                       |
+| `check`         | `detectCheckCommand()` | The command that checks the project. `false` turns the duty off, which you need if the agent has no `run_command`. Also accepts a function `(context) => command` |
+| `review`        | `false`                | Adds a second look at changed code, which costs another model request                                                                                             |
+
+`detectCheckCommand(root)` finds the `typecheck` and `test` scripts of `package.json`, or else `cargo test` or `go test ./...`. `isCheckCommand(command, cwd)` tells whether a command counts as a check. Events, outcomes, and costs are described under "Verified answers" in the SDK guide.
+
 ## Using individual tools
 
 `codingTools` only reads. `editingTools` changes files and `commandTools` runs commands, and both ask for approval each time.

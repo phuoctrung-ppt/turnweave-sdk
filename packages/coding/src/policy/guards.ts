@@ -3,6 +3,7 @@ import { basename, isAbsolute, relative, resolve, sep } from 'node:path'
 import { braceExpand, minimatch } from 'minimatch'
 import { GUARD as MSG } from '../messages/policy.ts'
 import { UNKNOWN, simpleCommands, type Simple } from './command-rules.ts'
+import { MADE_AGAIN } from '../workspace/generated.ts'
 import { isSecretFile } from '../workspace/workspace-paths.ts'
 
 export interface Verdict {
@@ -48,10 +49,6 @@ const WRAPPERS: Record<string, RegExp> = {
   bunx: /^$/,
 }
 const KEYWORDS = words('if then elif else fi while until do done ! { } [ [[ time')
-/** Output of tools, which they make again. */
-const MADE_AGAIN = words(
-  'node_modules dist build out coverage target .next .nuxt .turbo .cache .parcel-cache .vite tmp temp .tmp __pycache__ .pytest_cache .mypy_cache .ruff_cache .tox .venv venv .nyc_output',
-)
 const CHANGES_FILES = words('rm rmdir mv cp tee ln install touch mkdir truncate chmod chown chgrp unlink rsync')
 
 const DESTRUCTIVE_SQL =

@@ -259,7 +259,7 @@ Chiều phụ thuộc: `tools` → `policy`, `config` → `workspace` → `messa
 | Keelson có, ở đây chưa có | Hướng |
 |---|---|
 | `context/` | Phần rút gọn đã có ở gateway (T16). Chưa có: ghim kết quả còn cần, đính kèm lại file vừa sửa sau khi tóm tắt |
-| `verification/` | Gateway đã có `loop` (T17). Còn thiếu ở gói này: luật nhận ra lệnh test, lint, build là `check` |
+| `verification/` | Đã có: `loop` ở gateway (T17) và `codingLoop` ở gói này. Bỏ: chạy lại check hỏng ngay sau mỗi lần sửa, và cache kết quả check |
 | `session/`, `sessions/` | Không đưa vào. Host lưu `messages` |
 | `skills/`, `workflows/` | Sau, khi có người dùng cần |
 | `code-search/`, `lsp/`, `subagents/` | Không đưa vào gói này: dependency nặng hoặc trạng thái sống lâu |

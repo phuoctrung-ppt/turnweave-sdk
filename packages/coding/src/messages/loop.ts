@@ -1,0 +1,10 @@
+export const LOOP = {
+  implementation: 'writing or changing code, tests, configuration or documentation in the workspace, also fixing a bug.',
+  executing:
+    '- Run checks as plain commands, such as `npm test` or `npm run typecheck && npm test`. With a pipe, `;` or a redirection they do not count, ' +
+    'because these can hide a failure. Long output is shortened for you.\n' +
+    '- After your last change run the checks that cover it. Do not run a check again when nothing has changed.',
+  verifying:
+    '- That tests or a build pass is only proven by a check in the evidence with "passed": true.\n' +
+    '- An answer that says plainly that a check fails or cannot run, for a reason the task did not cause, counts as blocked.',
+} as const
