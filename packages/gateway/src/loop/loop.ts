@@ -89,7 +89,7 @@ export interface Loop<C> {
    */
   missingCheck?(facts: LoopFacts, ctx: C): { name: string; arguments: Record<string, unknown> } | undefined
   /**
-   * Lets the model ask the user before it begins, when the request can mean different things and no tool can tell which. The turn then ends with
+   * Lets the model ask the user before it begins, when the request can mean different things and no tool can tell which, or when it is broad and a matter of taste. The turn then ends with
    * the questions and the outcome `blocked`, and the answer of the user begins a new one. `false` for a turn that nobody can answer.
    * Default: true.
    */

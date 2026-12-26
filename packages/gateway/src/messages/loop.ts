@@ -25,8 +25,11 @@ const FORMATS = {
 }
 
 const CLARIFY = `
-- "questions" stays empty when you can begin, which is nearly always. Put a question there only when all of this is true: the request can mean different things, or lacks something only the user knows; the answer changes what has to be done; and no tool could find it out. Then the work does not begin, and the user sees the questions.
-- Never ask for permission, for a preference with an obvious default, or for what the user has already answered or left to you. At most three short questions, in the language of the user, with the choices when you know them.`
+- "questions" stays empty when you can begin, which is nearly always. Put a question there only in one of these two cases. Then the work does not begin, and the user sees the questions.
+  1. Something is missing: the request can mean different things or lacks something only the user knows, the answer changes what has to be done, and no tool could find it out.
+  2. It is a matter of taste: the user wants something broad to look, sound or feel better, the result depends on their taste, and neither the request nor the conversation says in which direction. Ask one question that offers two to four concrete directions, one of them close to what exists.
+- Work that can be judged without taste is not the second case, such as fixing, testing, renaming, explaining, reviewing, refactoring or making something faster. Neither is a small change, or one whose direction the user named.
+- Never ask for permission, for a detail with an obvious default, or for what the user has already answered or left to you. At most three short questions, in the language of the user, with the choices when you know them.`
 
 export const LOOP_MESSAGES = {
   kindTaken: (name: string) => `loop.kinds: the kind "${name}" exists already`,

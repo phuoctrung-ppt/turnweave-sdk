@@ -3,9 +3,12 @@ import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSy
 import { createHash } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createGateway, type GatewayEvent, type ProviderAdapter } from '@turnweave/gateway'
 import { codingAgent, codingLoop, type CodingLoopOptions } from '@turnweave/coding'
+
+// They start real programs, which takes a while on a busy machine.
+vi.setConfig({ testTimeout: 20_000 })
 
 let root: string
 beforeEach(() => {
@@ -90,16 +93,16 @@ describe.skipIf(process.platform === 'win32')('codingLoop', () => {
     expect(verifications).toBe(1)
   })
 
-  it('runs a failed check again right after the change, when nobody has to be asked', async () => {
-    const steps = [run('npm test'), set(3), set(2), 'Fixed']
-    expect(await work(steps)).toMatchObject({ askedBy: ['call', 'recheck', 'recheck'], evidence: ['change', 'change', 'npm test: true'], held: [] })
-    for (const options of [{ mode: 'ask' }, { recheck: false }, { permissions: { deny: ['run_command:npm test'] } }] as const) {
-      put('src/a.js', 'module.exports = 1\n')
-      expect((await work(steps, options)).askedBy).toEqual(['call', 'check'])
-    }
-    put('src/a.js', 'module.exports = 1\n')
-    const allowed = await work(steps, { mode: 'ask', permissions: { allow: ['run_command:npm test'] } })
-    expect(allowed.askedBy).toEqual(['call', 'recheck', 'recheck'])
+  it.each<[string, Partial<CodingLoopOptions<undefined>>, string[]]>([
+    ['in auto mode', {}, ['call', 'recheck', 'recheck']],
+    ['with a rule', { mode: 'ask', permissions: { allow: ['run_command:npm test'] } }, ['call', 'recheck', 'recheck']],
+    // Then it only runs once more, for the answer.
+    ['but not when somebody has to be asked', { mode: 'ask' }, ['call', 'check']],
+    ['but not when it is turned off', { recheck: false }, ['call', 'check']],
+    ['but not against a rule', { permissions: { deny: ['run_command:npm test'] } }, ['call', 'check']],
+  ])('runs a failed check again right after a change %s', async (_name, options, askedBy) => {
+    const done = await work([run('npm test'), set(3), set(2), 'Fixed'], options)
+    expect(done).toMatchObject({ askedBy, evidence: ['change', 'change', 'npm test: true'], held: [] })
   })
 
   it('does not run a check again that rewrites files', async () => {

@@ -1201,7 +1201,7 @@ Test with a fake provider: an answer without evidence is held back, a verified o
 <h2 id="loop-what-happens-in-a-turn">What happens in a turn</h2>
 <div class="table"><table><thead><tr><th>Phase</th><th>What the model does</th></tr></thead><tbody>
 <tr><td><code>preparing</code></td><td>Writes a contract: goal, kind of task, acceptance criteria, and steps. Greetings skip this</td></tr>
-<tr><td><code>clarifying</code></td><td>Only if the request is unclear: the turn ends with up to three questions to the user, before any work</td></tr>
+<tr><td><code>clarifying</code></td><td>Only if the request is unclear, or broad and a matter of taste: the turn ends with up to three questions to the user, before any work</td></tr>
 <tr><td><code>executing</code></td><td>Calls tools and drafts an answer. The SDK records each call as evidence</td></tr>
 <tr><td><code>verifying</code></td><td>Judges the draft against every criterion, and names the evidence for it</td></tr>
 <tr><td><code>reviewing</code></td><td>Looks for missed requirements and side effects. Only if you require it</td></tr>
