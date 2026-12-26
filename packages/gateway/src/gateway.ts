@@ -557,7 +557,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
 
     function* holdBack(task: Task<C>, text: string, issues: string[]): Generator<GatewayEvent> {
       yield { type: 'held-back', text, issues }
-      if (task.reject(text, issues)) throw new LimitError('no_progress', MSG.noProgress(task.state.rejections))
+      if (task.reject(text, issues, messages)) throw new LimitError('no_progress', MSG.noProgress(task.state.rejections))
     }
 
     /** Decides on an answer that nobody has seen. Undefined when it is held back. */

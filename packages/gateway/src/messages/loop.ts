@@ -69,6 +69,9 @@ Your last answer was not shown to the user:
 ${issues.map(issue => `- ${issue}`).join('\n')}${draft ? `\n\nThe answer was:\n${draft}` : ''}
 
 Correct this with the tools or in the text, then give the whole answer again.`,
+  /** At the end, once tools have run since. */
+  goOn: `[Reminder]
+Tools have run since your answer was held back. If what they returned settles the reasons, give the whole answer now, corrected where needed. Otherwise do only what is still missing, and do not look at the same things again.`,
   reminder: (hints: readonly string[]) => `[Reminder]\n${hints.join('\n')}`,
 
   verify: (data: object, own?: string) => `[Verification]
@@ -77,6 +80,7 @@ Judge the answer above, which the user has not seen, against the contract and th
 Rules:
 - Every factual claim about current data or about work that was done needs support in the evidence. The full results stand in the conversation under their call IDs.
 - "change" is a call with which the assistant itself changed something. It proves that change, and nothing else.
+- "outdated" evidence was looked up before something changed. It proves what was true before, such as an earlier status or an amount, but not the current state. Never reject an answer only because such a fact is outdated.
 - A check with "passed": false is evidence of the failure only.
 - To pass, list every criterion in "criterionIds" and the evidence the answer rests on in "evidenceIds".
 - Set "blocked" to true, with "passed" true, only for an answer that claims no result: it asks the user for something that is really needed, or says honestly what prevents the task. It needs no criteria and no evidence.
@@ -113,11 +117,12 @@ ${FORMATS.reviewing()}`,
   missingObservation: 'The task has to be answered from current data, but nothing current has been looked up successfully.',
   missingCheck: 'A check has to pass after the last change, and none has run.',
   failedCheck: (name: string) => `The check failed: ${name}`,
-  sourceChanged: 'The data was changed by someone else in the meantime. Look at the current state before you answer.',
+  sourceChanged: 'The data was changed by someone else in the meantime. Look once at what the answer rests on, then give it.',
 
   unknownCriteria: 'The verification named criteria that do not exist.',
   uncoveredCriteria: (ids: readonly string[]) => `The verification did not confirm: ${ids.join(', ')}`,
   unknownEvidence: 'The verification named evidence that does not exist or is out of date.',
+  onlyOutdated: 'The answer rests only on what was looked up before something changed.',
   noEvidence: 'The verification found no evidence for the answer.',
   noLookup: 'The answer rests only on what was changed, not on something looked up.',
   noReason: 'The answer was rejected without a reason.',

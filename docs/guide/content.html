@@ -375,8 +375,8 @@ if (result.type === 'done') console.log(result.outcome, result.evidence)</code><
 <tr><td><code>verifying</code></td><td>Judges the draft against every criterion, and names the evidence for it</td></tr>
 <tr><td><code>reviewing</code></td><td>Looks for missed requirements and side effects. Only if you require it</td></tr>
 </tbody></table>
-<p><strong>The model does not have the last word.</strong> The SDK rejects a pass that cites no evidence, cites evidence that is out of date, or skips a criterion. The draft then goes back to the model with the reasons. After three drafts in a row without new work, the turn ends with a <code>LimitError</code> whose code is <code>no_progress</code>.</p>
-<p>A change makes earlier lookups and checks out of date. A failed call is not evidence. When the same call keeps returning the same result, the model is reminded, and later the call is refused once.</p>
+<p><strong>The model does not have the last word.</strong> The SDK rejects a pass that cites no evidence, rests only on evidence that is out of date, or skips a criterion. The draft then goes back to the model with the reasons. After three drafts in a row without new work, the turn ends with a <code>LimitError</code> whose code is <code>no_progress</code>.</p>
+<p>A change makes earlier checks void. Earlier lookups stay as <code>outdated</code> evidence: they show what was true before, but cannot carry an answer alone. A failed call is not evidence. When the same call keeps returning the same result, the model is reminded, and later the call is refused once.</p>
 <h2>Outcome</h2>
 <p><code>done.outcome</code> says how far you can rely on the answer:</p>
 <table><thead><tr><th>Value</th><th>Meaning</th></tr></thead><tbody>
@@ -401,7 +401,7 @@ if (result.type === 'done') console.log(result.outcome, result.evidence)</code><
 <tr><td><code>missingCheck</code></td><td>A call for the SDK to make when only the check is missing. It still goes through <code>authorize</code></td></tr>
 <tr><td><code>clarify</code></td><td>Lets the model ask the user before it begins. Default: <code>true</code>. Set <code>false</code> for jobs without a user</td></tr>
 <tr><td><code>recheck</code></td><td>Whether a failed check may run again after a change without asking the model. Return <code>true</code> only if nobody has to approve the call</td></tr>
-<tr><td><code>sourceVersion</code></td><td>Names the current state of your data. If someone else changes it during the turn, earlier evidence no longer counts</td></tr>
+<tr><td><code>sourceVersion</code></td><td>Names the current state of your data. If someone else changes it during the turn, earlier lookups no longer suffice</td></tr>
 <tr><td><code>kinds</code>, <code>guidance</code></td><td>More kinds of task, and your own rules for each phase</td></tr>
 <tr><td><code>maxRejections</code></td><td>Drafts held back in a row before the turn ends. Default: 3</td></tr>
 </tbody></table>

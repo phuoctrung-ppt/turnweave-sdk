@@ -43,12 +43,14 @@ export interface Evidence {
   /** Of a `check`. */
   name?: string
   passed?: boolean
+  /** Something changed since this lookup. It still shows what was true before. */
+  outdated?: true
 }
 
 export interface LoopFacts {
   /** A tool changed something in this turn, or may have. */
   readonly changed: boolean
-  /** Without what is out of date. */
+  /** Without checks from before the last change. Such lookups are marked as `outdated`. */
   readonly evidence: readonly Evidence[]
 }
 
@@ -102,7 +104,7 @@ export interface Loop<C> {
   recheck?(call: ToolCall, ctx: C, signal: AbortSignal): boolean | Promise<boolean>
   /**
    * Names the current state of what the tools work on, such as a version or a hash. It is asked around every call and before the answer. When
-   * it differs, someone else has changed something, and what was looked up before does not count any more. Unset: only the calls of this turn
+   * it differs, someone else has changed something, and what was looked up before does not suffice any more. Unset: only the calls of this turn
    * count as changes. When it throws, the turn ends.
    */
   sourceVersion?(ctx: C, signal: AbortSignal): string | Promise<string>
@@ -122,7 +124,8 @@ export interface LoopState {
   sinceChange: number
   hints: string[]
   rejections: number
-  feedback?: { draft: string; issues: string[] }
+  /** Why the last answer was held back. `after`: the tool call that had run last. */
+  feedback?: { draft: string; issues: string[]; after?: string }
   /** The gateway runs a check of its own, for this answer. */
   check?: { callId: string; draft: string; round: number }
   /** The check that ran last. `outdated`: something has changed since. */

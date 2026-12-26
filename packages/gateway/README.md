@@ -155,7 +155,7 @@ createGateway({
 
 `loop: {}` is enough to start. The model writes a contract with acceptance criteria, works with the tools, and has its answer verified before the user sees it.
 
-- **The SDK decides, not the model.** A pass is rejected if it cites no evidence, cites evidence from before the last change, or skips a criterion. The draft goes back to the model with the reasons.
+- **The SDK decides, not the model.** A pass is rejected if it cites no evidence, rests only on lookups from before the last change, or skips a criterion. The draft goes back to the model with the reasons.
 - **`done.outcome`** is `verified`, `blocked` (the answer asks for something or says what prevents the task), or `answered` (nothing to verify). `done.evidence` lists the calls behind the answer.
 - **Events:** `phase`, `contract`, and `held-back` with the rejected draft and its `issues`.
 - **Hooks:** `requirements` adds duties, `evidence` says what a call showed, `missingCheck` lets the SDK run a missing check itself, and `sourceVersion` detects changes made by others.
