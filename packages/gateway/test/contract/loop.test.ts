@@ -569,3 +569,74 @@ describe('a failed check', () => {
     expect(ran).toEqual(['pay', 'test', 'pay', 'test'])
   })
 })
+
+describe('a turn at its limits', () => {
+  const two = (first: string, second: string): Round => [...call(first, 'find', '{"id":"1"}'), ...call(second, 'find', '{"id":"2"}'), end]
+
+  it('runs the calls that fit, and ends with an answer that is marked as unfinished', async () => {
+    const { start, ran, told, provider } = setup(
+      [contract('analysis'), use('a', 'find'), two('b', 'c'), say('Half is done')],
+      {},
+      { limits: { maxToolCalls: 2 } },
+    )
+    const events = await collect(start())
+    expect(ran).toEqual(['find', 'find'])
+    expect(told(3)).toContain('[Limit reached]')
+    expect(provider.requests).toHaveLength(4)
+    const done = last(events)
+    expect(done).toMatchObject({ type: 'done', text: 'Half is done', outcome: 'unfinished', evidence: [{ callId: 'a' }, { callId: 'b' }] })
+    expect(done.messages.find(message => message.role === 'tool' && message.toolCallId === 'c')).toMatchObject({ toolSuccess: false })
+    expect(JSON.stringify(done.messages)).not.toContain('[Limit reached]')
+    expect(events.filter(({ type }) => type === 'text-delta')).toHaveLength(1)
+  })
+
+  it('verifies as usual when it uses exactly the calls it has', async () => {
+    const { start } = setup([contract('analysis'), use('a', 'find'), say('Paid'), pass('E1')], {}, { limits: { maxToolCalls: 1 } })
+    expect(last(await collect(start()))).toMatchObject({ outcome: 'verified' })
+  })
+
+  it('keeps the last round for the closing answer', async () => {
+    const { start, told } = setup(
+      [contract('action'), use('a', 'pay'), say('Paid, tests are open')],
+      { requirements: () => ({ check: true }) },
+      { limits: { maxRounds: 3 } },
+    )
+    expect(last(await collect(start()))).toMatchObject({ outcome: 'unfinished', text: 'Paid, tests are open' })
+    expect(told(2)).toContain('A check has to pass')
+  })
+
+  it.each([
+    ['max_tool_calls', { maxToolCalls: 1 }, [contract('analysis'), two('a', 'b'), use('c', 'find'), use('d', 'find')]],
+    ['max_rounds', { maxRounds: 3 }, [contract('analysis'), use('a', 'find'), use('b', 'find')]],
+  ] as [string, object, Round[]][])('throws %s when the model goes on calling tools', async (code, limits, rounds) => {
+    const { start, ran } = setup(rounds, {}, { limits })
+    await expect(collect(start())).rejects.toMatchObject({ code })
+    expect(ran).toEqual(['find'])
+  })
+
+  it('tells the model once that the end is near', async () => {
+    const rounds = [contract('analysis'), ...['a', 'b', 'c', 'd', 'e'].map(id => use(id, 'find', { id })), say('Paid'), pass('E1')]
+    const { start, provider } = setup(rounds, {}, { limits: { maxToolCalls: 5, maxRounds: 30 } })
+    expect(last(await collect(start()))).toMatchObject({ outcome: 'verified' })
+    const warned = provider.requests.flatMap(({ messages }, index) =>
+      messages.some(({ content }) => content.includes('are left in this turn')) ? [index] : [],
+    )
+    expect(warned).toEqual([5])
+  })
+
+  it('shortens old evidence for the verification, but names all of it', async () => {
+    const ids = Array.from({ length: 45 }, (_, index) => `c${index}`)
+    const { start, results, told } = setup(
+      [contract('analysis'), ...ids.map(id => use(id, 'find', { id })), say('Paid'), pass('E1')],
+      {},
+      { limits: { maxRounds: 60 } },
+    )
+    results.find = ids.map(id => id + 'x'.repeat(290))
+    expect(last(await collect(start()))).toMatchObject({ outcome: 'verified' })
+    const prompt = told(47)
+    expect(prompt).toContain('"E45"')
+    expect(prompt).toContain('c44' + 'x'.repeat(290))
+    expect(prompt).not.toContain('c4' + 'x'.repeat(100))
+    expect(prompt).toContain('c4' + 'x'.repeat(78))
+  })
+})

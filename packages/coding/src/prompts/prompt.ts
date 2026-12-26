@@ -27,11 +27,11 @@ export function codingPrompt(mode: CodingMode, runsCommands: boolean): string {
     RIGHTS[mode],
     '- Look things up before you answer questions about the code or change it, and never guess what a file says. Name files as path:line.',
     '- Before you use tools, say in one short sentence what you do next. After results that change your direction, say what they show.',
-    '- Make independent calls in one reply. A result that was removed to save space can be read again.',
+    '- Make independent calls in one reply. Do not read or load again what still stands in the conversation and has not changed. What was removed to save space you can read again.',
     ...(changes
       ? [
           '- Change files only when the user asks for a change, and no more than they asked for. Follow the style and the conventions of the code around it.',
-          '- Read a file before you change it, and use edit_file rather than write_file for a part of it.',
+          '- Read a file before you change it, and use edit_file rather than write_file for a part of it. Put all changes of one file into one call, as `edits`.',
           runsCommands
             ? '- After a change run the tests, the type check or the build of the project if it has them. Never claim that something works that you did not run.'
             : '- You cannot check a change by running it. Say so, and name the command that would.',

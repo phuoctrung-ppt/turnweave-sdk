@@ -11,12 +11,16 @@ All packages share one version number. Before 1.0, a minor release (such as 0.2.
 - `RunState.schemaVersion` is `2` for a turn with `loop`. States of earlier versions still resume.
 - `loop.clarify`: when a request can mean different things, or is broad and a matter of taste ("make it look better"), the model asks the user before it begins, and the turn ends with `outcome: 'blocked'`. On by default within `loop`.
 - `loop.recheck`: after a change, a check that had failed runs again without another model request.
+- With `loop`, a turn that runs out of rounds or tool calls no longer throws. It ends with an answer that says what is done and what is open, and with `outcome: 'unfinished'`. Shortly before, the model is told to finish what it has begun.
 - The `usage` event has a new field `round`, so that a host can tell the requests of a turn apart.
 - The SDK guide in the package is now `docs/index.html`.
 
 **`@turnweave/coding`**
 
 - New function `codingLoop` for the option `loop`: test, lint, type check, and build commands count as checks, and changed code must pass one before the user sees the answer. If the model forgets the check, the SDK runs it. If a check failed, the SDK runs it again after the next change, provided that nobody has to approve it.
+- `edit_file` takes `edits`, several replacements in one file with one call and one approval. Until now each of them needed a round of its own, because the hash of the file changes with every call.
+- `read_file` reads up to 500 lines when no `limit` is given, instead of 200, so that most source files need one call.
+- `codingAgent` allows 400 tool calls per turn instead of 150. The number of rounds, which is what costs, stays at 50.
 - New functions `isCheckCommand` and `detectCheckCommand`.
 
 ## 0.1.3

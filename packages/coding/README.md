@@ -167,10 +167,10 @@ const ai = createGateway({
 })
 ```
 
-| Tool         | Purpose                                       |
-| ------------ | --------------------------------------------- |
-| `edit_file`  | Replaces a passage in an existing file        |
-| `write_file` | Creates a file or replaces its entire content |
+| Tool         | Purpose                                           |
+| ------------ | ------------------------------------------------- |
+| `edit_file`  | Replaces one or more passages in an existing file |
+| `write_file` | Creates a file or replaces its entire content     |
 
 Both return `path`, `created`, `added`, `removed`, and `sha256` in `data`.
 

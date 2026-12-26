@@ -63,6 +63,40 @@ describe('edit_file', () => {
     expect(readdirSync(at('src'))).toEqual(['a.ts'])
   })
 
+  it('makes several replacements of a file in one call, each on the result of the one before', async () => {
+    const before = file('a', 'one\ntwo\nthree\n')
+    const edits = [
+      { old_text: 'one', new_text: '1' },
+      { old_text: '1\ntwo', new_text: '1\n2' },
+      { old_text: 'e', new_text: 'E', replace_all: true },
+    ]
+    const { change, approve } = await use('edit_file', { path: 'a', expected_sha256: before, edits })
+    expect(read('a')).toBe('1\n2\nthrEE\n')
+    expect(approve).toHaveBeenCalledTimes(1)
+    expect(change).toMatchObject({ added: 3, removed: 3 })
+  })
+
+  it('writes none of several replacements when one does not fit', async () => {
+    const before = file('a', 'one two')
+    const edits = [
+      { old_text: 'one', new_text: '1' },
+      { old_text: 'six', new_text: '6' },
+    ]
+    const { denied } = await use('edit_file', { path: 'a', expected_sha256: before, edits })
+    expect(denied).toMatch(/Number 2 of the edits: old_text does not occur/)
+    expect(read('a')).toBe('one two')
+  })
+
+  it.each([
+    ['nothing', {}],
+    ['only half', { old_text: 'one' }],
+    ['both ways', { old_text: 'one', new_text: '1', edits: [{ old_text: 'one', new_text: '1' }] }],
+  ])('says how to call it when it gets %s', async (_name, more) => {
+    const before = file('a', 'one two')
+    expect((await use('edit_file', { path: 'a', expected_sha256: before, ...more })).denied).toMatch(/either old_text and new_text, or edits/)
+    expect(read('a')).toBe('one two')
+  })
+
   it('takes both texts literally', async () => {
     const before = file('a', 'x $& (.*) y')
     await edit('a', '(.*)', "$& $1 $' \\n", before)

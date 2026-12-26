@@ -75,9 +75,10 @@ export type GatewayEvent =
       usage: ModelUsage
       /**
        * Only with `loop`. `verified`: the answer holds against contract and evidence. `blocked`: it claims no result, but asks for something
-       * or says what prevents the task. `answered`: there was nothing to verify.
+       * or says what prevents the task. `unfinished`: the turn ran out of rounds or tool calls, and nobody verified what the answer says about
+       * it. `answered`: there was nothing to verify.
        */
-      outcome?: 'verified' | 'blocked' | 'answered'
+      outcome?: 'verified' | 'blocked' | 'answered' | 'unfinished'
       /** Only with `loop`: the calls that the answer may rest on. */
       evidence?: Evidence[]
     }
@@ -481,14 +482,14 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
         if (!call.id || seen.has(call.id)) throw new Error('Invalid or repeated call ID')
         seen.add(call.id)
       }
+      const room = Math.max(0, maxToolCalls - toolCalls)
       toolCalls += calls.length
-      if (toolCalls > maxToolCalls) throw new LimitError('max_tool_calls', MSG.toolCallLimit(maxToolCalls))
+      if (!task && toolCalls > maxToolCalls) throw new LimitError('max_tool_calls', MSG.toolCallLimit(maxToolCalls))
       messages.push({ role: 'assistant', content: text, toolCalls: calls.map(({ call }) => call), ...(providerState && { providerState }) })
-      const steps = calls.map(({ call, invalid }): OpenCall => ({
-        ...call,
-        untouched: true,
-        ...(invalid && registry.has(call.name) && { refused: { content: invalid, isError: true } }),
-      }))
+      const steps = calls.map(({ call, invalid }, index): OpenCall => {
+        const problem = index >= room ? LOOP_MESSAGES.outOfCalls : registry.has(call.name) ? invalid : undefined
+        return { ...call, untouched: true, ...(problem && { refused: { content: problem, isError: true } }) }
+      })
       const writes = steps.some(({ name, refused }) => !refused && registry.get(name)?.effect === 'write' && registry.get(name)?.execute)
       if (writes) await abortable(save(steps), signal)
       return yield* settle(steps, text)
@@ -580,6 +581,23 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       return verdict.blocked ? 'blocked' : 'verified'
     }
 
+    /** The last answer of a turn that has used up its limits. Nobody verifies it, so it has to say itself what is open. */
+    async function* close(task: Task<C>): AsyncGenerator<GatewayEvent, Pick<Reply, 'text' | 'providerState'>> {
+      const outOfCalls = toolCalls > maxToolCalls
+      task.state.hints = []
+      let request = task.toClose(messages)
+      for (let attempt = 1; ; attempt++) {
+        const reply = yield* ask(request, true)
+        const text = withoutEcho(reply.text)
+        if (text.trim() && !reply.pending.length) return { text, ...(text === reply.text && { providerState: reply.providerState }) }
+        if (attempt === 2 || rounds >= maxRounds) {
+          if (outOfCalls) throw new LimitError('max_tool_calls', MSG.toolCallLimit(maxToolCalls))
+          throw new LimitError('max_rounds', MSG.roundLimit(maxRounds))
+        }
+        request = say(request, LOOP_MESSAGES.closeAgain)
+      }
+    }
+
     /** Runs a failed check again after a change. True when the turn is over for now. */
     async function* recheck(task: Task<C>): AsyncGenerator<GatewayEvent, boolean> {
       if (toolCalls >= maxToolCalls) return false
@@ -618,6 +636,15 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
         if (maxInputTokens !== undefined) yield* shortenHistory(maxInputTokens)
         // Without a duty there is nothing to hold back, so the text may be read as it comes.
         const quiet = !!task?.requirements().verify
+        // One request is left, and an answer would need a second one to be verified.
+        if (task && (toolCalls > maxToolCalls || (quiet && rounds === maxRounds - 1))) {
+          const { text, providerState } = yield* close(task)
+          yield { type: 'text-delta', text, round: rounds }
+          messages.push({ role: 'assistant', content: text, ...(providerState && { providerState }) })
+          yield { type: 'done', text, messages, usage: usage ?? {}, outcome: 'unfinished', evidence: task.state.evidence }
+          return
+        }
+        if (quiet) task?.warn(maxToolCalls - toolCalls, maxToolCalls, maxRounds - rounds, maxRounds)
         const request = task ? task.toWork(messages) : messages
         if (task) task.state.hints = []
         let reply: Reply

@@ -38,6 +38,12 @@ export interface EditingTools<C> {
   authorize(call: ToolCall, tool: Readonly<Tool<C> | ClientTool>, context: C, signal: AbortSignal): Promise<Verdict>
 }
 
+interface Edit {
+  old_text: string
+  new_text: string
+  replace_all?: boolean
+}
+
 interface Plan extends FileChange {
   full: string
   after: Buffer
@@ -65,8 +71,23 @@ export function editingTools<C = unknown>(options: EditingToolsOptions<C>): Edit
         new_text: { type: 'string', description: MSG.newText },
         expected_sha256: { ...sha256, description: MSG.expected },
         replace_all: { type: 'boolean', description: MSG.replaceAll },
+        edits: {
+          type: 'array',
+          minItems: 1,
+          description: MSG.edits,
+          items: {
+            type: 'object',
+            properties: {
+              old_text: { type: 'string', minLength: 1, description: MSG.oldText },
+              new_text: { type: 'string', description: MSG.newText },
+              replace_all: { type: 'boolean', description: MSG.replaceAll },
+            },
+            required: ['old_text', 'new_text'],
+            additionalProperties: false,
+          },
+        },
       },
-      ['path', 'old_text', 'new_text', 'expected_sha256'],
+      ['path', 'expected_sha256'],
       async (input, workspace, signal) => write(await planEdit(input, workspace), signal),
     ),
 
@@ -108,13 +129,21 @@ export function editingTools<C = unknown>(options: EditingToolsOptions<C>): Edit
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the schema has checked it
 async function planEdit(input: Record<string, any>, workspace: Workspace): Promise<Plan> {
-  const { full, path } = await workspace.locate(input.path)
-  const { text, sha256 } = await current(full, path, input.expected_sha256)
-  const old = likeFile(input.old_text, text)
-  const pieces = text.split(old)
-  if (pieces.length === 1) throw new ToolFailure(MSG.notFound(path))
-  if (pieces.length > 2 && !input.replace_all) throw new ToolFailure(MSG.ambiguous(path, pieces.length - 1))
-  return plan(full, path, text, pieces.join(likeFile(input.new_text, text)), sha256)
+  const { path: asked, expected_sha256: expected, edits, ...single } = input
+  const complete = single.old_text !== undefined && single.new_text !== undefined
+  if (edits ? Object.keys(single).length : !complete) throw new ToolFailure(MSG.editShape)
+  const { full, path } = await workspace.locate(asked)
+  const { text, sha256 } = await current(full, path, expected)
+  const list: Edit[] = edits ?? [single]
+  let after = text
+  for (const [index, { old_text, new_text, replace_all }] of list.entries()) {
+    const fail = (problem: string) => new ToolFailure(list.length > 1 ? MSG.inEdit(index + 1, problem) : problem)
+    const pieces = after.split(likeFile(old_text, text))
+    if (pieces.length === 1) throw fail(MSG.notFound(path))
+    if (pieces.length > 2 && !replace_all) throw fail(MSG.ambiguous(path, pieces.length - 1))
+    after = pieces.join(likeFile(new_text, text))
+  }
+  return plan(full, path, text, after, sha256)
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the schema has checked it

@@ -50,6 +50,7 @@ Rules:
 - Choose the kind by what the user asks for now. Do not choose one that changes something when only information is wanted.
 - Criteria are what must be true of a good answer. Do not invent requirements.
 - Conversation and simple answers may have empty criteria and steps. Other kinds need both.
+- Steps are only what this request still needs. Do not plan to load or read again what stands in the conversation and is still true.
 - Do not call tools now. Available later: ${tools.join(', ') || 'none'}.${clarify ? CLARIFY : ''}${rules(own)}
 
 Return only this JSON:
@@ -72,6 +73,16 @@ Correct this with the tools or in the text, then give the whole answer again.`,
   /** At the end, once tools have run since. */
   goOn: `[Reminder]
 Tools have run since your answer was held back. If what they returned settles the reasons, give the whole answer now, corrected where needed. Otherwise do only what is still missing, and do not look at the same things again.`,
+  nearLimit: (calls: number, rounds: number) =>
+    `About ${calls} tool calls and ${rounds} replies are left in this turn. Begin nothing new: finish what you have started, check it, and name in your answer what is still open.`,
+  outOfCalls: 'Tool not executed: this turn has used up its tool calls. Do not call further tools.',
+  close: (unmet: readonly string[]) => `[Limit reached]
+This turn has used up its limits, so no tool can run any more, and your next reply ends it. The user sees it marked as unfinished. Give it as plain text in the language of the user, and do not call tools:
+- what is done, and what the tools have shown about it
+- what is still open or unchecked, and any failure that remains
+- the step to go on with, precise enough to begin with it at once
+Claim nothing that no tool has shown.${unmet.length ? `\n\nStill missing:\n${unmet.map(issue => `- ${issue}`).join('\n')}` : ''}`,
+  closeAgain: '[Correction]\nTools cannot run any more. Reply only with the closing answer, as plain text.',
   reminder: (hints: readonly string[]) => `[Reminder]\n${hints.join('\n')}`,
 
   verify: (data: object, own?: string) => `[Verification]

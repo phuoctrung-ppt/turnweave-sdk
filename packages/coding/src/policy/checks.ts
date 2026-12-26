@@ -4,8 +4,9 @@ import { isAbsolute, relative, resolve } from 'node:path'
 const CHECKS = new RegExp(
   `^(?:${[
     '(?:npm|pnpm|yarn|bun)\\s+(?:run\\s+)?(?:test|build|type-?check|check|lint|format:check)(?::[\\w-]+)*(?![\\w:-])',
-    '(?:(?:npx|bunx|pnpm exec|yarn)\\s+)?(?:vitest|jest|mocha|ava|tsc|eslint|biome (?:check|ci|lint)|prettier\\s+(?:\\S+\\s+)*(?:--check|-c)|playwright test)(?![\\w:-])',
-    'node\\s+(?:--[\\w-]+(?:=\\S+)?\\s+)*--test(?![\\w:-])',
+    '(?:(?:npx|bunx|pnpm exec|yarn)\\s+|(?:\\./)?node_modules/\\.bin/)?(?:vitest|jest|mocha|ava|tsc|eslint|biome (?:check|ci|lint)|prettier\\s+(?:\\S+\\s+)*(?:--check|-c)|playwright test)(?![\\w:-])',
+    'node\\s+(?:(?:--(?:import|require|loader|experimental-loader|conditions|env-file)|-r|-C)\\s+[^\\s-]\\S*\\s+|--[\\w-]+(?:=\\S+)?\\s+)*--test(?![\\w:-])',
+    '(?:npx\\s+|(?:\\./)?node_modules/\\.bin/)?tsx\\s+--test(?![\\w:-])',
     'deno\\s+(?:test|check|lint)\\b',
     '(?:(?:uv|poetry)\\s+run\\s+)?(?:python3?\\s+-m\\s+)?(?:pytest|unittest|mypy|pyright|ruff check)(?![\\w:-])',
     'cargo\\s+(?:test|build|check|clippy)\\b',
@@ -22,6 +23,9 @@ const CHECKS = new RegExp(
 /** With these a program only shows something, or passes without a test. */
 const TESTS_NOTHING =
   /\s(?:--?help|-h|--version|--dry-run|--collect-?only|--co|--no-run|--list[\w-]*|--show[\w-]*|--describe|--init|--if-present|--passWithNoTests|--watch(?:All)?|--just-print|--recon|--question|--touch|--print-config|--env-info)(?=[\s=]|$)/i
+
+/** Variables set for the command. What the shell puts into such a value cannot become a word of the command. */
+const VARIABLES = /^\s*(?:\w+=(?:"(?:[^"`\\$]|\$\w)*"|'[^']*'|(?:[^\s"'`\\$;&|<>()#]|\$\w)*)\s+)+/
 
 /** Splits at `&&`. Undefined when the shell would do anything else, because then the exit code may be that of something else. */
 function chain(command: string): string[] | undefined {
@@ -51,7 +55,7 @@ function chain(command: string): string[] | undefined {
  * by `&&`. Not with a pipe or `;`, which hide a failure. `cwd`: where the command starts.
  */
 export function isCheckCommand(command: string, cwd: string): boolean {
-  const parts = chain(command)?.filter(part => {
+  const parts = chain(command.replace(VARIABLES, ''))?.filter(part => {
     const [program, to, ...more] = part.split(/\s+/)
     if (program !== 'cd' || !to || more.length || to.startsWith('~')) return true
     const way = relative(cwd, resolve(cwd, to))

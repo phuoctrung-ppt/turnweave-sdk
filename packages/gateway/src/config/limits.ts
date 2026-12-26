@@ -1,11 +1,14 @@
 import { CONFIG_MESSAGES as MSG } from '../messages/config.ts'
 import { ConfigError } from './schema.ts'
 
-/** Bounds of one turn. Past a bound on the whole turn the stream throws a `LimitError`. */
+/**
+ * Bounds of one turn. Past a bound on the whole turn the stream throws a `LimitError`. With `loop`, a turn that runs out of rounds or tool calls
+ * ends with an answer that says what is done and what is open, and with the outcome `unfinished`.
+ */
 export interface Limits {
   /** Model requests, the one for the answer included. Default: 5. */
   maxRounds?: number
-  /** Tool calls of all rounds together. None of the calls of a reply that goes over it runs. Default: 20. */
+  /** Tool calls of all rounds together. None of the calls of a reply that goes over it runs; with `loop` those that still fit do. Default: 20. */
   maxToolCalls?: number
   /** Length of each reply, sent to the provider. Unset: the provider decides. */
   maxOutputTokens?: number
