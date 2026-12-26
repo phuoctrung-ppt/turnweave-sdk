@@ -84,7 +84,7 @@ export class Task<C> {
     if (check) {
       if (!checks.length) issues.push(MSG.missingCheck)
       for (const { name, passed } of checks) if (!passed) issues.push(MSG.failedCheck(name!))
-    } else if (observation && !evidence.some(({ kind }) => kind !== 'change')) issues.push(MSG.missingObservation)
+    } else if (observation && !evidence.some(({ kind, outdated }) => kind !== 'change' && !outdated)) issues.push(MSG.missingObservation)
     // Once a tool has run, a judge can tell from its result what was done.
     if (this.work === 'change' && this.hasTools && !changed && !evidence.length) issues.push(MSG.changeNeedsTools)
     return issues
@@ -125,14 +125,19 @@ export class Task<C> {
     return moved
   }
 
-  /** What the turn itself changed stays true, so it stays. */
+  /**
+   * What the turn itself changed stays true. A lookup still shows what was there before, which an answer may need: the total of an order that
+   * is refunded by now. A check says nothing any more. True when something was current until now.
+   */
   private outdate(): boolean {
     const { state } = this
-    const count = state.evidence.length
-    state.evidence = state.evidence.filter(({ kind }) => kind === 'change')
+    const current = state.evidence.some(({ kind, outdated }) => kind !== 'change' && !outdated)
+    state.evidence = state.evidence
+      .filter(({ kind }) => kind !== 'check')
+      .map(item => (item.kind === 'observation' ? { ...item, outdated: true } : item))
     state.repeats = {}
     delete state.checkProposed
-    return state.evidence.length < count
+    return current
   }
 
   /** `fail` hears of a hook that threw. The call then counts as if there were no hook. */
@@ -205,8 +210,9 @@ export class Task<C> {
   }
 
   /** Counts an answer that was not good enough. True when there were too many. */
-  reject(draft: string, issues: readonly string[]): boolean {
-    this.state.feedback = { draft, issues: [...issues] }
+  reject(draft: string, issues: readonly string[], messages: readonly ModelMessage[]): boolean {
+    const ran = messages.filter(message => message.role === 'tool').at(-1)
+    this.state.feedback = { draft, issues: [...issues], ...(ran && { after: ran.toolCallId }) }
     return ++this.state.rejections >= (this.loop.maxRejections ?? 3)
   }
 
@@ -228,7 +234,8 @@ export class Task<C> {
     const cited = verdict.evidenceIds.map(id => evidence.find(({ callId }, index) => id === callId || id.toUpperCase() === `E${index + 1}`))
     if (cited.includes(undefined)) issues.push(MSG.unknownEvidence)
     else if (evidence.length && !cited.length) issues.push(MSG.noEvidence)
-    else if (needs.observation && cited.every(item => item!.kind === 'change')) issues.push(MSG.noLookup)
+    else if (cited.length && cited.every(item => item!.outdated)) issues.push(MSG.onlyOutdated)
+    else if (needs.observation && cited.every(item => item!.kind === 'change' || item!.outdated)) issues.push(MSG.noLookup)
     return issues
   }
 
@@ -247,7 +254,13 @@ export class Task<C> {
     const last = messages.reduce((found, message, index) => (isQuestion(message) ? index : found), -1)
     let request = messages.map((message, index) => (index === last ? { ...message, content: `${message.content}\n\n${contractText}` } : message))
     if (last < 0) request = say(request, contractText)
-    if (feedback) request = say(request, MSG.heldBack(feedback.draft, feedback.issues))
+    if (feedback) {
+      // Where it was said, with the work since then behind it. At the end of every request the model would follow it again and again.
+      const ran = request.findIndex((message, index) => index > last && message.role === 'tool' && message.toolCallId === feedback.after)
+      const at = (ran < 0 ? Math.max(last, 0) : ran) + 1
+      request = [...say(request.slice(0, at), MSG.heldBack(feedback.draft, feedback.issues)), ...request.slice(at)]
+      if (request.at(-1)?.role === 'tool') request = say(request, MSG.goOn)
+    }
     return hints.length ? say(request, MSG.reminder(hints)) : request
   }
 

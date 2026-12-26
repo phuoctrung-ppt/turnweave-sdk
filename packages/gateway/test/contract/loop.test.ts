@@ -175,11 +175,6 @@ describe('a verdict of the model', () => {
 })
 
 describe('evidence', () => {
-  it('is out of date after a change', async () => {
-    const { start } = setup([contract('action'), use('a', 'find'), use('b', 'pay'), say('Paid'), pass('E1')])
-    expect(last(await collect(start())).evidence).toMatchObject([{ callId: 'b', kind: 'change' }])
-  })
-
   it('does not come from a call that failed or was refused, but a write that failed may have changed something', async () => {
     const execute = async () => {
       throw new Error('down')
@@ -209,13 +204,30 @@ describe('evidence', () => {
         },
         use('b', 'find'),
         say('Open'),
-        pass('E1'),
+        pass('E1', 'E2'),
       ],
       { sourceVersion: () => version },
     )
     const events = await collect(start())
     expect(events.find(({ type }) => type === 'held-back')).toMatchObject({ issues: [expect.stringMatching(/someone else/)] })
-    expect(last(events)).toMatchObject({ text: 'Open', evidence: [{ callId: 'b' }] })
+    expect(last(events)).toMatchObject({ text: 'Open', evidence: [{ callId: 'a', outdated: true }, { callId: 'b' }] })
+  })
+
+  it('keeps what was looked up before a change, for the facts from then', async () => {
+    const rounds = [contract('action'), use('a', 'find'), use('b', 'pay'), say('Refunded 240')]
+    const done = setup([...rounds, pass('E1', 'E2')])
+    expect(last(await collect(done.start()))).toMatchObject({
+      outcome: 'verified',
+      evidence: [
+        { callId: 'a', kind: 'observation', outdated: true },
+        { callId: 'b', kind: 'change' },
+      ],
+    })
+    expect(done.told(4)).toContain('"outdated":true')
+    const alone = setup([...rounds, pass('E1'), say('Refunded'), pass('E2')])
+    expect((await collect(alone.start())).find(({ type }) => type === 'held-back')).toMatchObject({
+      issues: [expect.stringMatching(/before something changed/)],
+    })
   })
 
   it('goes with the source, whatever the hook says of a write', async () => {
@@ -315,6 +327,27 @@ it('reviews when asked to, and only after the verification', async () => {
 })
 
 describe('without progress', () => {
+  it('tells the model once why an answer was held back, before the work that follows', async () => {
+    const { start, provider } = setup([
+      contract('analysis'),
+      use('a', 'find'),
+      say('Wrong'),
+      fail('Order 7 is open'),
+      use('b', 'find', { id: '7' }),
+      use('c', 'find', { id: '8' }),
+      say('Right'),
+      pass('E1'),
+    ])
+    expect(last(await collect(start()))).toMatchObject({ text: 'Right', outcome: 'verified' })
+    const told = (index: number) =>
+      provider.requests[index].messages.map(({ role, content }) =>
+        content.includes('[Not done yet]') ? 'why' : content.includes('since your answer was held back') ? 'go on' : role,
+      )
+    expect(told(4).slice(-2)).toEqual(['tool', 'why'])
+    expect(told(5).slice(-5)).toEqual(['tool', 'why', 'assistant', 'tool', 'go on'])
+    expect(told(6).slice(-7)).toEqual(['tool', 'why', 'assistant', 'tool', 'assistant', 'tool', 'go on'])
+  })
+
   it('stops after answers that kept being held back', async () => {
     const { start } = setup([contract('analysis'), say('A'), fail('x'), say('B'), fail('x')], { maxRejections: 2 })
     const { seen, error } = await failure(start())

@@ -88,7 +88,7 @@ describe.skipIf(process.platform === 'win32')('codingLoop', () => {
   it('runs the check that the model forgot, and shows the answer only once it passes', async () => {
     const { done, held, evidence, verifications } = await work([read, set(3), 'Fixed', set(2), 'Really fixed'])
     expect(held).toEqual([['The check failed: npm test']])
-    expect(evidence).toEqual(['change', 'change', 'npm test: true'])
+    expect(evidence).toEqual(['observation', 'change', 'change', 'npm test: true'])
     expect(done).toMatchObject({ text: 'Really fixed', outcome: 'verified' })
     expect(verifications).toBe(1)
   })
