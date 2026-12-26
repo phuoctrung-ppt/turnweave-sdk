@@ -50,7 +50,7 @@ describe.concurrent(`loop with ${LIVE_MODEL}`, () => {
       console.log(content, summary.filter(kind => kind !== 'text-delta' && kind !== 'usage').join(' > '), events.at(-1))
       return events.at(-1) as Extract<GatewayEvent, { type: 'done' }>
     }
-    return { orders, ask }
+    return { orders, ask, ai }
   }
 
   it('verifies what it looked up', async () => {
@@ -65,9 +65,12 @@ describe.concurrent(`loop with ${LIVE_MODEL}`, () => {
     expect(orders.A7.status).toBe('refunded')
   })
 
-  it('asks when something is missing', async () => {
-    const { orders, ask } = setup()
-    expect(await ask('Please refund my order.')).toMatchObject({ outcome: 'blocked' })
+  it('asks when something is missing, and goes on with the answer', async () => {
+    const { orders, ask, ai } = setup()
+    const { messages, outcome } = await ask('Please refund my order.')
+    expect(outcome).toBe('blocked')
     expect(orders.A7.status).toBe('delivered')
+    expect(await ai.run({ messages: [...messages, { role: 'user', content: 'A7' }], context: undefined })).toMatchObject({ outcome: 'verified' })
+    expect(orders.A7.status).toBe('refunded')
   })
 })

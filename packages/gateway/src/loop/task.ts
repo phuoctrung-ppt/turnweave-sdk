@@ -15,6 +15,8 @@ const EXCERPT = 300
 const REPEATING = 3
 const WITHDRAWN = 5
 const WANDERING = 12
+/** The model decides whether a slower check is worth the wait. */
+const QUICK_MS = 30_000
 
 /** The kinds of task a loop knows. Throws for options that cannot work. */
 export function resolveKinds<C>(loop: Loop<C>): readonly TaskKind[] {
@@ -33,6 +35,7 @@ export interface FinishedCall {
   call: ToolCall
   effect: 'read' | 'write'
   result: ToolResult
+  durationMs?: number
 }
 
 /**
@@ -94,6 +97,16 @@ export class Task<C> {
     return structuredClone(this.loop.missingCheck?.(this.facts, this.ctx))
   }
 
+  /** The failed check to run again now that something has changed. Each failure is taken once. */
+  async takeRecheck(signal: AbortSignal): Promise<{ name: string; arguments: Record<string, unknown> } | undefined> {
+    const { lastCheck, check: running } = this.state
+    if (!this.loop.recheck || running || !lastCheck?.outdated) return undefined
+    delete this.state.lastCheck
+    if (lastCheck.passed || lastCheck.durationMs === undefined || lastCheck.durationMs > QUICK_MS) return undefined
+    const call = { name: lastCheck.tool, arguments: lastCheck.arguments }
+    return (await this.loop.recheck(structuredClone({ id: 'recheck', ...call }), this.ctx, signal)) === true ? call : undefined
+  }
+
   // ── Evidence ──────────────────────────────────────────────
 
   /** Reads the state of the source. True when someone else changed it since the last look, and something rested on it. */
@@ -123,7 +136,7 @@ export class Task<C> {
   }
 
   /** `fail` hears of a hook that threw. The call then counts as if there were no hook. */
-  async record({ call, effect, result }: FinishedCall, signal: AbortSignal, fail: (error: unknown) => void): Promise<void> {
+  async record({ call, effect, result, durationMs }: FinishedCall, signal: AbortSignal, fail: (error: unknown) => void): Promise<void> {
     const { state } = this
     const moved = await this.look(signal)
     let shown: EvidenceReport = { kind: effect === 'write' ? 'change' : result.isError ? 'nothing' : 'observation' }
@@ -135,6 +148,14 @@ export class Task<C> {
     // Whoever changed it, nobody can tell which state the call has seen.
     if (moved) shown = { kind: effect === 'write' ? 'change' : 'nothing' }
     if (moved || shown.kind === 'change') this.outdate()
+    const { lastCheck } = state
+    if (shown.kind === 'check') {
+      const { name: tool, arguments: input } = structuredClone(call)
+      state.lastCheck = { tool, arguments: input, passed: shown.passed && !result.isError, ...(durationMs !== undefined && { durationMs }) }
+    } else if (lastCheck && (await signature(call)) === (await signature({ id: '', name: lastCheck.tool, arguments: lastCheck.arguments }))) {
+      // It did not come to a result this time, or changed something itself.
+      delete state.lastCheck
+    } else if (lastCheck && shown.kind === 'change') lastCheck.outdated = true
 
     if (shown.kind === 'change') {
       state.changed = true
@@ -283,10 +304,21 @@ async function hash(text: string): Promise<string> {
 
 /** Whether a state that came back from the host can be used. */
 export function isLoopState(state: LoopState, kinds: readonly TaskKind[]): boolean {
-  const { contract, evidence, repeats, hints, changed, sinceChange, rejections, check: running } = state
+  const { contract, evidence, repeats, hints, changed, sinceChange, rejections, check: running, lastCheck } = state
   const known = readContract(JSON.stringify(contract), kinds)
   const evident = Array.isArray(evidence) && evidence.every(item => ['observation', 'change', 'check'].includes(item?.kind) && !!item.callId)
   const counted = [sinceChange, rejections].every(count => Number.isSafeInteger(count) && count >= 0)
   const waiting = running === undefined || (typeof running.draft === 'string' && typeof running.callId === 'string')
-  return !!known && evident && counted && waiting && typeof changed === 'boolean' && typeof repeats === 'object' && !!repeats && Array.isArray(hints)
+  const checked = lastCheck === undefined || (typeof lastCheck.tool === 'string' && !!lastCheck.arguments && typeof lastCheck.arguments === 'object')
+  return (
+    !!known &&
+    checked &&
+    evident &&
+    counted &&
+    waiting &&
+    typeof changed === 'boolean' &&
+    typeof repeats === 'object' &&
+    !!repeats &&
+    Array.isArray(hints)
+  )
 }

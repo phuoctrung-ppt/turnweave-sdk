@@ -3,7 +3,8 @@ export const LOOP = {
   executing:
     '- Run checks as plain commands, such as `npm test` or `npm run typecheck && npm test`. With a pipe, `;` or a redirection they do not count, ' +
     'because these can hide a failure. Long output is shortened for you.\n' +
-    '- After your last change run the checks that cover it. Do not run a check again when nothing has changed.',
+    '- After your last change run the checks that cover it. Do not run a check again when nothing has changed.\n' +
+    '- A failed check may run again by itself after a change. Go on from that result instead of asking for it.',
   verifying:
     '- That tests or a build pass is only proven by a check in the evidence with "passed": true.\n' +
     '- An answer that says plainly that a check fails or cannot run, for a reason the task did not cause, counts as blocked.',

@@ -2,10 +2,12 @@ import { join, resolve } from 'node:path'
 import type { Evidence, Loop } from '@turnweave/gateway'
 import { LOOP as MSG } from './messages/loop.ts'
 import { isCheckCommand } from './policy/checks.ts'
+import { codingAgent, type CodingAgentOptions } from './profile.ts'
 import { detectCheckCommand } from './project-checks.ts'
 import { workspaceVersion, type VersionCache } from './tools/version.ts'
 
-export interface CodingLoopOptions<C> {
+/** `mode`, `permissions`, `tools` and `extensionNames`: the same as for `codingAgent`. They decide whether a failed check may run again by itself. */
+export interface CodingLoopOptions<C> extends Pick<CodingAgentOptions<C>, 'mode' | 'permissions' | 'tools' | 'extensionNames'> {
   /** The same directory as for the tools. */
   workspaceRoot: string | ((context: C) => string)
   /**
@@ -16,17 +18,24 @@ export interface CodingLoopOptions<C> {
   check?: string | false | ((context: C) => string | false | undefined)
   /** Lets the model look at a change of code once more after the verification, which costs another request. Default: false. */
   review?: boolean
+  /**
+   * Runs a failed check again after the next change, before the model is asked. Only when `mode` or `permissions` allow the command without a
+   * question, it took at most 30 seconds, and it does not rewrite files itself. Default: true.
+   */
+  recheck?: boolean
 }
 
 /** They end without a run when the shell cannot find or start the program. */
 const NOT_RUN = [126, 127]
+/** Snapshots and automatic fixes: the user has not asked for them after each change. */
+const REWRITES = /\s["']?(?:-u|--update\S*|--fix\S*|--write)["']?(?=\s|$)/
 const DOCUMENT = /\.(md|mdx|markdown|txt|rst|adoc)$/i
 
 /**
  * The option `loop` of the gateway for the tools of this package: commands that test the project count as checks, what changed a file is told
  * from what only looked, and changed code has to pass a check. Spread it to replace a part.
  */
-export function codingLoop<C = undefined>({ workspaceRoot, check, review = false }: CodingLoopOptions<C>): Loop<C> {
+export function codingLoop<C = undefined>({ workspaceRoot, check, review = false, recheck = true, ...rights }: CodingLoopOptions<C>): Loop<C> {
   const fixed = typeof workspaceRoot === 'string' ? resolve(workspaceRoot) : undefined
   const rootOf = (context: C) => fixed ?? resolve((workspaceRoot as (context: C) => string)(context))
   const checkOf = (context: C) => {
@@ -34,6 +43,9 @@ export function codingLoop<C = undefined>({ workspaceRoot, check, review = false
     if (command === false || process.platform === 'win32') return undefined
     return command?.trim() || detectCheckCommand(rootOf(context))
   }
+  // It has nobody to ask, so that it allows only what needs no question.
+  const policy = codingAgent<C>({ ...rights, workspaceRoot, skills: [], projectInstructions: false })
+  const runner = policy.tools.find(({ name }) => name === 'run_command')
   // Only saves reading files again. Without it everything works the same.
   const versions = new Map<string, VersionCache>()
   /** Workspaces in which nobody can see what a command has changed. */
@@ -67,6 +79,11 @@ export function codingLoop<C = undefined>({ workspaceRoot, check, review = false
     missingCheck(_facts, context) {
       const command = checkOf(context)
       return command === undefined ? undefined : { name: 'run_command', arguments: { command, timeout_seconds: 600 } }
+    },
+
+    async recheck(call, context, signal) {
+      if (!recheck || call.name !== 'run_command' || !runner || REWRITES.test(String(call.arguments.command))) return false
+      return (await policy.authorize(call, runner, context, signal)) === 'allow'
     },
 
     async sourceVersion(context, signal) {

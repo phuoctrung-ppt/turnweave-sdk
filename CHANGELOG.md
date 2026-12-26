@@ -9,12 +9,14 @@ All packages share one version number. Before 1.0, a minor release (such as 0.2.
 - New option `loop`: the model writes a contract for the task, works, and has its answer verified against the results of the tools before the user sees it. Off by default, and nothing changes without it.
 - New events `phase`, `contract`, and `held-back`, new fields `done.outcome` and `done.evidence`, and the `LimitError` code `no_progress`. All of them only occur with `loop`.
 - `RunState.schemaVersion` is `2` for a turn with `loop`. States of earlier versions still resume.
+- `loop.clarify`: when a request can mean different things, the model asks the user before it begins, and the turn ends with `outcome: 'blocked'`. On by default within `loop`.
+- `loop.recheck`: after a change, a check that had failed runs again without another model request.
 - The `usage` event has a new field `round`, so that a host can tell the requests of a turn apart.
 - The SDK guide in the package is now `docs/index.html`.
 
 **`@turnweave/coding`**
 
-- New function `codingLoop` for the option `loop`: test, lint, type check, and build commands count as checks, and changed code must pass one before the user sees the answer. If the model forgets the check, the SDK runs it.
+- New function `codingLoop` for the option `loop`: test, lint, type check, and build commands count as checks, and changed code must pass one before the user sees the answer. If the model forgets the check, the SDK runs it. If a check failed, the SDK runs it again after the next change, provided that nobody has to approve it.
 - New functions `isCheckCommand` and `detectCheckCommand`.
 
 ## 0.1.3

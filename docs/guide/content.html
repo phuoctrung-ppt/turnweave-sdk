@@ -370,6 +370,7 @@ if (result.type === 'done') console.log(result.outcome, result.evidence)</code><
 <h2>What happens in a turn</h2>
 <table><thead><tr><th>Phase</th><th>What the model does</th></tr></thead><tbody>
 <tr><td><code>preparing</code></td><td>Writes a contract: goal, kind of task, acceptance criteria, and steps. Greetings skip this</td></tr>
+<tr><td><code>clarifying</code></td><td>Only if the request is unclear: the turn ends with up to three questions to the user, before any work</td></tr>
 <tr><td><code>executing</code></td><td>Calls tools and drafts an answer. The SDK records each call as evidence</td></tr>
 <tr><td><code>verifying</code></td><td>Judges the draft against every criterion, and names the evidence for it</td></tr>
 <tr><td><code>reviewing</code></td><td>Looks for missed requirements and side effects. Only if you require it</td></tr>
@@ -398,6 +399,8 @@ if (result.type === 'done') console.log(result.outcome, result.evidence)</code><
 <tr><td><code>requirements</code></td><td>Adds duties to an answer: <code>verify</code>, <code>observation</code>, <code>check</code>, <code>review</code>. It cannot remove one</td></tr>
 <tr><td><code>evidence</code></td><td>Says what a call showed: <code>observation</code>, <code>change</code>, <code>check</code>, or <code>nothing</code>. By default, a successful <code>read</code> tool is an observation and a <code>write</code> tool is a change</td></tr>
 <tr><td><code>missingCheck</code></td><td>A call for the SDK to make when only the check is missing. It still goes through <code>authorize</code></td></tr>
+<tr><td><code>clarify</code></td><td>Lets the model ask the user before it begins. Default: <code>true</code>. Set <code>false</code> for jobs without a user</td></tr>
+<tr><td><code>recheck</code></td><td>Whether a failed check may run again after a change without asking the model. Return <code>true</code> only if nobody has to approve the call</td></tr>
 <tr><td><code>sourceVersion</code></td><td>Names the current state of your data. If someone else changes it during the turn, earlier evidence no longer counts</td></tr>
 <tr><td><code>kinds</code>, <code>guidance</code></td><td>More kinds of task, and your own rules for each phase</td></tr>
 <tr><td><code>maxRejections</code></td><td>Drafts held back in a row before the turn ends. Default: 3</td></tr>
@@ -622,14 +625,14 @@ Test in a temporary repository: a question, an approved edit, a rejected edit, a
 <div class="warn"><p><strong>This is not a sandbox.</strong> A command can do anything that your process can do.</p></div>
 <p>The README of the coding package describes all options, the rule syntax, and how to use individual tools.</p>
 <h2 id="coding-loop">Verified changes</h2>
-<p>With <code>codingLoop</code>, changed code must pass the tests, a type check, a linter, or a build before the user sees the answer. If the model forgets the check, the SDK runs it through <code>authorize</code>.</p>
+<p>With <code>codingLoop</code>, changed code must pass the tests, a type check, a linter, or a build before the user sees the answer. If the model forgets the check, the SDK runs it through <code>authorize</code>. A failed check runs again after the next change if <code>mode</code> or <code>permissions</code> allow it without a prompt.</p>
 <pre><code>import { codingAgent, codingLoop } from '@turnweave/coding'
 
 const ai = createGateway({
   model,
   provider,
-  ...codingAgent({ workspaceRoot: '/repo', approve }),
-  loop: codingLoop({ workspaceRoot: '/repo' }),
+  ...codingAgent({ workspaceRoot: '/repo', approve, mode, permissions }),
+  loop: codingLoop({ workspaceRoot: '/repo', mode, permissions }),
 })</code></pre>
 <p>The check command is found in <code>package.json</code>, or for Cargo and Go projects. Set <code>check: 'npm run verify'</code> to use another one, or <code>check: false</code> to require none. <a href="#loop">Verified answers</a> describes the events and the cost.</p>
 </page>
