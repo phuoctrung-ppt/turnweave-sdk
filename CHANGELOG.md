@@ -2,6 +2,15 @@
 
 All packages share one version number. Before 1.0, a minor release (such as 0.2.0) may change the API.
 
+## Unreleased
+
+**`@turnweave/gateway`**
+
+- New option `loop`: the model writes a contract for the task, works, and has its answer verified against the results of the tools before the user sees it. Off by default, and nothing changes without it.
+- New events `phase`, `contract`, and `held-back`, new fields `done.outcome` and `done.evidence`, and the `LimitError` code `no_progress`. All of them only occur with `loop`.
+- `RunState.schemaVersion` is `2` for a turn with `loop`. States of earlier versions still resume.
+- The SDK guide in the package is now `docs/index.html`.
+
 ## 0.1.3
 
 - The guide, the examples and the prompt for agents now say that only one turn may run per conversation at a time.

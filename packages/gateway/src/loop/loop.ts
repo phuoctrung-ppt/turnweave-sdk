@@ -1,0 +1,118 @@
+import type { ToolCall } from '../contracts/model.ts'
+import type { ToolResult } from '../tools/tool.ts'
+
+export type LoopPhase = 'preparing' | 'executing' | 'verifying' | 'reviewing'
+
+/** A kind of task that the model can choose from. */
+export interface TaskKind {
+  name: string
+  /** For the model, which picks the kind. */
+  description: string
+  /**
+   * `observe`: the answer has to rest on something looked up. `change`: something has to be done with a tool. Unset: the model may simply
+   * answer.
+   */
+  work?: 'observe' | 'change'
+}
+
+/** What the model understood of the request before it started. */
+export interface TaskContract {
+  goal: string
+  /** The name of a kind. */
+  taskKind: string
+  criteria: { id: string; text: string }[]
+  steps: { id: string; text: string }[]
+}
+
+/**
+ * What a finished tool call showed. `observation`: something was looked up. `change`: something is different now, so that earlier
+ * observations and checks are out of date. `check`: a test with a result of its own, such as a test run; `name` tells which runs are the same
+ * check. `nothing`: the answer cannot rest on it.
+ */
+export type EvidenceReport = { kind: 'observation' | 'change' | 'nothing' } | { kind: 'check'; name: string; passed: boolean }
+
+/** A call that the answer may rest on. */
+export interface Evidence {
+  callId: string
+  tool: string
+  kind: 'observation' | 'change' | 'check'
+  /** The beginning of the arguments and of the result. */
+  input: string
+  result: string
+  /** Of a `check`. */
+  name?: string
+  passed?: boolean
+}
+
+export interface LoopFacts {
+  /** A tool changed something in this turn, or may have. */
+  readonly changed: boolean
+  /** Without what is out of date. */
+  readonly evidence: readonly Evidence[]
+}
+
+/** What has to happen before the user gets the answer. */
+export interface Requirements {
+  /** The model judges the answer against contract and evidence in a request of its own. */
+  verify: boolean
+  /** The answer rests on something looked up, or on a check. */
+  observation: boolean
+  /** A check passed since the last change, and none failed. */
+  check: boolean
+  /** A second judgement after the verification. */
+  review: boolean
+}
+
+/**
+ * Turns the chat loop into one that finishes tasks: the model writes a contract, works, and has its answer verified against what the tools
+ * really returned before the user sees it. An answer that does not hold goes back to the model with the reasons. `{}` is enough to start.
+ */
+export interface Loop<C> {
+  /** Further kinds of task, besides `conversation`, `answer`, `analysis` and `action`. */
+  kinds?: readonly TaskKind[]
+  /** Lines added to the prompts of the phases, such as `- Amounts are in euros.` */
+  guidance?: Partial<Record<LoopPhase, string>>
+  /**
+   * What this answer needs, on top of the defaults: a task of the kind `observe` or `change` is verified, and so is any answer once tools were
+   * used. A field can only add a duty, never remove one. Must not have effects, because it is asked often. When it throws, the turn ends.
+   */
+  requirements?(contract: Readonly<TaskContract>, facts: LoopFacts, ctx: C): Partial<Requirements> | undefined
+  /**
+   * What a call showed. Unset, or undefined: a `read` tool that succeeded is an observation, and a `write` tool that ran is a change, also when
+   * it failed. Say `check` for a tool that tests something, and say `observation` for a `write` tool that changed nothing.
+   */
+  evidence?(call: ToolCall, result: ToolResult, ctx: C): EvidenceReport | undefined
+  /**
+   * A call for the gateway to make itself when an answer lacks only a check, asked once per change. It goes through `beforeTool`, `authorize`
+   * and the limits like a call of the model. Unset: the model is told to run one.
+   */
+  missingCheck?(facts: LoopFacts, ctx: C): { name: string; arguments: Record<string, unknown> } | undefined
+  /**
+   * Names the current state of what the tools work on, such as a version or a hash. It is asked around every call and before the answer. When
+   * it differs, someone else has changed something, and what was looked up before does not count any more. Unset: only the calls of this turn
+   * count as changes. When it throws, the turn ends.
+   */
+  sourceVersion?(ctx: C, signal: AbortSignal): string | Promise<string>
+  /** Answers held back in a row, without a new tool call between them, before the turn ends with `no_progress`. Default: 3. */
+  maxRejections?: number
+}
+
+/** The part of a `RunState` that belongs to the loop. */
+export interface LoopState {
+  contract: TaskContract
+  /** The model wrote no usable contract, so its kind is a guess. */
+  fallback?: true
+  changed: boolean
+  evidence: Evidence[]
+  /** By a hash of the call: a hash of its last result, and how often in a row it came. */
+  repeats: Record<string, { result: string; count: number }>
+  sinceChange: number
+  hints: string[]
+  rejections: number
+  feedback?: { draft: string; issues: string[] }
+  /** The gateway runs a check of its own, for this answer. */
+  check?: { callId: string; draft: string; round: number }
+  /** Such a check was proposed since the last change. */
+  checkProposed?: true
+  source?: string
+}

@@ -6,7 +6,7 @@ A chat loop for Node.js 22+ and TypeScript ESM, with streaming, tool calls, and 
 npm install @turnweave/gateway
 ```
 
-Current version: **0.1.3**. This package includes the full documentation. Open `node_modules/@turnweave/gateway/docs/sdk-guide.html` in a browser, or give `docs/agent-prompt.md` to your coding agent.
+Current version: **0.1.3**. This package includes the full documentation. Open `node_modules/@turnweave/gateway/docs/index.html` in a browser, or give `docs/agent-prompt.md` to your coding agent.
 
 ```ts
 import { createGateway, ChatCompletionsAdapter } from '@turnweave/gateway'
@@ -141,6 +141,27 @@ The current question and the latest steps are always kept verbatim. Token counts
 `await ai.compact({ messages, focus?, signal? })` summarizes the conversation between two turns, even when `compaction` is off. It returns `{ messages, summarized, beforeTokens, afterTokens, usage }` and throws if the model fails.
 
 `await ai.contextUsage({ messages, context, totalTokens? })` reports what fills the context window: `instructions`, `toolDefinitions` (with each tool in `tools`), `conversation`, `toolCalls`, `toolResults`, and `total`. It also returns `bytesPerToken`, so that you can estimate any other text. It does not call the model. If you pass the input plus output tokens that the provider last reported as `totalTokens`, `total` matches that number exactly. The split between the parts is always an estimate based on size.
+
+## Verified answers
+
+```ts
+createGateway({
+  /* ... */ loop: {
+    requirements: (contract, { changed }) => ({ check: changed }),
+    evidence: (call, result) => (call.name === 'run_tests' ? { kind: 'check', name: 'tests', passed: !result.isError } : undefined),
+  },
+})
+```
+
+`loop: {}` is enough to start. The model writes a contract with acceptance criteria, works with the tools, and has its answer verified before the user sees it.
+
+- **The SDK decides, not the model.** A pass is rejected if it cites no evidence, cites evidence from before the last change, or skips a criterion. The draft goes back to the model with the reasons.
+- **`done.outcome`** is `verified`, `blocked` (the answer asks for something or says what prevents the task), or `answered` (nothing to verify). `done.evidence` lists the calls behind the answer.
+- **Events:** `phase`, `contract`, and `held-back` with the rejected draft and its `issues`.
+- **Hooks:** `requirements` adds duties, `evidence` says what a call showed, `missingCheck` lets the SDK run a missing check itself, and `sourceVersion` detects changes made by others.
+- **Limits:** the defaults become 30 rounds and 100 tool calls. After 3 rejected drafts in a row without new work, the turn throws `LimitError` with the code `no_progress`.
+- **Cost:** at least two more model requests per task, and the answer arrives in one piece. Leave it off for plain chat.
+- The contract and evidence are in `state`, so approvals and checkpoints work as usual. Such a state has `schemaVersion: 2` and needs a gateway with `loop`.
 
 ## Behavior to know about
 

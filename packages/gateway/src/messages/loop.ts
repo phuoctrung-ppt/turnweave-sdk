@@ -1,0 +1,125 @@
+import type { LoopPhase, TaskContract, TaskKind } from '../loop/loop.ts'
+
+const list = (kinds: readonly TaskKind[]) => kinds.map(({ name, description }) => `- ${name}: ${description}`).join('\n')
+const names = (kinds: readonly TaskKind[]) => kinds.map(({ name }) => name).join('|')
+const rules = (own?: string) => (own ? `\n${own.trim()}` : '')
+
+const FORMATS = {
+  preparing: (kinds: readonly TaskKind[]) => `{
+  "goal": "what the user wants",
+  "taskKind": "${names(kinds)}",
+  "criteria": [{ "id": "c1", "text": "observable acceptance criterion" }],
+  "steps": [{ "id": "s1", "text": "actionable step" }]
+}`,
+  verifying: () => `{
+  "passed": true,
+  "blocked": false,
+  "criterionIds": ["c1"],
+  "evidenceIds": ["E1"],
+  "issues": []
+}`,
+  reviewing: () => `{
+  "passed": true,
+  "issues": []
+}`,
+}
+
+export const LOOP_MESSAGES = {
+  kindTaken: (name: string) => `loop.kinds: the kind "${name}" exists already`,
+  invalidKind: 'loop.kinds: every kind needs a name and a description',
+  invalidRequirements: 'loop.requirements must return an object whose fields are true or false',
+  invalidEvidence: (tool: string) => `loop.evidence returned something unusable for ${tool}`,
+  invalidVersion: 'loop.sourceVersion must return a string',
+  unknownCheck: (name: string) => `loop.missingCheck asked for ${name}, which is not a tool of this gateway`,
+  stateNeedsLoop: 'This state belongs to a turn with `loop`. Go on with it on a gateway that has the option',
+
+  prepare: (kinds: readonly TaskKind[], tools: readonly string[], own?: string) => `[Preparation]
+Read the last request of the user above and write a contract for it. This is not the answer.
+
+Kinds of task:
+${list(kinds)}
+
+Rules:
+- Choose the kind by what the user asks for now. Do not choose one that changes something when only information is wanted.
+- Criteria are what must be true of a good answer. Do not invent requirements.
+- Conversation and simple answers may have empty criteria and steps. Other kinds need both.
+- Do not call tools now. Available later: ${tools.join(', ') || 'none'}.${rules(own)}
+
+Return only this JSON:
+${FORMATS.preparing(kinds)}`,
+
+  execute: ({ goal, taskKind, criteria, steps }: TaskContract, own?: string) => `[Task contract]
+${JSON.stringify({ goal, taskKind, criteria, steps })}
+
+Rules:
+- Do the work with the tools, and rest the answer on what they return. Do not claim actions or results that did not occur.
+- Stay within what the user asked for.
+- When something is missing that only the user can tell, ask for it. When something blocks you, say what.
+- Give the answer as plain text once the criteria are met. Do not mention this contract or return JSON.${rules(own)}`,
+
+  heldBack: (draft: string, issues: readonly string[]) => `[Not done yet]
+Your last answer was not shown to the user:
+${issues.map(issue => `- ${issue}`).join('\n')}${draft ? `\n\nThe answer was:\n${draft}` : ''}
+
+Correct this with the tools or in the text, then give the whole answer again.`,
+  reminder: (hints: readonly string[]) => `[Reminder]\n${hints.join('\n')}`,
+
+  verify: (data: object, own?: string) => `[Verification]
+Judge the answer above, which the user has not seen, against the contract and the evidence. Be strict and independent.
+
+Rules:
+- Every factual claim about current data or about work that was done needs support in the evidence. The full results stand in the conversation under their call IDs.
+- "change" is a call with which the assistant itself changed something. It proves that change, and nothing else.
+- A check with "passed": false is evidence of the failure only.
+- To pass, list every criterion in "criterionIds" and the evidence the answer rests on in "evidenceIds".
+- Set "blocked" to true, with "passed" true, only for an answer that claims no result: it asks the user for something that is really needed, or says honestly what prevents the task. It needs no criteria and no evidence.
+- "unmet" lists what the task still lacks. While it is not empty, only a blocked answer can pass.
+- When it does not pass, name concrete issues that can be corrected. Do not invent requirements.
+- Do not call tools.${rules(own)}
+
+${JSON.stringify(data)}
+
+Return only this JSON:
+${FORMATS.verifying()}`,
+
+  review: (contract: TaskContract, own?: string) => `[Review]
+The answer above passed a verification. Look at it once more with the eyes of the user: requirements that were missed, unwanted side effects, claims without support, work nobody asked for. Do not repeat the verification, do not invent requirements, and do not call tools.${rules(own)}
+
+${JSON.stringify({ contract })}
+
+Return only this JSON:
+${FORMATS.reviewing()}`,
+
+  repair: (phase: Exclude<LoopPhase, 'executing'>, problem: string, kinds: readonly TaskKind[]) =>
+    `[Correction]\nYour last reply was ${problem}. Return only the JSON object, without any other text:\n${FORMATS[phase](kinds)}`,
+  notJson: 'not the JSON that was asked for',
+  empty: 'empty',
+  noTools: 'a tool call, and there are no tools in this step',
+  cutReply: 'cut off because it was too long',
+  invalidReply: (phase: LoopPhase) => `The model gave no usable reply while ${phase}`,
+
+  emptyAnswer: 'The answer was empty.',
+  echoed: 'The answer only repeated the contract or returned JSON. Answer the user in plain text.',
+  cutAnswer: 'The answer was cut off at the limit of its length. Answer concisely, and write long content in several smaller calls.',
+  repetition: 'The answer repeated the same text without end. Answer concisely.',
+  changeNeedsTools: 'The task asks for a change, but no tool has made one. Make it, or say what you need from the user.',
+  missingObservation: 'The task has to be answered from current data, but nothing current has been looked up successfully.',
+  missingCheck: 'A check has to pass after the last change, and none has run.',
+  failedCheck: (name: string) => `The check failed: ${name}`,
+  sourceChanged: 'The data was changed by someone else in the meantime. Look at the current state before you answer.',
+
+  unknownCriteria: 'The verification named criteria that do not exist.',
+  uncoveredCriteria: (ids: readonly string[]) => `The verification did not confirm: ${ids.join(', ')}`,
+  unknownEvidence: 'The verification named evidence that does not exist or is out of date.',
+  noEvidence: 'The verification found no evidence for the answer.',
+  noLookup: 'The answer rests only on what was changed, not on something looked up.',
+  noReason: 'The answer was rejected without a reason.',
+  notBlocked: 'The task still lacks something, so only an answer that says what is missing can pass.',
+
+  repeating: (tool: string, count: number) =>
+    `${tool} has returned the same result ${count} times. Use that result, or ask for something else that is still missing.`,
+  withdrawn: (tool: string) =>
+    `Tool not executed: this exact ${tool} call keeps returning the same result. Use the result you have, change the arguments, or answer.`,
+  wandering: (count: number) =>
+    `${count} calls since the last change. Say to yourself what is known and what is missing, then take the step that settles it.`,
+}

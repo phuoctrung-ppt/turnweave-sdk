@@ -20,27 +20,34 @@ export interface ToolRun<C> {
 /**
  * Takes one call to its result: check, `beforeTool`, check again, `authorize`, run, `afterTool`. The order is what makes it safe: whatever
  * runs has been authorized with exactly these arguments. Returns the call when it has to wait for someone, or with `hold` for its turn.
- * `wrote`: it ran after a checkpoint, which is out of date now. Throws only when the turn is cancelled, or `checkpoint` or `onToolError` throws.
+ * `wrote`: it ran after a checkpoint, which is out of date now. `finished`: the call as it ran, here or at the client, whether it succeeded or
+ * not. Throws only when the turn is cancelled, or `checkpoint` or `onToolError` throws.
  * Nothing is waited for once the signal aborts.
  */
 export async function runTool<C>(
   { registry, hooks, ctx, signal, timeoutMs, runId, checkpoint }: ToolRun<C>,
   step: OpenCall,
   hold: boolean,
-): Promise<{ result: ToolResult; wrote?: boolean } | { open: OpenCall }> {
+): Promise<{ result: ToolResult; wrote?: boolean; finished?: ToolCall } | { open: OpenCall }> {
   const { id, name, arguments: requested, started, untouched } = step
-  if (step.refused) return { result: step.refused }
+  // Of one that was started nobody knows what it did.
+  if (step.refused) return { result: step.refused, ...(started && { finished: { id, name, arguments: requested } }) }
   // Only the host can find out. Whatever is checked here would not change what has happened.
   if (step.reason === 'unknown-outcome') return { open: step }
   let wrote = false
-  const refused = (content: string) => ({ result: { content: started ? MSG.unknownOutcome(name, content) : content, isError: true }, wrote })
+  let ran = !!started
+  const refused = (content: string) => ({
+    result: { content: started ? MSG.unknownOutcome(name, content) : content, isError: true },
+    wrote,
+    ...(ran && { finished: call }),
+  })
+  let call: ToolCall = structuredClone({ id, name, arguments: requested })
   const tool = registry.get(name)
   if (!tool) return refused(started ? '' : MSG.unknownTool(name))
   // Also when the turn goes on: the tool may be another one by now.
   const errors = validateInput(tool.inputSchema, requested)
   if (errors.length) return refused(started ? '' : MSG.invalidToolInput(name, errors))
 
-  let call: ToolCall = structuredClone({ id, name, arguments: requested })
   const { approved } = step
   let { answer } = step
   let saving = false
@@ -87,6 +94,7 @@ export async function runTool<C>(
         saving = false
         wrote = true
       }
+      ran = true
       answer = toResult(name, await execute(tool.execute))
       signal.throwIfAborted()
     }
@@ -94,7 +102,7 @@ export async function runTool<C>(
       answer = toResult(name, await abortable(hooks.afterTool(copy(), { ...answer }, ctx, signal), signal))
       signal.throwIfAborted()
     }
-    return { result: answer, wrote }
+    return { result: answer, wrote, finished: call }
   } catch (error) {
     signal.throwIfAborted()
     // Without its checkpoint the host could not tell later what has run, so nothing may.

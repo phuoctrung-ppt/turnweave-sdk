@@ -29,6 +29,7 @@ export const AGENT_MESSAGES = {
   toolCallLimit: (max: number) => `The model asked for more than ${max} tool calls`,
   replyTooLong: 'The reply reached the limit of output tokens',
   repetition: 'The model repeated itself without end',
+  noProgress: (count: number) => `No answer: ${count} in a row did not hold`,
   deadline: (ms: number) => `The turn took longer than ${ms} ms`,
   invalidToolCall: (id: string) => `Invalid tool call ${id}`,
   systemMessage: 'Pass system prompts as `instructions`, not in `messages`',

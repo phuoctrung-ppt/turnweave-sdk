@@ -1,5 +1,6 @@
 import type { ModelMessage, ModelUsage, ToolCall } from '../contracts/model.ts'
 import { AGENT_MESSAGES as MSG } from '../messages/agent.ts'
+import type { LoopState } from '../loop/loop.ts'
 import type { ToolOutput, ToolResult } from '../tools/tool.ts'
 import { openCalls } from './history.ts'
 import { toResult } from './tool-result.ts'
@@ -45,7 +46,8 @@ export interface OpenCall extends ToolCall {
  * change it decides what runs, and it holds the results of tools.
  */
 export interface RunState {
-  schemaVersion: 1
+  /** 2 with a `loop`, which older versions cannot go on with. */
+  schemaVersion: 1 | 2
   /** The same for the whole turn, however often it is suspended. */
   runId: string
   /** The conversation up to the open calls. Not for `stream`, because their results are missing. */
@@ -53,6 +55,8 @@ export interface RunState {
   calls: OpenCall[]
   used: { rounds: number; toolCalls: number }
   usage: ModelUsage
+  /** Only of a gateway with the option `loop`. */
+  loop?: LoopState
 }
 
 const FITTING: Record<PendingReason, readonly Decision['type'][]> = {
@@ -118,8 +122,9 @@ export function withoutAnswers(messages: readonly ModelMessage[], calls: readonl
 }
 
 function assertState(state: RunState): void {
-  if (state?.schemaVersion !== 1) throw new TypeError(MSG.unknownState(state?.schemaVersion))
+  if (state?.schemaVersion !== 1 && state?.schemaVersion !== 2) throw new TypeError(MSG.unknownState(state?.schemaVersion))
   const { messages, calls, used } = state
+  if ((state.schemaVersion === 2) !== (typeof state.loop === 'object' && state.loop !== null)) throw new TypeError(MSG.brokenState)
   const counts = [used?.rounds, used?.toolCalls].every(count => Number.isSafeInteger(count) && count > 0)
   if (!counts || !Array.isArray(messages) || !Array.isArray(calls)) throw new TypeError(MSG.brokenState)
   // Without calls it is the state after the last tool, and the model goes on.
