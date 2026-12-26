@@ -6,6 +6,7 @@ export const LOOP = {
     '- After your last change run the checks that cover it. Do not run a check again when nothing has changed.\n' +
     '- A failed check may run again by itself after a change. Go on from that result instead of asking for it.',
   verifying:
-    '- That tests or a build pass is only proven by a check in the evidence with "passed": true.\n' +
+    '- That tests or a build pass is proven by a check in the evidence with "passed": true, or by a command of this turn with exit code 0 whose output in the ' +
+    'conversation shows that very result. Of an "outdated" one, or one that hides the exit code, it is not.\n' +
     '- An answer that says plainly that a check fails or cannot run, for a reason the task did not cause, counts as blocked.',
 } as const

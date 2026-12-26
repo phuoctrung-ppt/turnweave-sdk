@@ -133,4 +133,6 @@ export interface LoopState {
   /** Such a check was proposed since the last change. */
   checkProposed?: true
   source?: string
+  /** The model has heard that the limits of the turn come near. */
+  warned?: true
 }

@@ -11,6 +11,11 @@ export const LOOP_LIMITS = { maxRounds: 30, maxToolCalls: 100 } as const satisfi
 
 const DUTIES = ['verify', 'observation', 'check', 'review'] as const satisfies readonly (keyof Requirements)[]
 const EXCERPT = 300
+/** Of the evidence that is older than the last `RECENT` calls, the verification gets less. The full results stand in the conversation. */
+const RECENT = 40
+const SHORT = 80
+/** With this part of a limit left, the model hears of it. */
+const LOW = 0.2
 /** The same result this often is worth a remark, and then the call is refused once. */
 const REPEATING = 3
 const WITHDRAWN = 5
@@ -205,6 +210,13 @@ export class Task<C> {
     if (++state.sinceChange % WANDERING === 0) this.hint(MSG.wandering(state.sinceChange))
   }
 
+  /** Says once that the limits of the turn come near, while there is still room to end the work well. */
+  warn(calls: number, maxCalls: number, rounds: number, maxRounds: number): void {
+    if (this.state.warned || (calls > maxCalls * LOW && rounds > maxRounds * LOW)) return
+    this.state.warned = true
+    this.hint(MSG.nearLimit(calls, rounds))
+  }
+
   private hint(text: string): void {
     if (!this.state.hints.includes(text)) this.state.hints.push(text)
   }
@@ -264,8 +276,17 @@ export class Task<C> {
     return hints.length ? say(request, MSG.reminder(hints)) : request
   }
 
+  /** For the last answer of a turn that may not call tools any more. */
+  toClose(messages: readonly ModelMessage[]): ModelMessage[] {
+    return say(this.toWork(messages), MSG.close(this.unmet()))
+  }
+
   toVerify(messages: readonly ModelMessage[], draft: string, needs: Requirements, unmet: readonly string[]): ModelMessage[] {
-    const evidence = this.state.evidence.map(({ callId, ...item }, index) => ({ id: `E${index + 1}`, call: callId, ...item }))
+    const { length } = this.state.evidence
+    const evidence = this.state.evidence.map(({ callId, ...item }, index) => {
+      const shorter = index < length - RECENT && { input: item.input.slice(0, SHORT), result: item.result.slice(0, SHORT) }
+      return { id: `E${index + 1}`, call: callId, ...item, ...shorter }
+    })
     const contract = { ...this.state.contract, criteria: this.criteria }
     return say(answered(messages, draft), MSG.verify({ contract, needs, evidence, unmet }, this.loop.guidance?.verifying))
   }

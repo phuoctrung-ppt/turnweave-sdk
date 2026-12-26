@@ -155,8 +155,8 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
 
   const profile: CodingAgent<C> = {
     tools: [...builtin, ...own],
-    // Enough for a change with its tests. A command has a time limit of its own, below this one.
-    limits: { maxRounds: 50, maxToolCalls: 150, toolTimeoutMs: 610_000 },
+    // Enough for a change with its tests. Each request costs, and calls made in one reply hardly do, so that the rounds are the real bound. A command has a time limit of its own, below this one.
+    limits: { maxRounds: 50, maxToolCalls: 400, toolTimeoutMs: 610_000 },
 
     async instructions(context) {
       const added = typeof options.instructions === 'function' ? await options.instructions(context) : options.instructions

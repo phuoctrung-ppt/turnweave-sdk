@@ -1213,6 +1213,7 @@ Test with a fake provider: an answer without evidence is held back, a verified o
 <div class="table"><table><thead><tr><th>Value</th><th>Meaning</th></tr></thead><tbody>
 <tr><td><code>verified</code></td><td>The answer holds against the contract and the evidence</td></tr>
 <tr><td><code>blocked</code></td><td>The answer claims no result: it asks the user for something, or says what prevents the task</td></tr>
+<tr><td><code>unfinished</code></td><td>The turn ran out of rounds or tool calls. The answer says what is done and what is open, and nobody verified it. Offer the user to go on</td></tr>
 <tr><td><code>answered</code></td><td>Small talk or a simple answer without tools, so there was nothing to verify</td></tr>
 </tbody></table></div>
 <h2 id="loop-requiring-a-check">Requiring a check</h2>
@@ -1323,8 +1324,8 @@ Explain each value in one sentence.</code></pre></figure><button class="more but
 })</code></pre></figure>
 <h2 id="bounds-limits">Limits</h2>
 <div class="table"><table><thead><tr><th><code>limits</code></th><th>Default</th><th>Description</th></tr></thead><tbody>
-<tr><td><code>maxRounds</code></td><td>5</td><td>Number of model calls, including the final answer. Throws <code>LimitError</code> when exceeded</td></tr>
-<tr><td><code>maxToolCalls</code></td><td>20</td><td>Total number of tool calls in the turn. Throws <code>LimitError</code> when exceeded</td></tr>
+<tr><td><code>maxRounds</code></td><td>5</td><td>Number of model calls, including the final answer. Throws <code>LimitError</code> when exceeded; with <code>loop</code>, the turn ends with the outcome <code>unfinished</code> instead</td></tr>
+<tr><td><code>maxToolCalls</code></td><td>20</td><td>Total number of tool calls in the turn. Throws <code>LimitError</code> when exceeded; with <code>loop</code>, the turn ends with the outcome <code>unfinished</code> instead</td></tr>
 <tr><td><code>maxOutputTokens</code></td><td>Set by the provider</td><td>Length of each model reply. Throws <code>LimitError</code> when exceeded</td></tr>
 <tr><td><code>deadlineMs</code></td><td>None</td><td>Duration of the whole turn, including the time you spend reading the stream. Throws <code>LimitError</code> when exceeded</td></tr>
 <tr><td><code>toolTimeoutMs</code></td><td>30000</td><td>Duration of each tool call. When exceeded, the model is told that the tool failed and the turn continues</td></tr>

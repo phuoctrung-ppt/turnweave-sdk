@@ -18,6 +18,11 @@ describe('isCheckCommand', () => {
     'npx prettier --check .',
     'node --test',
     'node --import=tsx --test test/a.ts',
+    'node --import tsx --test test/a.ts',
+    'tsx --test test/*.test.ts',
+    'node_modules/.bin/prettier --check src/a.ts',
+    './node_modules/.bin/vitest run',
+    'XDG_CONFIG_HOME="$PWD/.agents/test config" npm test',
     'python -m pytest -v',
     'uv run pytest',
     'cargo test',
@@ -51,6 +56,12 @@ describe('isCheckCommand', () => {
     'npm test > out.txt',
     'npm test $(echo x)',
     'npm test $UNSET',
+    'A="$(ls)" npm test',
+    'A=`ls` npm test',
+    'A="$B" npm test $C',
+    'A=1; npm test',
+    'node --import tsx src/a.ts --test',
+    'node --require --help --test',
     'npm test\nls',
     "npm test '",
     // They test nothing.
@@ -73,6 +84,13 @@ describe('isCheckCommand', () => {
     'npm run build-docs',
     'npm install',
   ])('refuses %j', command => expect(isCheck(command)).toBe(false))
+
+  it('takes no longer for a command made of many flags', () => {
+    const before = performance.now()
+    isCheck(`node ${'--import --import a '.repeat(2_000)}x`)
+    isCheck(`${'A="$B" '.repeat(2_000)}x`)
+    expect(performance.now() - before).toBeLessThan(500)
+  })
 })
 
 describe('detectCheckCommand', () => {

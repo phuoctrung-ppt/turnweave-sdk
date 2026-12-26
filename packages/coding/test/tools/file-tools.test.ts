@@ -123,6 +123,11 @@ describe('files that hold secrets', () => {
 describe('read_file', () => {
   const lines = (count: number, width = 0) => Array.from({ length: count }, (_, index) => `line ${index + 1}${'.'.repeat(width)}`).join('\n')
 
+  it('reads a usual source file in one call', async () => {
+    file('long.ts', Array.from({ length: 260 }, (_, index) => `line ${index + 1}`).join('\n'))
+    expect((await use('read_file', { path: 'long.ts' })).data).toMatchObject({ start: 1, end: 260, total: 260 })
+  })
+
   it('returns the lines asked for, numbered, with the hash of the whole file', async () => {
     file('a.ts', lines(10))
     const sha256 = createHash('sha256').update(lines(10)).digest('hex')

@@ -44,11 +44,16 @@ export const MESSAGES = {
   moreFiles: (left: string) => `... and ${left} more files. Narrow the pattern or the path to see them.`,
   searchFailed: 'The search failed',
 
-  editDescription: 'Replace text in an existing file of the workspace. Read the file first. The user may have to approve the change.',
+  editDescription:
+    'Replace text in an existing file of the workspace. Read the file first. For one place give old_text and new_text. For several places of the file ' +
+    'give edits instead, all in this one call: its sha256 is different after each call. The user may have to approve the change.',
   editPath: 'File to change, relative to the workspace root',
   oldText: 'The text to replace, exactly as in the file and without the line numbers of read_file. Take enough lines that it occurs once.',
   newText: 'The text that takes its place. Empty deletes the old text.',
   replaceAll: 'Replace every occurrence instead of exactly one. Default false',
+  edits: 'Several replacements in this file, made in this order. All of them are written, or none',
+  editShape: 'Give either old_text and new_text, or edits, but not both. Nothing was written.',
+  inEdit: (number: number, problem: string) => `Number ${number} of the edits: ${problem}`,
   expected: 'The sha256 that read_file, or your last change of this file, gave for the whole file',
   writeDescription:
     'Create a file in the workspace, with its directories, or replace the whole content of one. To change a part of a file use edit_file. The user may have to approve the change.',

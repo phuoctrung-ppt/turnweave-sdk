@@ -5,7 +5,8 @@ import { ToolFailure } from '../workspace/workspace-paths.ts'
 import { hash, readText, type MakeTool } from './define.ts'
 import { MAX_LINES, NOTE_BYTES, compare, fitting } from './output.ts'
 
-const DEFAULT_LINES = 200
+/** Most source files in one call. A second one for the rest would cost a whole round. */
+const DEFAULT_LINES = MAX_LINES
 const MAX_LINE_CHARS = 2_000
 
 /** `read_file` and `list_dir`. */
