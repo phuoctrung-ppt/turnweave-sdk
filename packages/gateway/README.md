@@ -163,6 +163,22 @@ createGateway({
 - **Cost:** at least two more model requests per task, and the answer arrives in one piece. Leave it off for plain chat.
 - The contract and evidence are in `state`, so approvals and checkpoints work as usual. Such a state has `schemaVersion: 2` and needs a gateway with `loop`.
 
+## Messages during a turn
+
+```ts
+for await (const event of ai.stream({ messages, context, signal, takeMessages: () => queue.splice(0) })) {
+  if (event.type === 'user-message') showAsSent(event.content)
+}
+if (queue.length) startNextTurn(queue.splice(0)) // written too late for this turn
+```
+
+With `takeMessages`, the user can add to a task or correct it while the model works. Your application keeps the queue and returns `{ content, images? }[]`, oldest first. The function may be async, so the queue can also be in a database.
+
+- The SDK asks before each request to the model after the first one, and never interrupts a tool. For each message it emits `user-message`, and the message becomes part of `done.messages`.
+- **Returning a message hands it over.** Remove it from the queue in the same step. With `onCheckpoint`, the state is saved right after.
+- **Check the queue again after `done`.** A turn that is about to finish, or has almost used up its limits, no longer asks.
+- With `loop`, the model updates the contract first, which costs one more request, and the answer is verified against the new contract.
+
 ## Behavior to know about
 
 - **`messages` accepts only `user`, `assistant`, and `tool`.** The system prompt goes in `instructions`. A history with unpaired tool calls and results is rejected before the model is called.

@@ -21,7 +21,7 @@ import {
   withoutEcho,
   type Verdict as Judgement,
 } from './loop/protocol.ts'
-import { LOOP_LIMITS, Task, answered, isLoopState, questionOf, resolveKinds, say } from './loop/task.ts'
+import { LOOP_LIMITS, REVISION_ROUNDS, Task, answered, isLoopState, questionOf, resolveKinds, say } from './loop/task.ts'
 import { AGENT_MESSAGES as MSG } from './messages/agent.ts'
 import { COMPACTION_MESSAGES } from './messages/compaction.ts'
 import { LOOP_MESSAGES } from './messages/loop.ts'
@@ -44,9 +44,11 @@ export type GatewayEvent =
   | { type: 'compaction'; summarized: boolean; beforeTokens: number; afterTokens: number }
   /** As the provider reports it, possibly several times per `round`, but not for a summary. The total stands in `done`. */
   | { type: 'usage'; usage: ModelUsage; round: number }
+  /** The turn has taken over a message of `takeMessages`, and the model sees it from now on. */
+  | ({ type: 'user-message' } & AddedMessage)
   /** Only with `loop`: what the turn does from now on. */
   | { type: 'phase'; phase: LoopPhase }
-  /** Only with `loop`: how the model understood the request. */
+  /** Only with `loop`: how the model understood the request. It comes again when a message of `takeMessages` changed it. */
   | { type: 'contract'; contract: TaskContract }
   /** Only with `loop`: an answer that is not shown, and why. The model goes on, unless there were too many. */
   | { type: 'held-back'; text: string; issues: string[] }
@@ -128,7 +130,21 @@ export interface GatewayOptions<C> extends ToolHooks<C> {
   maxRounds?: number
 }
 
-export interface TurnInput<C> {
+/** What the user writes while a turn runs. */
+export type AddedMessage = Pick<Extract<ModelMessage, { role: 'user' }>, 'content' | 'images'>
+
+export interface Listening {
+  /**
+   * What the user has written since the last call, oldest first, for a turn that shall hear them while it works. It is asked before the
+   * requests to the model that follow the first one, and never while a tool runs. Remove from your queue what you return: the turn has it then,
+   * and an event `user-message` says so. With `onCheckpoint` the state is saved right after. A turn that is about to end, or has little left of
+   * its limits, does not ask any more. So look into the queue after `done`, and begin a new turn with what is still there. When it throws, the
+   * turn ends.
+   */
+  takeMessages?(): readonly AddedMessage[] | Promise<readonly AddedMessage[]>
+}
+
+export interface TurnInput<C> extends Listening {
   /** The conversation so far, ending with the new user message. It is copied, never changed. */
   messages: readonly ModelMessage[]
   /** Handed to tools and `instructions` as it is, never to the model. */
@@ -136,7 +152,7 @@ export interface TurnInput<C> {
   signal?: AbortSignal
 }
 
-export interface ResumeInput<C> {
+export interface ResumeInput<C> extends Listening {
   /** Of `suspended` or `onCheckpoint`. Only one request may go on with it: take it out of your store in the same step as you read it. */
   state: RunState
   /** For the calls in `pending`. The turn is suspended again while one is missing. */
@@ -508,6 +524,26 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       return yield* settle(steps, text)
     }
 
+    /** Takes over what the user has written since the turn began. */
+    async function* listen(): AsyncGenerator<GatewayEvent> {
+      const enough = rounds > 0 && maxRounds - rounds > (task ? REVISION_ROUNDS : 0) && toolCalls < maxToolCalls
+      if (!input.takeMessages || !enough) return
+      const added = structuredClone([...(await abortable(input.takeMessages(), signal))])
+      if (!added.length) return
+      if (added.some(message => typeof message?.content !== 'string')) throw new TypeError(MSG.invalidAddition)
+      for (const { content, images } of added) {
+        const last = messages.at(-1)
+        // Some servers insist that user and assistant take turns.
+        if (last?.role === 'user' && !last.internal) {
+          const all = [...(last.images ?? []), ...(images ?? [])]
+          messages[messages.length - 1] = { ...last, content: `${last.content}\n\n${content}`, ...(all.length && { images: all }) }
+        } else messages.push({ role: 'user', content, ...(images?.length && { images }) })
+        task?.add(content)
+        yield { type: 'user-message', content, ...(images?.length && { images }) }
+      }
+      await abortable(save([]), signal)
+    }
+
     // ── Loop ────────────────────────────────────────────────
 
     const clarify = loop?.clarify !== false
@@ -567,6 +603,18 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       const started = Task.start(contract, fallback, loop, kinds, context, specs.length > 0)
       await abortable(started.sourceChanged(signal), signal)
       return started
+    }
+
+    /** Brings the contract up to date with what the user has added. */
+    async function* revise(loop: Loop<C>, task: Task<C>, added: readonly string[]): AsyncGenerator<GatewayEvent> {
+      if (!added.every(text => smallTalkContract(text))) {
+        if (maxInputTokens !== undefined) yield* shortenHistory(maxInputTokens)
+        const names = specs.map(({ name }) => name)
+        const request = say(messages, LOOP_MESSAGES.revise(task.state.contract, added, kinds, names, loop.guidance?.preparing))
+        task.revise(yield* control('preparing', request, 2, text => readContract(text, kinds)))
+        yield { type: 'contract', contract: structuredClone(task.state.contract) }
+      }
+      delete task.state.added
     }
 
     function* holdBack(task: Task<C>, text: string, issues: string[]): Generator<GatewayEvent> {
@@ -645,6 +693,8 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
         else answer = { text: draft, round, quiet: true }
       }
       if (!answer) {
+        yield* listen()
+        if (loop && task?.state.added) yield* revise(loop, task, task.state.added)
         if (task) yield* enter('executing')
         if (maxInputTokens !== undefined) yield* shortenHistory(maxInputTokens)
         // Without a duty there is nothing to hold back, so the text may be read as it comes.

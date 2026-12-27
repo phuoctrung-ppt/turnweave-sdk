@@ -18,6 +18,9 @@ export const AGENT_MESSAGES = {
   wrongDecision: (id: string, reason: string) =>
     `The call ${id} waits for ${{ approval: "'approve'", 'client-tool': "'result'" }[reason] ?? "'result', 'approve'"} or 'reject'`,
   unknownState: (version: unknown) => `This version cannot go on with a state of schemaVersion ${String(version)}`,
+  /** In place of the answer that the user did not wait for. */
+  brokenOff: '(This turn broke off before I could answer.)',
+  invalidAddition: 'takeMessages must return a list of { content, images? }',
   brokenState: 'The state is incomplete or was changed',
   toolResultNotText: (name: string) => `The result of ${name} must be a string or an object with a string \`content\``,
   invalidChange: (name: string, errors: readonly string[]) => `beforeTool returned invalid arguments for ${name}: ${errors.join('; ')}`,

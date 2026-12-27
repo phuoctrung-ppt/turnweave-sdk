@@ -57,6 +57,32 @@ Rules:
 Return only this JSON:
 ${FORMATS.preparing(kinds, clarify)}`,
 
+  revise: (
+    { goal, taskKind, criteria, steps }: TaskContract,
+    added: readonly string[],
+    kinds: readonly TaskKind[],
+    tools: readonly string[],
+    own?: string,
+  ) => `[Preparation]
+While you were working, the user wrote:
+${added.map(text => `<message>\n${text}\n</message>`).join('\n')}
+
+Write the contract below anew, so that it says what the user wants now. This is not the answer.
+${JSON.stringify({ goal, taskKind, criteria, steps })}
+
+Kinds of task:
+${list(kinds)}
+
+Rules:
+- The new message adds to the task, unless it corrects or replaces a part of it. Keep the criteria that still hold, add those for what is new, and leave out what the user no longer wants.
+- Criteria are what must be true of the answer to all of it, including the work that is done already. Do not invent requirements.
+- Steps are only what is still to do.
+- A question of the user is answered along with the task. Choose the kind by the whole of it.
+- Do not call tools now. Available later: ${tools.join(', ') || 'none'}.${rules(own)}
+
+Return only this JSON:
+${FORMATS.preparing(kinds, false)}`,
+
   execute: ({ goal, taskKind, criteria, steps }: TaskContract, own?: string) => `[Task contract]
 ${JSON.stringify({ goal, taskKind, criteria, steps })}
 
