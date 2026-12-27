@@ -105,7 +105,8 @@ export interface Loop<C> {
   /**
    * Names the current state of what the tools work on, such as a version or a hash. It is asked around every call and before the answer. When
    * it differs, someone else has changed something, and what was looked up before does not suffice any more. Unset: only the calls of this turn
-   * count as changes. When it throws, the turn ends.
+   * count as changes. When it throws, the turn ends. A source that never comes to rest, such as a directory with a log that grows, holds the turn
+   * up twice. After that the latest lookups and checks count as they are.
    */
   sourceVersion?(ctx: C, signal: AbortSignal): string | Promise<string>
   /** Answers held back in a row, without a new tool call between them, before the turn ends with `no_progress`. Default: 3. */
@@ -135,6 +136,8 @@ export interface LoopState {
   /** Such a check was proposed since the last change. */
   checkProposed?: true
   source?: string
+  /** How often a change from outside has cost an answer or a check. */
+  disturbed?: number
   /** The model has heard that the limits of the turn come near. */
   warned?: true
 }
