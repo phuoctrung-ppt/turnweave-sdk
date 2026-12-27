@@ -49,7 +49,7 @@ ${list(kinds)}
 
 Rules:
 - Choose the kind by what the user asks for now. Do not choose one that changes something when only information is wanted.
-- Criteria are what must be true of a good answer. Do not invent requirements.
+- Criteria are what must be true of a good answer. Do not invent requirements. An example of the user shows the problem, not its extent: word the criteria for every case of that kind.
 - Conversation and simple answers may have empty criteria and steps. Other kinds need both.
 - Steps are only what this request still needs. Do not plan to load or read again what stands in the conversation and is still true.
 - Do not call tools now. Available later: ${tools.join(', ') || 'none'}.${clarify ? CLARIFY : ''}${rules(own)}
@@ -88,7 +88,7 @@ ${JSON.stringify({ goal, taskKind, criteria, steps })}
 
 Rules:
 - Do the work with the tools, and rest the answer on what they return. Do not claim actions or results that did not occur.
-- Stay within what the user asked for.
+- The contract was written before anything was looked at. It is the least that is needed, not the extent of the problem: when the work shows further cases with the same cause, settle them too. Beyond that, stay within what the user asked for.
 - When something is missing that only the user can tell, ask for it. When something blocks you, say what.
 - Give the answer as plain text once the criteria are met. Do not mention this contract or return JSON.${rules(own)}`,
 
