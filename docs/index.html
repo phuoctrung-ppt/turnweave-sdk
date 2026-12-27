@@ -1216,6 +1216,7 @@ Test with a fake provider: an answer without evidence is held back, a verified o
 <tr><td><code>unfinished</code></td><td>The turn ran out of rounds or tool calls. The answer says what is done and what is open, and nobody verified it. Offer the user to go on</td></tr>
 <tr><td><code>answered</code></td><td>Small talk or a simple answer without tools, so there was nothing to verify</td></tr>
 </tbody></table></div>
+<p>A verified answer can still leave something open that no tool can show, such as whether the user likes the result, or whether it works on a device it never ran on. <code>done.unproven</code> names up to three such points in the language of the user. Show them next to the answer.</p>
 <h2 id="loop-requiring-a-check">Requiring a check</h2>
 <p>Tell the SDK which tool tests the result, and when a passed test is required. If an answer lacks only that check, the SDK can run it without asking the model.</p>
 <figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code>loop: {

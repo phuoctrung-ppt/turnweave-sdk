@@ -12,7 +12,15 @@ import { cutOutput, runTool } from './agent/tool-runner.ts'
 import { addUsage } from './agent/usage.ts'
 import { check, resolveLimits, resolveRetry, type Limits, type Retry } from './config/limits.ts'
 import type { Evidence, Loop, LoopPhase, TaskContract } from './loop/loop.ts'
-import { fallbackContract, readContract, readQuestions, readVerdict, smallTalkContract, withoutEcho } from './loop/protocol.ts'
+import {
+  fallbackContract,
+  readContract,
+  readQuestions,
+  readVerdict,
+  smallTalkContract,
+  withoutEcho,
+  type Verdict as Judgement,
+} from './loop/protocol.ts'
 import { LOOP_LIMITS, Task, answered, isLoopState, questionOf, resolveKinds, say } from './loop/task.ts'
 import { AGENT_MESSAGES as MSG } from './messages/agent.ts'
 import { COMPACTION_MESSAGES } from './messages/compaction.ts'
@@ -81,6 +89,11 @@ export type GatewayEvent =
       outcome?: 'verified' | 'blocked' | 'answered' | 'unfinished'
       /** Only with `loop`: the calls that the answer may rest on. */
       evidence?: Evidence[]
+      /**
+       * Only with the outcome `verified`, and only when there is something: what the user asked for and no tool could show, such as whether they
+       * like the result. In the words of the model, for the user. Show it, because `verified` says nothing about it.
+       */
+      unproven?: string[]
     }
 
 export type GatewayResult = Extract<GatewayEvent, { type: 'done' | 'suspended' }>
@@ -562,7 +575,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
     }
 
     /** Decides on an answer that nobody has seen. Undefined when it is held back. */
-    async function* judge(task: Task<C>, text: string): AsyncGenerator<GatewayEvent, 'verified' | 'blocked' | undefined> {
+    async function* judge(task: Task<C>, text: string): AsyncGenerator<GatewayEvent, Judgement | undefined> {
       const changed = async () => await abortable(task.sourceChanged(signal), signal)
       if (await changed()) return yield* holdBack(task, text, [LOOP_MESSAGES.sourceChanged])
       const needs = task.requirements()
@@ -578,7 +591,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       }
       if (!issues.length && (await changed())) issues = [LOOP_MESSAGES.sourceChanged]
       if (issues.length) return yield* holdBack(task, text, issues)
-      return verdict.blocked ? 'blocked' : 'verified'
+      return verdict
     }
 
     /** The last answer of a turn that has used up its limits. Nobody verifies it, so it has to say itself what is open. */
@@ -672,6 +685,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       }
       const { text, round, quiet, providerState } = answer
       let outcome: 'verified' | 'blocked' | 'answered' = 'answered'
+      let unproven: string[] = []
       if (task && quiet) {
         const proposal = task.proposeCheck(task.unmet())
         if (proposal) {
@@ -683,12 +697,20 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
         }
         const verdict = yield* judge(task, text)
         if (!verdict) continue
-        outcome = verdict
+        outcome = verdict.blocked ? 'blocked' : 'verified'
+        if (!verdict.blocked) unproven = verdict.unproven
         yield { type: 'text-delta', text, round }
       }
       // Some providers refuse a history that holds an empty answer.
       if (text || providerState) messages.push({ role: 'assistant', content: text, ...(providerState && { providerState }) })
-      yield { type: 'done', text, messages, usage: usage ?? {}, ...(task && { outcome, evidence: task.state.evidence }) }
+      yield {
+        type: 'done',
+        text,
+        messages,
+        usage: usage ?? {},
+        ...(task && { outcome, evidence: task.state.evidence }),
+        ...(unproven.length && { unproven }),
+      }
       return
     }
   }

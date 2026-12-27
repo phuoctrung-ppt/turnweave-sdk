@@ -137,12 +137,12 @@ const ai = createGateway({
 })
 ```
 
-| Tool          | Purpose                                                      | `data` in the `tool-result` event         |
-| ------------- | ------------------------------------------------------------ | ----------------------------------------- |
-| `read_file`   | Reads part of a text file, with line numbers and its SHA-256 | `path`, `start`, `end`, `total`, `sha256` |
-| `list_dir`    | Lists a directory                                            | `path`, `entries`                         |
-| `search_code` | Searches file contents for a literal string                  | `query`, `matches`, `files`               |
-| `glob_files`  | Finds files by name                                          | `pattern`, `files`                        |
+| Tool          | Purpose                                                                                               | `data` in the `tool-result` event         |
+| ------------- | ----------------------------------------------------------------------------------------------------- | ----------------------------------------- |
+| `read_file`   | Reads part of a text file, with line numbers and its SHA-256 (the model sees the first 12 characters) | `path`, `start`, `end`, `total`, `sha256` |
+| `list_dir`    | Lists a directory                                                                                     | `path`, `entries`                         |
+| `search_code` | Searches file contents for a literal string                                                           | `query`, `matches`, `files`               |
+| `glob_files`  | Finds files by name                                                                                   | `pattern`, `files`                        |
 
 | Option             | Default  | Description                                                                               |
 | ------------------ | -------- | ----------------------------------------------------------------------------------------- |

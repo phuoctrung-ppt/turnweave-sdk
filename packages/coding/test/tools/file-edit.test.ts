@@ -58,9 +58,23 @@ describe('edit_file', () => {
     expect(read('src/a.ts')).toBe('one\nTWO\n2.5\nthree\n')
     expect(change).toEqual({ path: 'src/a.ts', created: false, added: 2, removed: 1, diff: '@@ -1,3 +1,4 @@\n one\n-two\n+TWO\n+2.5\n three' })
     const now = sha('one\nTWO\n2.5\nthree\n')
-    expect(result).toEqual({ content: expect.stringContaining(now), data: { path: 'src/a.ts', created: false, added: 2, removed: 1, sha256: now } })
+    expect(result).toEqual({
+      content: expect.stringMatching(new RegExp(`is now ${now.slice(0, 12)}$`)),
+      data: { path: 'src/a.ts', created: false, added: 2, removed: 1, sha256: now },
+    })
     expect((await edit('src/a.ts', 'one', 'ONE', now)).verdict).toBe('allow')
     expect(readdirSync(at('src'))).toEqual(['a.ts'])
+  })
+
+  it('takes the beginning of the hash, as the model has seen it, but not a wrong or a shorter one', async () => {
+    const before = file('a', 'one\n')
+    expect((await edit('a', 'one', '1', before.slice(0, 11))).denied).toMatch(/not as you last saw/)
+    expect(read('a')).toBe('one\n')
+    const wrong = before.slice(0, 11) + (before[11] === '0' ? '1' : '0')
+    expect((await edit('a', 'one', '1', wrong)).denied).toMatch(/not as you last saw/)
+    expect((await edit('a', 'one', '1', before.slice(0, 43) + '0'.repeat(21))).denied).toMatch(/not as you last saw/)
+    expect((await edit('a', 'one', '1', before.slice(0, 12))).verdict).toBe('allow')
+    expect(read('a')).toBe('1\n')
   })
 
   it('makes several replacements of a file in one call, each on the result of the one before', async () => {
@@ -342,7 +356,7 @@ it('works in a gateway: read, change, answer', async () => {
         const call = (name: string, input: object): ModelEvent => ({ type: 'tool-call-delta', id: name, name, argumentsDelta: JSON.stringify(input) })
         if (last.role === 'user') yield call('read_file', { path: 'a.txt' })
         else if (requests.length === 2)
-          yield call('edit_file', { path: 'a.txt', old_text: 'red', new_text: 'blue', expected_sha256: /sha256 (\w{64})/.exec(last.content)![1] })
+          yield call('edit_file', { path: 'a.txt', old_text: 'red', new_text: 'blue', expected_sha256: /sha256 (\w{12})/.exec(last.content)![1] })
         else yield { type: 'text-delta', text: 'done' }
         yield { type: 'end' }
       },

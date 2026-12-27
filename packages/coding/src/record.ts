@@ -1,6 +1,7 @@
 import type { Tool } from '@turnweave/gateway'
 import { readFile, realpath } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { isState } from './tools/define.ts'
 import { sha256, type Written } from './workspace/checkpoints.ts'
 import { captureShell } from './workspace/shell-checkpoint.ts'
 import { codingAgent } from './profile.ts'
@@ -41,7 +42,7 @@ export function recordChanges<C extends ChangeObserver | undefined>(
       signal.throwIfAborted()
       const result = await tool.execute(input, watcher, signal, meta)
       const data = (typeof result === 'object' ? result.data : undefined) as { path: string; created: boolean; sha256: string } | undefined
-      if (data && (data.created || (before && sha256(before) === input.expected_sha256)))
+      if (data && (data.created || (before && isState(sha256(before), input.expected_sha256))))
         await watcher?.wrote?.({
           full: join(await realpath(root), data.path),
           path: data.path,

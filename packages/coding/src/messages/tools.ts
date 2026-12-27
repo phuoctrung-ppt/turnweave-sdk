@@ -7,7 +7,7 @@ export const MESSAGES = {
   protectedFile: (path: string) => `${path} is protected, because such files hold secrets. Do not try to get at its content another way.`,
   unreadable: (path: string) => `${path} cannot be read`,
 
-  readDescription: 'Read lines of a text file in the workspace. Returns them numbered, with the sha256 of the whole file.',
+  readDescription: 'Read lines of a text file in the workspace. Returns them numbered, with the beginning of the sha256 of the whole file.',
   readPath: 'Path relative to the workspace root, for example src/index.ts',
   offset: 'First line to read, counted from 1. Default 1',
   limit: (fallback: number, max: number) => `How many lines to read. Default ${fallback}, at most ${max}`,
@@ -54,12 +54,12 @@ export const MESSAGES = {
   edits: 'Several replacements in this file, made in this order. All of them are written, or none',
   editShape: 'Give either old_text and new_text, or edits, but not both. Nothing was written.',
   inEdit: (number: number, problem: string) => `Number ${number} of the edits: ${problem}`,
-  expected: 'The sha256 that read_file, or your last change of this file, gave for the whole file',
+  expected: 'The sha256 that read_file, or your last change of this file, gave for the file, copied exactly (its first 12 characters)',
   writeDescription:
     'Create a file in the workspace, with its directories, or replace the whole content of one. To change a part of a file use edit_file. The user may have to approve the change.',
   writePath: 'File to write, relative to the workspace root',
   content: 'The whole new content of the file',
-  expectedToReplace: 'Only to replace an existing file: the sha256 that read_file, or your last change of this file, gave for it',
+  expectedToReplace: 'Only to replace an existing file: the sha256 that read_file, or your last change of this file, gave for it, copied exactly',
 
   changedSince: (path: string) =>
     `${path} is not as you last saw it: the sha256 does not match. Nothing was written. Read the file again, then repeat the change on what it says now.`,

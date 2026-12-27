@@ -16,7 +16,8 @@ const FORMATS = {
   "blocked": false,
   "criterionIds": ["c1"],
   "evidenceIds": ["E1"],
-  "issues": []
+  "issues": [],
+  "unproven": []
 }`,
   reviewing: () => `{
   "passed": true,
@@ -96,6 +97,7 @@ Rules:
 - To pass, list every criterion in "criterionIds" and the evidence the answer rests on in "evidenceIds".
 - Set "blocked" to true, with "passed" true, only for an answer that claims no result: it asks the user for something that is really needed, or says honestly what prevents the task. It needs no criteria and no evidence.
 - "unmet" lists what the task still lacks. While it is not empty, only a blocked answer can pass.
+- "unproven" is for the user, in their language: at most three short phrases for what they asked for and no evidence shows, because only they or a tool that is not here can tell. Go through these three: a likeness to a product, brand or page that no tool result shows; how something looks or feels to them; a device, account or program it never ran on. Name each one that the request is about, also when the answer passes and even if the answer itself admits it. It is not an issue and does not keep the answer from passing, but whatever a tool could still settle belongs in "issues". For a plain fix or question it is empty.
 - When it does not pass, name concrete issues that can be corrected. Do not invent requirements.
 - Do not call tools.${rules(own)}
 

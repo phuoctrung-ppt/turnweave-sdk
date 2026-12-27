@@ -121,6 +121,19 @@ describe('without a task', () => {
     expect(last(await collect(looked.start()))).toMatchObject({ outcome: 'verified' })
   })
 
+  it('passes on what no evidence can show, and only for an answer that passed', async () => {
+    const verdict = (more: object) => json({ passed: true, criterionIds: ['goal'], evidenceIds: ['E1'], issues: [], ...more })
+    const outcome = async (more: object) =>
+      last(await collect(setup([contract('answer', []), use('a', 'find'), say('42'), verdict(more)]).start())) as unknown as Record<string, unknown>
+    expect(await outcome({ unproven: ['Whether you like it', 'none', { text: 'A real phone' }, 'Three', 'Four'] })).toMatchObject({
+      outcome: 'verified',
+      unproven: ['Whether you like it', 'A real phone', 'Three'],
+    })
+    expect((await outcome({ unproven: 'Whether you like it' })).unproven).toEqual(['Whether you like it'])
+    for (const unproven of [undefined, [], ['none'], 7]) expect(await outcome({ unproven })).not.toHaveProperty('unproven')
+    expect(await outcome({ blocked: true, unproven: ['A real phone'] })).not.toHaveProperty('unproven')
+  })
+
   it('changes nothing for a gateway that has no loop', async () => {
     const { start, provider } = setup([say('Hi')], undefined, { loop: undefined })
     expect(await collect(start())).toEqual([

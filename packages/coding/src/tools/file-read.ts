@@ -2,7 +2,7 @@ import { readdir, stat } from 'node:fs/promises'
 import type { ReadTool } from '@turnweave/gateway'
 import { MESSAGES as MSG } from '../messages/tools.ts'
 import { ToolFailure } from '../workspace/workspace-paths.ts'
-import { hash, readText, type MakeTool } from './define.ts'
+import { hash, shortHash, readText, type MakeTool } from './define.ts'
 import { MAX_LINES, NOTE_BYTES, compare, fitting } from './output.ts'
 
 /** Most source files in one call. A second one for the rest would cost a whole round. */
@@ -26,7 +26,7 @@ export function fileReadTools<C>(tool: MakeTool<C, 'read'>, maxOutputBytes: numb
         const bytes = await readText(full, path)
         const lines = bytes.toString('utf8').split('\n')
         if (offset > lines.length) throw new ToolFailure(MSG.offsetBeyond(path, lines.length))
-        const header = (end: number) => MSG.header(path, offset, end, lines.length, sha256)
+        const header = (end: number) => MSG.header(path, offset, end, lines.length, shortHash(sha256))
         const sha256 = hash(bytes)
         const room = maxOutputBytes - Buffer.byteLength(header(lines.length))
         // A single line must always fit, or reading could never get past it. A character takes at most three bytes in UTF-8 per unit.

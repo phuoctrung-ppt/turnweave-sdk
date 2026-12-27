@@ -3,7 +3,7 @@ import { constants } from 'node:fs'
 import { access, chmod, mkdir, rename, rm, stat, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import type { ClientTool, Tool, ToolCall, Verdict } from '@turnweave/gateway'
-import { MAX_FILE_BYTES, hash, openWorkspace, readText, toolMaker, verdict } from './define.ts'
+import { HASH_CHARS, MAX_FILE_BYTES, hash, isState, openWorkspace, readText, shortHash, toolMaker, verdict } from './define.ts'
 import type { Answer, WorkspaceOptions } from '../config/options.ts'
 import { unifiedDiff } from './diff.ts'
 import { MESSAGES as MSG } from '../messages/tools.ts'
@@ -59,7 +59,7 @@ export function editingTools<C = unknown>(options: EditingToolsOptions<C>): Edit
   const { approve } = options
   const open = openWorkspace(options)
   const tool = toolMaker<C, 'write'>('write', open)
-  const sha256 = { type: 'string', pattern: '^[0-9a-f]{64}$' }
+  const sha256 = { type: 'string', pattern: `^[0-9a-f]{${HASH_CHARS},64}$` }
 
   const tools = [
     tool(
@@ -162,7 +162,7 @@ async function planWrite(input: Record<string, any>, workspace: Workspace): Prom
 async function current(full: string, path: string, expected: string): Promise<{ text: string; sha256: string }> {
   const bytes = await readText(full, path)
   const sha256 = hash(bytes)
-  if (sha256 !== expected) throw new ToolFailure(MSG.changedSince(path))
+  if (!isState(sha256, expected)) throw new ToolFailure(MSG.changedSince(path))
   const text = bytes.toString('utf8')
   if (!Buffer.from(text).equals(bytes)) throw new ToolFailure(MSG.notUtf8(path))
   // Replacing the file would get around its protection.
@@ -212,5 +212,5 @@ async function write({ full, path, created, added, removed, after, sha256: befor
     }
   }
   const sha256 = hash(after)
-  return { content: MSG.written(path, created, added, removed, sha256), data: { path, created, added, removed, sha256 } }
+  return { content: MSG.written(path, created, added, removed, shortHash(sha256)), data: { path, created, added, removed, sha256 } }
 }
