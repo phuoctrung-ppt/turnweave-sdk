@@ -1,4 +1,4 @@
-import type { Gateway, GatewayEvent, RunInput } from '../gateway.ts'
+import type { Gateway, GatewayEvent, Listening, RunInput } from '../gateway.ts'
 import type { Decision, RunState } from './run-state.ts'
 import type { ModelMessage, ModelUsage } from '../contracts/model.ts'
 import { addUsage } from './usage.ts'
@@ -36,20 +36,21 @@ type Suspended = Extract<GatewayEvent, { type: 'suspended' }>
  */
 export async function* streamContinuations<C>(
   gateway: Pick<Gateway<C>, 'stream'>,
-  input: { messages: ModelMessage[]; context: C; signal: AbortSignal; state?: RunState },
+  input: { messages: ModelMessage[]; context: C; signal: AbortSignal; state?: RunState } & Listening,
   decide: (event: Suspended) => Promise<Decision[]> | Decision[],
 ): AsyncGenerator<GatewayEvent> {
-  const { messages, context, signal, state } = input
-  let request: RunInput<C> | undefined = state ? { state, decisions: [], context, signal } : { messages, context, signal }
+  const { messages, state } = input
+  const turn = { context: input.context, signal: input.signal, takeMessages: input.takeMessages }
+  let request: RunInput<C> | undefined = state ? { state, decisions: [], ...turn } : { messages, ...turn }
   while (request) {
-    signal.throwIfAborted()
+    turn.signal.throwIfAborted()
     const events: AsyncGenerator<GatewayEvent> = gateway.stream(request)
     request = undefined
     for await (const event of events) {
       if (event.type === 'suspended' && event.pending.every(({ reason }) => reason !== 'client-tool')) {
         const decisions = await decide(event)
         if (decisions.length) {
-          request = { state: event.state, decisions, context, signal }
+          request = { state: event.state, decisions, ...turn }
           break
         }
       }

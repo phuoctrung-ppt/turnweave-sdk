@@ -117,6 +117,8 @@ export interface LoopState {
   contract: TaskContract
   /** The model wrote no usable contract, so its kind is a guess. */
   fallback?: true
+  /** What the user has written since, and the contract does not know yet. */
+  added?: string[]
   changed: boolean
   evidence: Evidence[]
   /** By a hash of the call: a hash of its last result, and how often in a row it came. */

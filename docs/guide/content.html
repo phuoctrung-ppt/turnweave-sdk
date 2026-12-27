@@ -465,7 +465,22 @@ const { text, messages: next, usage } = await ai.run({
 <tr><td><code>messages</code></td><td>The conversation, ending with the new question <code>{ role: 'user', content }</code>. <code>system</code> messages are not accepted</td></tr>
 <tr><td><code>context</code></td><td>Data for your tools, usually the authenticated user. It is not sent to the model. Pass <code>undefined</code> if you do not need it</td></tr>
 <tr><td><code>signal</code></td><td>Optional <code>AbortSignal</code> that stops the model and the tools</td></tr>
+<tr><td><code>takeMessages</code></td><td>Optional function that returns what the user has written since the turn began. See <a href="#during">Messages during a turn</a></td></tr>
 </tbody></table>
+<h2 id="during">Messages during a turn</h2>
+<p>With <code>takeMessages</code>, the user can add to a task or correct it while the model works. Your application keeps the queue:</p>
+<pre><code>const takeMessages = () =&gt; queue.splice(0) // [{ content, images? }]
+
+for await (const event of ai.stream({ messages, context, signal, takeMessages })) {
+  if (event.type === 'user-message') showAsSent(event.content)
+}
+if (queue.length) startNextTurn(queue.splice(0))</code></pre>
+<ul>
+<li>The SDK asks before each request to the model after the first one, and never interrupts a tool. The function may be async.</li>
+<li>Returning a message hands it over, so remove it from the queue in the same step. It becomes part of <code>done.messages</code>.</li>
+<li>Check the queue again after <code>done</code>. A turn that is about to finish, or has almost used up its limits, no longer asks.</li>
+<li>With <a href="#loop"><code>loop</code></a>, the model updates the contract first, which costs one more request, and the answer is verified against the new contract.</li>
+</ul>
 <h2 id="events">Events</h2>
 <table><thead><tr><th>Event</th><th>Fields</th><th>Use</th></tr></thead><tbody>
 <tr><td><code>text-delta</code></td><td><code>text</code>, <code>round</code></td><td>Append it to the answer on screen. <code>round</code> increases after each round of tool calls, so you can tell introductory text from the answer</td></tr>
@@ -473,6 +488,7 @@ const { text, messages: next, usage } = await ai.run({
 <tr><td><code>tool-result</code></td><td><code>id</code>, <code>name</code>, <code>ok</code>, <code>data</code></td><td>Clear the status. <code>data</code> is what the tool returned for the UI</td></tr>
 <tr><td><code>usage</code></td><td><code>usage</code></td><td>Tokens reported by the provider. May be emitted several times. The total is in <code>done</code></td></tr>
 <tr><td><code>compaction</code></td><td><code>summarized</code>, <code>beforeTokens</code>, <code>afterTokens</code></td><td>The history has been compacted. Only emitted if <code>compaction</code> is on</td></tr>
+<tr><td><code>user-message</code></td><td><code>content</code>, <code>images</code></td><td>The turn has taken over a message from <a href="#during"><code>takeMessages</code></a>. Show it as sent</td></tr>
 <tr><td><code>phase</code></td><td><code>phase</code></td><td>Show what the turn is doing. This and the next two are only emitted with <a href="#loop"><code>loop</code></a></td></tr>
 <tr><td><code>contract</code></td><td><code>contract</code></td><td>How the model understood the task: goal, criteria, and steps</td></tr>
 <tr><td><code>held-back</code></td><td><code>text</code>, <code>issues</code></td><td>A draft that did not pass. For your logs, not an answer</td></tr>

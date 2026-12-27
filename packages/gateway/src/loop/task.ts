@@ -9,6 +9,9 @@ import type { EvidenceReport, Loop, LoopFacts, LoopState, Requirements, TaskCont
 /** The phases and corrections need room, and the work is longer than a chat. */
 export const LOOP_LIMITS = { maxRounds: 30, maxToolCalls: 100 } as const satisfies Limits
 
+/** Rounds that must be left to take over a message: two for the contract, and some for the work. */
+export const REVISION_ROUNDS = 4
+
 const DUTIES = ['verify', 'observation', 'check', 'review'] as const satisfies readonly (keyof Requirements)[]
 const EXCERPT = 300
 /** Of the evidence that is older than the last `RECENT` calls, the verification gets less. The full results stand in the conversation. */
@@ -79,6 +82,32 @@ export class Task<C> {
     const observation = asked.observation === true || (this.work === 'observe' && this.hasTools)
     const verify = asked.verify === true || observation || check || review || changed || evidence.length > 0 || !!this.work || !!fallback
     return { verify, observation, check, review }
+  }
+
+  /** The user has written something while the work was under way. */
+  add(message: string): void {
+    const { state } = this
+    state.added = [...(state.added ?? []), message]
+    state.rejections = 0
+  }
+
+  /** Without a new contract, the old one also asks for what the user has added. */
+  revise(contract: TaskContract | undefined): void {
+    const { state } = this
+    if (contract) {
+      delete state.fallback
+      state.contract = contract
+      return
+    }
+    const criteria = [...this.criteria]
+    for (const text of state.added ?? []) {
+      let number = criteria.length + 1
+      while (criteria.some(({ id }) => id === `added${number}`)) number++
+      criteria.push({ id: `added${number}`, text })
+    }
+    // Nobody knows what kind of work it is now, so the answer has to be verified in any case.
+    state.fallback = true
+    state.contract = { ...state.contract, criteria }
   }
 
   /** What the answer lacks, whatever it says. */
@@ -342,6 +371,7 @@ export function isLoopState(state: LoopState, kinds: readonly TaskKind[]): boole
   const known = readContract(JSON.stringify(contract), kinds)
   const evident = Array.isArray(evidence) && evidence.every(item => ['observation', 'change', 'check'].includes(item?.kind) && !!item.callId)
   const counted = [sinceChange, rejections].every(count => Number.isSafeInteger(count) && count >= 0)
+  const listed = state.added === undefined || (Array.isArray(state.added) && state.added.every(text => typeof text === 'string'))
   const waiting = running === undefined || (typeof running.draft === 'string' && typeof running.callId === 'string')
   const checked = lastCheck === undefined || (typeof lastCheck.tool === 'string' && !!lastCheck.arguments && typeof lastCheck.arguments === 'object')
   return (
@@ -350,6 +380,7 @@ export function isLoopState(state: LoopState, kinds: readonly TaskKind[]): boole
     evident &&
     counted &&
     waiting &&
+    listed &&
     typeof changed === 'boolean' &&
     typeof repeats === 'object' &&
     !!repeats &&

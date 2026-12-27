@@ -105,7 +105,10 @@ export function applyDecisions(state: RunState, decisions: readonly Decision[]):
  */
 export function conversationOf(state: RunState): ModelMessage[] {
   assertState(state)
-  return structuredClone(withoutAnswers(state.messages, state.calls))
+  const messages = structuredClone(withoutAnswers(state.messages, state.calls))
+  // The next question follows. Some servers insist that user and assistant take turns.
+  if (messages.at(-1)?.role === 'user') messages.push({ role: 'assistant', content: MSG.brokenOff, internal: true })
+  return messages
 }
 
 export function withoutAnswers(messages: readonly ModelMessage[], calls: readonly OpenCall[]): ModelMessage[] {
@@ -125,10 +128,10 @@ function assertState(state: RunState): void {
   if (state?.schemaVersion !== 1 && state?.schemaVersion !== 2) throw new TypeError(MSG.unknownState(state?.schemaVersion))
   const { messages, calls, used } = state
   if ((state.schemaVersion === 2) !== (typeof state.loop === 'object' && state.loop !== null)) throw new TypeError(MSG.brokenState)
-  const counts = [used?.rounds, used?.toolCalls].every(count => Number.isSafeInteger(count) && count > 0)
+  const counts = [used?.rounds, used?.toolCalls].every(count => Number.isSafeInteger(count) && count >= 0) && used.rounds > 0
   if (!counts || !Array.isArray(messages) || !Array.isArray(calls)) throw new TypeError(MSG.brokenState)
-  // Without calls it is the state after the last tool, and the model goes on.
-  if (!calls.length && messages.at(-1)?.role !== 'tool') throw new TypeError(MSG.brokenState)
+  // Without calls it is the state after the last tool or a message of the user, and the model goes on.
+  if (!calls.length && !['tool', 'user'].includes(messages.at(-1)?.role ?? '')) throw new TypeError(MSG.brokenState)
   const open = openCalls(messages)
   if (open.size !== calls.length || calls.some(({ id }) => !open.delete(id))) throw new TypeError(MSG.brokenState)
 }

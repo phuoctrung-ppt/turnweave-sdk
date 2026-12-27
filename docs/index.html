@@ -1288,7 +1288,22 @@ Test with a fake provider that streams text, calls a tool, and then fails in the
 <tr><td><code>messages</code></td><td>The conversation, ending with the new question <code>{ role: 'user', content }</code>. <code>system</code> messages are not accepted</td></tr>
 <tr><td><code>context</code></td><td>Data for your tools, usually the authenticated user. It is not sent to the model. Pass <code>undefined</code> if you do not need it</td></tr>
 <tr><td><code>signal</code></td><td>Optional <code>AbortSignal</code> that stops the model and the tools</td></tr>
+<tr><td><code>takeMessages</code></td><td>Optional function that returns what the user has written since the turn began. See <a href="#during">Messages during a turn</a></td></tr>
 </tbody></table></div>
+<h2 id="during">Messages during a turn</h2>
+<p>With <code>takeMessages</code>, the user can add to a task or correct it while the model works. Your application keeps the queue:</p>
+<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> takeMessages = () =&gt; queue.splice(<span class="number">0</span>) <span class="comment">// [{ content, images? }]</span>
+
+<span class="keyword">for</span> <span class="keyword">await</span> (<span class="keyword">const</span> event <span class="keyword">of</span> ai.stream({ messages, context, signal, takeMessages })) {
+  <span class="keyword">if</span> (event.type === <span class="string">'user-message'</span>) showAsSent(event.content)
+}
+<span class="keyword">if</span> (queue.length) startNextTurn(queue.splice(<span class="number">0</span>))</code></pre></figure>
+<ul>
+<li>The SDK asks before each request to the model after the first one, and never interrupts a tool. The function may be async.</li>
+<li>Returning a message hands it over, so remove it from the queue in the same step. It becomes part of <code>done.messages</code>.</li>
+<li>Check the queue again after <code>done</code>. A turn that is about to finish, or has almost used up its limits, no longer asks.</li>
+<li>With <a href="#loop"><code>loop</code></a>, the model updates the contract first, which costs one more request, and the answer is verified against the new contract.</li>
+</ul>
 <h2 id="events">Events</h2>
 <div class="table"><table><thead><tr><th>Event</th><th>Fields</th><th>Use</th></tr></thead><tbody>
 <tr><td><code>text-delta</code></td><td><code>text</code>, <code>round</code></td><td>Append it to the answer on screen. <code>round</code> increases after each round of tool calls, so you can tell introductory text from the answer</td></tr>
@@ -1296,6 +1311,7 @@ Test with a fake provider that streams text, calls a tool, and then fails in the
 <tr><td><code>tool-result</code></td><td><code>id</code>, <code>name</code>, <code>ok</code>, <code>data</code></td><td>Clear the status. <code>data</code> is what the tool returned for the UI</td></tr>
 <tr><td><code>usage</code></td><td><code>usage</code></td><td>Tokens reported by the provider. May be emitted several times. The total is in <code>done</code></td></tr>
 <tr><td><code>compaction</code></td><td><code>summarized</code>, <code>beforeTokens</code>, <code>afterTokens</code></td><td>The history has been compacted. Only emitted if <code>compaction</code> is on</td></tr>
+<tr><td><code>user-message</code></td><td><code>content</code>, <code>images</code></td><td>The turn has taken over a message from <a href="#during"><code>takeMessages</code></a>. Show it as sent</td></tr>
 <tr><td><code>phase</code></td><td><code>phase</code></td><td>Show what the turn is doing. This and the next two are only emitted with <a href="#loop"><code>loop</code></a></td></tr>
 <tr><td><code>contract</code></td><td><code>contract</code></td><td>How the model understood the task: goal, criteria, and steps</td></tr>
 <tr><td><code>held-back</code></td><td><code>text</code>, <code>issues</code></td><td>A draft that did not pass. For your logs, not an answer</td></tr>
@@ -1550,6 +1566,7 @@ const { text, messages, usage } = await ai.run({ messages, context, signal })  /
 - limits: maxRounds 5, maxToolCalls 20, toolTimeoutMs 30000, maxToolOutputBytes 32768. maxOutputTokens and deadlineMs are not set by default. Exceeding a limit of the turn throws a LimitError with a code.
 - compaction: { maxInputTokens } shortens long conversations and is off by default. Set it to about 80% of the model's context window. done.messages is then the compacted conversation, and there is an additional event, compaction { summarized, beforeTokens, afterTokens }. Do not write your own code to cut or summarize the history.
 - loop: off by default. loop: {} makes the model write a contract, work, and verify its answer against the tool results before it is shown. Use it for tasks whose answer must be right, not for plain chat: it adds at least 2 model requests per task, and the answer arrives in one piece. Defaults become maxRounds 30 and maxToolCalls 100. Extra events: phase { phase }, contract { contract }, held-back { text, issues } (never show it as an answer). done also has outcome 'verified' | 'blocked' | 'answered' and evidence. If the request is unclear, the turn ends with questions to the user and outcome 'blocked' (loop.clarify: false turns this off). Too many rejected drafts throw LimitError no_progress. Hooks for requirements, checks, and outside changes are in dist/loop/loop.d.ts.
+- takeMessages: optional, next to messages, context, and signal (also with state). () =&gt; { content, images? }[], sync or async: what the user has written since the turn began. The SDK asks between model requests, emits user-message { content, images? } for each, and adds it to messages. Remove what you return from your queue in the same step, and check the queue again after done, because a turn that is ending no longer asks.
 - retry: by default, 2 retries if the model is overloaded and nothing has been emitted. Do not add your own retries.
 
 ## NOT included in this version
