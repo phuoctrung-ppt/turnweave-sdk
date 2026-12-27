@@ -19,6 +19,8 @@ export interface Verdict {
   criterionIds: string[]
   evidenceIds: string[]
   issues: string[]
+  /** What the evidence cannot show about an answer that passes. */
+  unproven: string[]
 }
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -129,16 +131,20 @@ export function smallTalkContract(question: string): TaskContract | undefined {
 
 const NO_ISSUE = /^(?:none|n\/?a|-+|no issues?(?: found)?|nothing)\.?$/i
 
+const MOST_UNPROVEN = 3
+
 /** Undefined when it cannot be told what the judge thinks. */
 export function readVerdict(text: string): Verdict | undefined {
   const value = readObject(text)
   if (typeof value?.passed !== 'boolean') return undefined
-  const { criterionIds = [], evidenceIds = [], issues = [] } = value
+  const { criterionIds = [], evidenceIds = [], issues = [], unproven } = value
   if (![criterionIds, evidenceIds, issues].every(Array.isArray)) return undefined
   const ids = (list: unknown) => [...new Set((list as unknown[]).map(id => String(id).trim()))]
-  const real = (issues as unknown[])
-    .map(issue => (isRecord(issue) ? Object.values(issue).filter(isText).join(' ') : String(issue)).trim())
-    .filter(issue => issue && !NO_ISSUE.test(issue))
+  const texts = (list: readonly unknown[]) =>
+    list
+      .map(item => (isRecord(item) ? Object.values(item).filter(isText).join(' ') : String(item)).trim())
+      .filter(item => item && !NO_ISSUE.test(item))
+  const real = texts(issues as unknown[])
   // A pass that still lists issues is none.
   const passed = value.passed && !real.length
   return {
@@ -147,6 +153,7 @@ export function readVerdict(text: string): Verdict | undefined {
     criterionIds: ids(criterionIds),
     evidenceIds: ids(evidenceIds),
     issues: passed || real.length ? real : [MSG.noReason],
+    unproven: passed ? texts(Array.isArray(unproven) ? unproven : isText(unproven) ? [unproven] : []).slice(0, MOST_UNPROVEN) : [],
   }
 }
 

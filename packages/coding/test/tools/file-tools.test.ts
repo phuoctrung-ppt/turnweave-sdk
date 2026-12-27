@@ -132,7 +132,9 @@ describe('read_file', () => {
     file('a.ts', lines(10))
     const sha256 = createHash('sha256').update(lines(10)).digest('hex')
     const { content, data } = await use('read_file', { path: 'a.ts', offset: 3, limit: 2 })
-    expect(content).toBe(`=== a.ts (lines 3-4 / 10, sha256 ${sha256}) ===\n3\tline 3\n4\tline 4\n... 6 more lines; use offset=5 to continue`)
+    expect(content).toBe(
+      `=== a.ts (lines 3-4 / 10, sha256 ${sha256.slice(0, 12)}) ===\n3\tline 3\n4\tline 4\n... 6 more lines; use offset=5 to continue`,
+    )
     expect(data).toEqual({ path: 'a.ts', start: 3, end: 4, total: 10, sha256 })
   })
 

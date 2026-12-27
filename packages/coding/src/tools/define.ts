@@ -50,6 +50,15 @@ export type MakeTool<C, E extends Tool<C>['effect']> = ReturnType<typeof toolMak
 
 export const hash = (bytes: Buffer) => createHash('sha256').update(bytes).digest('hex')
 
+/**
+ * The model gets the beginning of a hash, and gives that much of it back. Models get long ones wrong: a file that nobody had touched then
+ * looked changed. This is enough to notice a change by accident, and before writing the tools compare the whole hash.
+ */
+export const HASH_CHARS = 12
+export const shortHash = (sha256: string) => sha256.slice(0, HASH_CHARS)
+export const isState = (sha256: string, expected: unknown) =>
+  typeof expected === 'string' && expected.length >= HASH_CHARS && sha256.startsWith(expected)
+
 export async function readText(full: string, path: string): Promise<Buffer> {
   const info = await stat(full)
   if (!info.isFile()) throw new ToolFailure(MSG.notAFile(path))
