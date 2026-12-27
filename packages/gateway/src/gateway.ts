@@ -624,7 +624,11 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
 
     /** Decides on an answer that nobody has seen. Undefined when it is held back. */
     async function* judge(task: Task<C>, text: string): AsyncGenerator<GatewayEvent, Judgement | undefined> {
-      const changed = async () => await abortable(task.sourceChanged(signal), signal)
+      const changed = async () => {
+        const moved = await abortable(task.sourceChanged(signal), signal)
+        if (moved) task.disturb()
+        return moved
+      }
       if (await changed()) return yield* holdBack(task, text, [LOOP_MESSAGES.sourceChanged])
       const needs = task.requirements()
       const unmet = task.unmet(needs)

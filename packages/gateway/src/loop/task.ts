@@ -23,6 +23,8 @@ const LOW = 0.2
 const REPEATING = 3
 const WITHDRAWN = 5
 const WANDERING = 12
+/** After as many disturbances from outside there is no point in waiting for quiet. */
+const RESTLESS = 2
 /** The model decides whether a slower check is worth the wait. */
 const QUICK_MS = 30_000
 
@@ -146,8 +148,17 @@ export class Task<C> {
   /** Reads the state of the source. True when someone else changed it since the last look, and something rested on it. */
   async sourceChanged(signal: AbortSignal): Promise<boolean> {
     const before = this.state.source
-    if (!(await this.look(signal)) || before === undefined) return false
+    if (!(await this.look(signal)) || before === undefined || this.restless) return false
     return this.outdate()
+  }
+
+  private get restless(): boolean {
+    return (this.state.disturbed ?? 0) >= RESTLESS
+  }
+
+  /** A change from outside has cost an answer or a check. */
+  disturb(): void {
+    this.state.disturbed = (this.state.disturbed ?? 0) + 1
   }
 
   private async look(signal: AbortSignal): Promise<boolean> {
@@ -177,12 +188,17 @@ export class Task<C> {
   /** `fail` hears of a hook that threw. The call then counts as if there were no hook. */
   async record({ call, effect, result, durationMs }: FinishedCall, signal: AbortSignal, fail: (error: unknown) => void): Promise<void> {
     const { state } = this
-    const moved = await this.look(signal)
+    let moved = await this.look(signal)
     let shown: EvidenceReport = { kind: effect === 'write' ? 'change' : result.isError ? 'nothing' : 'observation' }
     try {
       shown = readReport(call.name, this.loop.evidence?.(structuredClone(call), { ...result }, this.ctx)) ?? shown
     } catch (error) {
       fail(error)
+    }
+    // A command that changes something is still taken for a change.
+    if (moved && (effect === 'read' || shown.kind === 'check')) {
+      if (this.restless) moved = false
+      else if (shown.kind !== 'nothing') this.disturb()
     }
     // Whoever changed it, nobody can tell which state the call has seen.
     if (moved) shown = { kind: effect === 'write' ? 'change' : 'nothing' }

@@ -226,6 +226,36 @@ describe('evidence', () => {
     expect(last(events)).toMatchObject({ text: 'Open', evidence: [{ callId: 'a', outdated: true }, { callId: 'b' }] })
   })
 
+  it('is taken as it is when the source never comes to rest', async () => {
+    let version = 0
+    const paid: Round = async function* () {
+      version++
+      yield text('Paid')
+      yield end
+    }
+    const between = setup([contract('analysis'), use('a', 'find'), paid, use('b', 'find'), paid, use('c', 'find'), paid, pass('E3')], {
+      sourceVersion: () => String(version),
+    })
+    const events = await collect(between.start())
+    expect(events.filter(({ type }) => type === 'held-back')).toHaveLength(2)
+    expect(last(events)).toMatchObject({ text: 'Paid', outcome: 'verified' })
+
+    const always = setup([contract('analysis'), use('a', 'find'), use('b', 'find'), use('c', 'find'), say('Paid'), pass('E1')], {
+      sourceVersion: () => String(version++),
+    })
+    expect(last(await collect(always.start()))).toMatchObject({ outcome: 'verified', evidence: [{ callId: 'c' }] })
+  })
+
+  it('counts a check at last, although each run disturbs the source', async () => {
+    let version = 0
+    const { start, results } = setup(
+      [contract('action'), use('a', 'pay'), use('b', 'test'), use('c', 'test'), use('d', 'test'), say('Paid'), pass('E1', 'E4')],
+      { ...testLoop, sourceVersion: () => String(version++) },
+    )
+    results.test = ['pass', 'pass', 'pass']
+    expect(last(await collect(start()))).toMatchObject({ outcome: 'verified' })
+  })
+
   it('keeps what was looked up before a change, for the facts from then', async () => {
     const rounds = [contract('action'), use('a', 'find'), use('b', 'pay'), say('Refunded 240')]
     const done = setup([...rounds, pass('E1', 'E2')])
