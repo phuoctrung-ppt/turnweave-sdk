@@ -12,6 +12,7 @@ All packages share one version number. Before 1.0, a minor release (such as 0.2.
 - `RunState.schemaVersion` is `2` for a turn with `loop`. States of earlier versions still resume.
 - `loop.clarify`: when a request can mean different things, or is broad and a matter of taste ("make it look better"), the model asks the user before it begins, and the turn ends with `outcome: 'blocked'`. On by default within `loop`.
 - `loop.recheck`: after a change, a check that had failed runs again without another model request.
+- With `loop`, the contract no longer narrows a task to the example that the user gave: it is written before anything is looked at, and the model now settles further cases with the same cause.
 - With `loop`, a source that never comes to rest, such as a directory with a growing log, holds a turn up twice at most. Before, the turn ran until its limits.
 - With `loop`, a turn that runs out of rounds or tool calls no longer throws. It ends with an answer that says what is done and what is open, and with `outcome: 'unfinished'`. Shortly before, the model is told to finish what it has begun.
 - New input `takeMessages` for `stream`, `run`, and `streamContinuations`: the user can write while a turn runs, and the model sees the message with its next request. A new event `user-message` says so. With `loop`, the contract is updated first.
