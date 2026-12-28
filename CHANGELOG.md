@@ -2,7 +2,7 @@
 
 All packages share one version number. Before 1.0, a minor release (such as 0.2.0) may change the API.
 
-## Unreleased
+## 0.2.0
 
 **`@turnweave/gateway`**
 
@@ -27,6 +27,10 @@ All packages share one version number. Before 1.0, a minor release (such as 0.2.
 - `read_file` reads up to 500 lines when no `limit` is given, instead of 200, so that most source files need one call.
 - `codingAgent` allows 400 tool calls per turn instead of 150. The number of rounds, which is what costs, stays at 50.
 - New functions `isCheckCommand` and `detectCheckCommand`.
+
+**`@turnweave/mcp`**
+
+- No code changes. `@turnweave/coding` and `@turnweave/mcp` now need `@turnweave/gateway` 0.2.
 
 ## 0.1.3
 
