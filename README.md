@@ -78,12 +78,7 @@ LIVE_URL=http://localhost:11434/v1/chat/completions LIVE_MODEL=qwen2.5:1.5b npm 
 
 ## Contributing
 
-1. Create a branch from `main` for each change.
-2. Import local files by their real extension: `./gateway.ts`, not `./gateway.js`.
-3. Add tests for any behavior you change. `@turnweave/gateway` must remain free of dependencies.
-4. Run `npm run check` before opening a pull request.
-
-Never commit API keys or `.env` files.
+Bug reports, ideas, and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) before you start, and report vulnerabilities [in private](SECURITY.md). Everyone who takes part follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ### Contributors
 

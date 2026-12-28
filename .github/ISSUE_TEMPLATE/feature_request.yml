@@ -1,0 +1,35 @@
+name: Feature request
+description: Suggest a feature or a change of the API
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      multiple: true
+      options:
+        - '@turnweave/gateway'
+        - '@turnweave/coding'
+        - '@turnweave/mcp'
+        - A new package
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The problem, not only the solution
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What would you like to have?
+      description: If you can, show the code you would want to write
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What do you do today instead?

@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/phuoctrung-ppt/turnweave-sdk/security/advisories/new
+    about: Report it in private. Do not open a public issue.
+  - name: SDK guide
+    url: https://phuoctrung-ppt.github.io/turnweave-sdk/
+    about: How to use the SDK, with parameters and examples.
