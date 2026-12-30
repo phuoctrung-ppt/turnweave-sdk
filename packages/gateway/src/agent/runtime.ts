@@ -1,4 +1,5 @@
-import type { Gateway, GatewayEvent, Listening, RunInput } from '../gateway.ts'
+import type { GatewayEvent } from '../contracts/events.ts'
+import type { Gateway, Listening, RunInput } from '../contracts/gateway.ts'
 import type { Decision, RunState } from './run-state.ts'
 import type { ModelMessage, ModelUsage } from '../contracts/model.ts'
 import { addUsage } from './usage.ts'
