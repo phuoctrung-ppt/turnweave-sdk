@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { checkCommand } from '../../src/policy/guards.ts'
+import { checkCommand, commandsIn } from '../../src/policy/guards.ts'
 
 const check = (command: string) => checkCommand(command, '/work/repo', '/work/repo', false)
 const all = (text: string) =>
@@ -245,6 +245,20 @@ it.each(
   set -e; npm test
 `),
 )('simply runs: %s', command => expect(check(command)).toEqual({}))
+
+it('finds nested commands without losing wrappers, and fails closed on unparsed input', () => {
+  expect(commandsIn('timeout 5 sh -c "echo ok; sudo ls"')).toEqual([
+    'timeout 5 sh -c echo ok; sudo ls',
+    'sh -c echo ok; sudo ls',
+    'echo ok',
+    'echo ok',
+    'sudo ls',
+    'sudo ls',
+  ])
+  expect(commandsIn("echo 'unterminated")).toBeUndefined()
+  expect(check('timeout 5 sh -c "echo ok; sudo ls"').forbidden).toMatch(/root/)
+  expect(check("echo 'unterminated").dangerous).toBeTruthy()
+})
 
 it('opens files with secrets when the host allows them, but not root', () => {
   expect(checkCommand('cat .env; printenv', '/work', '/work', true)).toEqual({})

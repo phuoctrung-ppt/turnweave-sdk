@@ -1,7 +1,7 @@
 # Kế hoạch refactor Turnweave SDK: Gateway, Coding và MCP
 
 - Ngày lập: 2026-12-30
-- Trạng thái: Đề xuất, chưa triển khai
+- Trạng thái: Đã triển khai phần tách mã; còn các mục kiểm chứng/PR chưa hoàn tất (xem ghi chú cuối mục 3)
 - Phạm vi: `packages/gateway`, `packages/coding`, `packages/mcp` và test liên quan
 - Mốc tham chiếu: SDK 0.2.0. Các số dòng dưới đây trỏ tới mã nguồn trước refactor.
 
@@ -38,9 +38,9 @@ Mỗi ô là một phần việc có thể review độc lập. Không gộp di 
 
 ### Giai đoạn 0 — Ghi nhận hành vi hiện tại (bắt buộc)
 
-- [ ] Trên Node.js >= 22, chạy `npm run check` trước khi sửa mã. Ghi commit, phiên bản Node/npm, kết quả và lỗi có sẵn vào PR. Nếu chưa có baseline đáng tin cậy, dừng trước khi tách runtime.
+- [ ] Trên Node.js >= 22, chạy `npm run check` trước khi sửa mã. Ghi commit, phiên bản Node/npm, kết quả và lỗi có sẵn vào PR. Nếu chưa có baseline đáng tin cậy, dừng trước khi tách runtime. Baseline đã chạy trên `8cb5329` (Node v26.4.0, npm 11.17.0, 906 test đạt); **chưa có PR để ghi kết quả vào**.
 - [ ] Lập danh sách public exports và kiểm tra các consumer trong ba package cùng `examples/`. Phân biệt API công khai với import trực tiếp từ source trong test.
-- [ ] Rà soát test đã có, chỉ bổ sung trường hợp còn thiếu. Dùng provider giả lập của `packages/gateway/test/contract/scripted.ts:1`, workspace tạm, MCP fixture cục bộ và dữ liệu giả. Không cần mạng, khóa API hoặc database thật.
+- [x] Rà soát test đã có, chỉ bổ sung trường hợp còn thiếu. Dùng provider giả lập của `packages/gateway/test/contract/scripted.ts:1`, workspace tạm, MCP fixture cục bộ và dữ liệu giả. Không cần mạng, khóa API hoặc database thật.
 - [ ] Ghi lại chuỗi request, event, tool call và checkpoint cho các tình huống ở mục 4. Khi so sánh, chuẩn hóa giá trị ngẫu nhiên nhưng vẫn kiểm tra tính nhất quán giữa các lần resume.
 
 **Hoàn tất khi:** có baseline lặp lại được và test sẽ phát hiện nếu đổi thứ tự event, mất checkpoint hoặc chạy trùng thao tác ghi.
@@ -49,9 +49,9 @@ Mỗi ô là một phần việc có thể review độc lập. Không gộp di 
 
 Package: `packages/gateway`.
 
-- [ ] Tách `GatewayEvent` và `GatewayResult` từ `src/gateway.ts:31` sang `src/contracts/events.ts`.
-- [ ] Tách options, input, output và interface `Gateway` từ `src/gateway.ts:103` sang `src/contracts/gateway.ts`. Giữ nguyên overload của `stream` tại `src/gateway.ts:187`.
-- [ ] Cập nhật type-only imports, gồm `src/agent/runtime.ts:1`. Giữ các export cũ qua `src/index.ts:14`; không export helper nội bộ mới.
+- [x] Tách `GatewayEvent` và `GatewayResult` từ `src/gateway.ts:31` sang `src/contracts/events.ts`.
+- [x] Tách options, input, output và interface `Gateway` từ `src/gateway.ts:103` sang `src/contracts/gateway.ts`. Giữ nguyên overload của `stream` tại `src/gateway.ts:187`.
+- [x] Cập nhật type-only imports, gồm `src/agent/runtime.ts:1`. Giữ các export cũ qua `src/index.ts:14`; không export helper nội bộ mới.
 
 **Hoàn tất khi:** API cũ vẫn typecheck ở Coding, MCP và examples; không có vòng phụ thuộc runtime mới hay thay đổi JS ngoài dự kiến.
 
@@ -59,9 +59,9 @@ Package: `packages/gateway`.
 
 Package: `packages/gateway`. Giữ `ChatCompletionsAdapter` tại `src/providers/chat-completions.ts`.
 
-- [ ] Tách tạo request và chuyển đổi message tại `src/providers/chat-completions.ts:79` và `:225` sang `src/providers/chat/request.ts`.
-- [ ] Tách chuẩn hóa lỗi HTTP, `Retry-After` và lỗi stream tại `src/providers/chat-completions.ts:377` sang `src/providers/chat/errors.ts`. Giữ che thông tin nhạy cảm ở mọi nhánh lỗi.
-- [ ] Tách xử lý SSE tại `src/providers/chat-completions.ts:116` sang `src/providers/chat/stream.ts`. Trạng thái ghép tool delta, usage và `providerState` phải thuộc từng request.
+- [x] Tách tạo request và chuyển đổi message tại `src/providers/chat-completions.ts:79` và `:225` sang `src/providers/chat/request.ts`.
+- [x] Tách chuẩn hóa lỗi HTTP, `Retry-After` và lỗi stream tại `src/providers/chat-completions.ts:377` sang `src/providers/chat/errors.ts`. Giữ che thông tin nhạy cảm ở mọi nhánh lỗi.
+- [x] Tách xử lý SSE tại `src/providers/chat-completions.ts:116` sang `src/providers/chat/stream.ts`. Trạng thái ghép tool delta, usage và `providerState` phải thuộc từng request.
 
 **Hoàn tất khi:** cùng input cho cùng request HTTP và chuỗi `ModelEvent`, kể cả khi stream bị cắt, bị hủy, tool arguments chia nhiều phần hoặc provider yêu cầu tiếp nối reasoning. Không đưa retry của Gateway vào adapter.
 
@@ -69,11 +69,11 @@ Package: `packages/gateway`. Giữ `ChatCompletionsAdapter` tại `src/providers
 
 Package: `packages/gateway`. Giữ `Task` làm điểm điều phối, chưa thay đổi `src/loop/loop.ts:20` hoặc `:117`.
 
-- [ ] Tách kiểm tra yêu cầu và verdict từ `src/loop/task.ts:78`, `:116`, `:279` sang `src/loop/verification.ts`. Tách đúng logic cũ, không bổ sung quan hệ criterion–evidence trong PR này.
-- [ ] Tách tạo request từ `src/loop/task.ts:307` sang `src/loop/requests.ts`. Giữ prompt nội bộ ngoài lịch sử trả cho host.
-- [ ] Tách ghi nhận và vô hiệu hóa evidence tại `src/loop/task.ts:149` sang `src/loop/evidence.ts`; tách theo dõi lặp và cảnh báo tại `:239` sang `src/loop/progress.ts`. Mỗi phần chỉ cập nhật các trường trạng thái đã xác định.
-- [ ] Giữ `missingCheck`, `recheck` và việc reset trạng thái sau thay đổi nhất quán với `src/loop/task.ts:130`. Chỉ tách `checks.ts` nếu không tạo thêm nguồn trạng thái thứ hai.
-- [ ] Nếu cần tái sử dụng, tách bộ đọc JSON từ `src/loop/protocol.ts:30`. Không dùng cơ chế sửa JSON của control phase để tự sửa arguments cho write tool.
+- [x] Tách kiểm tra yêu cầu và verdict từ `src/loop/task.ts:78`, `:116`, `:279` sang `src/loop/verification.ts`. Tách đúng logic cũ, không bổ sung quan hệ criterion–evidence trong PR này.
+- [x] Tách tạo request từ `src/loop/task.ts:307` sang `src/loop/requests.ts`. Giữ prompt nội bộ ngoài lịch sử trả cho host.
+- [x] Tách ghi nhận và vô hiệu hóa evidence tại `src/loop/task.ts:149` sang `src/loop/evidence.ts`; tách theo dõi lặp và cảnh báo tại `:239` sang `src/loop/progress.ts`. Mỗi phần chỉ cập nhật các trường trạng thái đã xác định.
+- [x] Giữ `missingCheck`, `recheck` và việc reset trạng thái sau thay đổi nhất quán với `src/loop/task.ts:130`. Chỉ tách `checks.ts` nếu không tạo thêm nguồn trạng thái thứ hai.
+- [x] Nếu cần tái sử dụng, tách bộ đọc JSON từ `src/loop/protocol.ts:30`. Không dùng cơ chế sửa JSON của control phase để tự sửa arguments cho write tool.
 
 **Hoàn tất khi:** verdict, evidence, cảnh báo, recheck và hành vi resume giữ nguyên. Test của cả Gateway và Coding đều chạy với prompt cũ.
 
@@ -81,12 +81,12 @@ Package: `packages/gateway`. Giữ `Task` làm điểm điều phối, chưa tha
 
 Package: `packages/gateway`. Thực hiện theo thứ tự dưới đây, mỗi bước có test riêng. `createGateway()` tiếp tục là public factory.
 
-- [ ] Tách `readReply` và `requestReply` tại `src/gateway.ts:231` sang `src/runtime/model-request.ts`. Bảo toàn quy tắc chỉ retry khi chưa phát event ra ngoài, đóng iterator và chuyển tiếp abort.
-- [ ] Tách logic tóm tắt tại `src/gateway.ts:301` và rút gọn lịch sử tại `:385`. Giữ khác biệt giữa `compact()` chủ động và tự rút gọn khi tóm tắt thất bại.
-- [ ] Khoanh vùng trạng thái riêng mỗi turn từ `src/gateway.ts:360`: messages, task, rounds, toolCalls, usage, seen và token estimate. Phân biệt trạng thái tạm khi chạy với `RunState` lưu được thành JSON.
-- [ ] Tách tạo snapshot tại `src/gateway.ts:414`, sau đó điều phối `settle`/`act` tại `:428` và `:508` sang `src/runtime/tool-dispatch.ts`. Tiếp tục dùng `src/agent/tool-runner.ts:27` cho validation, authorization và execution.
-- [ ] Tách xử lý phase tại `src/gateway.ts:547` sang `src/loop/controller.ts`. Bảo toàn `listen()` tại `:528`, cập nhật contract, giới hạn round và đường chạy không bật `loop`.
-- [ ] Đưa phần điều phối còn lại vào `src/runtime/turn.ts` nếu giúp làm rõ vòng đời turn. Không truyền cả Gateway vào mọi helper chỉ để thay thế closure.
+- [x] Tách `readReply` và `requestReply` tại `src/gateway.ts:231` sang `src/runtime/model-request.ts`. Bảo toàn quy tắc chỉ retry khi chưa phát event ra ngoài, đóng iterator và chuyển tiếp abort.
+- [x] Tách logic tóm tắt tại `src/gateway.ts:301` và rút gọn lịch sử tại `:385`. Giữ khác biệt giữa `compact()` chủ động và tự rút gọn khi tóm tắt thất bại.
+- [x] Khoanh vùng trạng thái riêng mỗi turn từ `src/gateway.ts:360`: messages, task, rounds, toolCalls, usage, seen và token estimate. Phân biệt trạng thái tạm khi chạy với `RunState` lưu được thành JSON.
+- [x] Tách tạo snapshot tại `src/gateway.ts:414`, sau đó điều phối `settle`/`act` tại `:428` và `:508` sang `src/runtime/tool-dispatch.ts`. Tiếp tục dùng `src/agent/tool-runner.ts:27` cho validation, authorization và execution.
+- [x] Tách xử lý phase tại `src/gateway.ts:547` sang `src/loop/controller.ts`. Bảo toàn `listen()` tại `:528`, cập nhật contract, giới hạn round và đường chạy không bật `loop`.
+- [x] Đưa phần điều phối còn lại vào `src/runtime/turn.ts` nếu giúp làm rõ vòng đời turn. Không truyền cả Gateway vào mọi helper chỉ để thay thế closure.
 
 **Hoàn tất khi:** so sánh với baseline không có thay đổi request, event, usage, checkpoint và số lần chạy tool. Hai turn song song trên cùng gateway không chia sẻ trạng thái. Dừng tại đây để đánh giá trước khi mở rộng phạm vi.
 
@@ -94,8 +94,8 @@ Package: `packages/gateway`. Thực hiện theo thứ tự dưới đây, mỗi 
 
 Package: `packages/gateway`.
 
-- [ ] Cân nhắc chuyển `src/agent/compaction.ts:1`, `context-usage.ts:1` và `history.ts:1` về `src/context/` khi phần quản lý context đã độc lập.
-- [ ] Chỉ di chuyển `src/agent/tool-call.ts:1`, `tool-result.ts:1`, `tool-runner.ts:1` hoặc `run-state.ts:1` nếu làm rõ hướng phụ thuộc. Một PR di chuyển file chỉ cập nhật vị trí, import và re-export.
+- [x] Cân nhắc chuyển `src/agent/compaction.ts:1`, `context-usage.ts:1` và `history.ts:1` về `src/context/` khi phần quản lý context đã độc lập. **Quyết định:** giữ nguyên, không có lợi ích phụ thuộc cụ thể từ việc di chuyển.
+- [x] Chỉ di chuyển `src/agent/tool-call.ts:1`, `tool-result.ts:1`, `tool-runner.ts:1` hoặc `run-state.ts:1` nếu làm rõ hướng phụ thuộc. Một PR di chuyển file chỉ cập nhật vị trí, import và re-export. **Quyết định:** không di chuyển.
 
 **Hoàn tất khi:** không còn import sai đường dẫn, test boundary và kiểm tra package đã đóng gói đều đạt. Bỏ qua nếu không có lợi ích cụ thể.
 
@@ -103,9 +103,9 @@ Package: `packages/gateway`.
 
 Package: `packages/coding`.
 
-- [ ] Giữ `codingAgent()` tại `src/profile.ts:72`. Tách đăng ký tool tại `:110`, xây dựng instructions tại `:161` và authorization tại `:137`, `:170` thành các module ở root nếu cần. Không để `policy/` phụ thuộc ngược vào `tools/`.
-- [ ] Kiểm tra riêng `read_files`, custom tools, quyền theo context và bốn mode `ask`, `auto`, `read-only`, `plan`.
-- [ ] Sau khi có test tương đương, cân nhắc thay việc dựng cả agent tại `src/loop.ts:47` bằng factory quyết định quyền dùng chung. Giữ điều kiện `recheck` tại `:84` và cách xử lý khi không có shell.
+- [x] Giữ `codingAgent()` tại `src/profile.ts:72`. Tách đăng ký tool tại `:110`, xây dựng instructions tại `:161` và authorization tại `:137`, `:170` thành các module ở root nếu cần. Không để `policy/` phụ thuộc ngược vào `tools/`. **Quyết định:** chỉ tách authorization; tool registration và instructions vẫn ở `profile.ts` vì không cần module riêng.
+- [x] Kiểm tra riêng `read_files`, custom tools, quyền theo context và bốn mode `ask`, `auto`, `read-only`, `plan`.
+- [x] Sau khi có test tương đương, cân nhắc thay việc dựng cả agent tại `src/loop.ts:47` bằng factory quyết định quyền dùng chung. Giữ điều kiện `recheck` tại `:84` và cách xử lý khi không có shell. **Quyết định:** giữ cách dựng agent hiện tại; phương án thay thế không bảo toàn tập tên tool dùng để kiểm tra rules.
 
 **Hoàn tất khi:** cùng tool, arguments, context và rules cho cùng quyết định; không tăng quyền, bỏ qua yêu cầu duyệt hoặc hỏi duyệt thêm trong recheck.
 
@@ -113,24 +113,26 @@ Package: `packages/coding`.
 
 Package: `packages/coding`. Tách thành hai PR độc lập.
 
-- [ ] `src/tools/file-edit.ts:131` và `:188`: tách `edit-plan.ts` khỏi `edit-write.ts`. Giữ cách tạo diff, kiểm tra SHA trước khi ghi, xử lý CRLF, quyền file, tạo mới độc quyền và thay thế nguyên tử.
-- [ ] `src/workspace/checkpoints.ts:36`: giữ `Checkpoints` làm API công khai. Tách xử lý lịch sử và khôi phục nếu cần; tái sử dụng `checkpoint-file.ts` và `file-lock.ts`. Không đổi revision, giới hạn dung lượng hay thứ tự undo khi các turn ghi xen kẽ.
+- [x] `src/tools/file-edit.ts:131` và `:188`: tách `edit-plan.ts` khỏi `edit-write.ts`. Giữ cách tạo diff, kiểm tra SHA trước khi ghi, xử lý CRLF, quyền file, tạo mới độc quyền và thay thế nguyên tử.
+- [x] `src/workspace/checkpoints.ts:36`: giữ `Checkpoints` làm API công khai. Tách xử lý lịch sử và khôi phục nếu cần; tái sử dụng `checkpoint-file.ts` và `file-lock.ts`. Không đổi revision, giới hạn dung lượng hay thứ tự undo khi các turn ghi xen kẽ. **Quyết định:** không tách thêm vì khóa, revision và thứ tự undo cần đi cùng nhau.
 
 **Hoàn tất khi:** không ghi đè file thay đổi sau khi duyệt, không mất dữ liệu khi undo có xung đột, vẫn đọc được lịch sử cũ. Checkpoint workspace không được gộp với checkpoint thực thi của Gateway.
 
 ### Giai đoạn 8 — Coding: phân tích lệnh (rủi ro rất cao, làm sau cùng trong Coding)
 
-- [ ] Ghi nhận quyết định hiện có của `packages/coding/src/policy/guards.ts:74` và `:101` bằng test chuỗi lệnh, không thực thi lệnh nguy hiểm.
-- [ ] Tách phân tích command tại `:116`, `:168` khỏi phân loại rủi ro tại `:190`, `:273`. Giữ `checkCommand` và `commandsIn` làm điểm gọi cho `packages/coding/src/tools/shell.ts:6` và `packages/coding/src/policy/permissions.ts:5`.
+- [x] Ghi nhận quyết định hiện có của `packages/coding/src/policy/guards.ts:74` và `:101` bằng test chuỗi lệnh, không thực thi lệnh nguy hiểm.
+- [x] Tách phân tích command tại `:116`, `:168` khỏi phân loại rủi ro tại `:190`, `:273`. Giữ `checkCommand` và `commandsIn` làm điểm gọi cho `packages/coding/src/tools/shell.ts:6` và `packages/coding/src/policy/permissions.ts:5`.
 
 **Hoàn tất khi:** các quyết định từ chối, yêu cầu duyệt và cho phép không thay đổi, kể cả với lệnh lồng nhau hoặc không phân tích được. Không nới quy tắc để test pass.
 
 ### Giai đoạn 9 — MCP (tùy chọn, độc lập với Coding)
 
-- [ ] Khi có nhu cầu mở rộng MCP, tách cấu hình tại `packages/mcp/src/index.ts:14`, transport tại `:37` và tool adapter tại `:80` thành `config.ts`, `client.ts`, `tool.ts` trong `src/`.
-- [ ] Giữ `index.ts` xuất `VERSION`, `Server`, `Servers`, `parseServers`, `requestServer`, `mcpTool`. Không đổi cách kiểm tra đường dẫn tuyệt đối, timeout, giới hạn output hay `effect: 'write'`.
+- [x] Khi có nhu cầu mở rộng MCP, tách cấu hình tại `packages/mcp/src/index.ts:14`, transport tại `:37` và tool adapter tại `:80` thành `config.ts`, `client.ts`, `tool.ts` trong `src/`.
+- [x] Giữ `index.ts` xuất `VERSION`, `Server`, `Servers`, `parseServers`, `requestServer`, `mcpTool`. Không đổi cách kiểm tra đường dẫn tuyệt đối, timeout, giới hạn output hay `effect: 'write'`.
 
 **Hoàn tất khi:** fixture cục bộ liệt kê và gọi được tool, bảo toàn lỗi và thông báo cắt kết quả, đóng transport sau thành công, lỗi hoặc hủy. Nếu chưa cần mở rộng, giữ nguyên file hiện tại.
+
+**Ghi chú kiểm chứng còn mở:** Chưa lập bản so sánh public exports/types trước–sau (mục 0.2); lệnh tự động đối chiếu bị chính sách thực thi từ chối, không chạy phương án lách. Chưa ghi trace baseline độc lập cho toàn bộ ma trận mục 4 (mục 0.4); các test hồi quy hiện có và fixture JSON v1 cố định chỉ kiểm tra các trường hợp được nêu trong test. Chưa mở PR nên chưa đáp ứng ghi baseline vào PR (mục 0.1) hoặc hai PR độc lập cho edit/undo (giai đoạn 7). Không đánh dấu các mục đó là hoàn thành.
 
 ## 4. Ma trận kiểm thử hồi quy
 

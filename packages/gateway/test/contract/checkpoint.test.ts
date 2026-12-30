@@ -192,6 +192,40 @@ describe('a checkpoint', () => {
   })
 })
 
+// Fixed v1 JSON shaped like the pre-refactor RunState schema; do not regenerate it from the current gateway.
+const legacyRunning = JSON.stringify({
+  schemaVersion: 1,
+  runId: 'legacy-turn',
+  messages: [
+    { role: 'user', content: 'Pay it' },
+    { role: 'assistant', content: '', toolCalls: [{ id: 'a', name: 'pay', arguments: { code: 'a' } }] },
+  ],
+  calls: [{ id: 'a', name: 'pay', arguments: { code: 'a' }, reason: 'unknown-outcome', started: true }],
+  used: { rounds: 1, toolCalls: 1 },
+  usage: { inputTokens: 10, outputTokens: 1 },
+})
+
+it('resumes a fixed v1 checkpoint without repeating a write of unknown outcome', async () => {
+  const state = JSON.parse(legacyRunning) as RunState
+  const later = host([[text('Done.'), end]])
+  const waiting = suspended(await later.ai.run({ state, decisions: [], context: undefined }))
+  expect(waiting.pending).toMatchObject([{ id: 'a', reason: 'unknown-outcome' }])
+  expect(waiting.pending[0].operationKey).toMatch(/^[0-9a-f]{64}$/)
+  expect(waiting.state.runId).toBe('legacy-turn')
+  const again = suspended(await later.ai.run({ state: JSON.parse(JSON.stringify(waiting.state)) as RunState, decisions: [], context: undefined }))
+  expect(again.pending[0].operationKey).toBe(waiting.pending[0].operationKey)
+  expect(later.log).toEqual([])
+  expect(later.provider.requests).toHaveLength(0)
+  const result = await later.ai.run({
+    state: JSON.parse(JSON.stringify(waiting.state)) as RunState,
+    decisions: [{ callId: 'a', type: 'result', output: 'paid already' }],
+    context: undefined,
+  })
+  expect(result.type).toBe('done')
+  expect(later.log).toEqual([])
+  expect(later.provider.requests[0].messages.at(-1)).toMatchObject({ role: 'tool', content: 'paid already' })
+})
+
 describe('a call whose outcome is unknown', () => {
   it('suspends the turn and does not run by itself, nor do the calls behind it', async () => {
     const { state, key } = await broken()
