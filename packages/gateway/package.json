@@ -1,6 +1,6 @@
 {
   "name": "@turnweave/gateway",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Stateless chat loop for Node.js: streaming, tool calls, approvals and recovery. No dependencies",
   "license": "MIT",
   "repository": {

@@ -2,10 +2,15 @@
 
 All packages share one version number. Before 1.0, a minor release (such as 0.2.0) may change the API.
 
-## Unreleased
+## 0.3.0
+
+**`@turnweave/gateway`**
+
+- Refactor contracts, Chat Completions adapter, loop, and turn runtime without intentional public API changes.
 
 **`@turnweave/coding`**
 
+- Refactor authorization, file editing and command parsing without intentional behavior changes.
 - Reject an invalid context-dependent `mode` before sending the coding agent's prompt to the model, as in 0.2.0.
 
 **`@turnweave/mcp`**

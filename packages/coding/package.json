@@ -1,6 +1,6 @@
 {
   "name": "@turnweave/coding",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Tools with which a @turnweave/gateway chatbot works on a code base: read, search, change files, run commands",
   "license": "MIT",
   "repository": {
@@ -39,7 +39,7 @@
     "prepack": "npm run build && node ../../scripts/copy-docs.mjs"
   },
   "peerDependencies": {
-    "@turnweave/gateway": "^0.2.0"
+    "@turnweave/gateway": "^0.3.0"
   },
   "dependencies": {
     "@vscode/ripgrep": "1.18.0",
