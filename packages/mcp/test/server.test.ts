@@ -5,7 +5,8 @@ import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { expect, it, vi } from 'vitest'
 import { createGateway, type ProviderAdapter, type ToolResult } from '@turnweave/gateway'
-import { VERSION, mcpTool, parseServers, requestServer } from '../src/index.ts'
+import { ErrorCode } from '@modelcontextprotocol/sdk/types.js'
+import { VERSION, mcpTool, openMcpSession, parseServers, requestServer } from '../src/index.ts'
 
 const parse = (servers: object) => parseServers(JSON.stringify({ mcpServers: servers }))
 const servers = parse({ local: { command: process.execPath, args: [fileURLToPath(new URL('fixture.cjs', import.meta.url))] } })
@@ -66,6 +67,111 @@ it('closes local transports after success, protocol failure and cancellation', a
     expect(existsSync(pidFile)).toBe(true)
     const pid = Number(await readFile(pidFile, 'utf8'))
     await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow(), { timeout: 3000 })
+  }
+})
+
+it('keeps server state only in an explicitly opened session and closes its process', async ({ onTestFinished }) => {
+  const directory = await mkdtemp(join(tmpdir(), 'tw-mcp-session-'))
+  onTestFinished(() => rm(directory, { recursive: true, force: true }))
+  const pidFile = join(directory, 'pid')
+  const server = { ...servers.get('local')!, args: [...servers.get('local')!.args, pidFile] }
+  const session = await openMcpSession(server, signal)
+  const pid = Number(await readFile(pidFile, 'utf8'))
+  try {
+    expect((await session.request(signal, 'counter')).content).toContain('1')
+    expect((await session.request(signal, 'counter')).content).toContain('2')
+    expect((await requestServer(server, signal, 'counter')).content).toContain('1')
+    expect((await session.request(signal)).content).toContain('echo')
+    expect(() => process.kill(pid, 0)).not.toThrow()
+  } finally {
+    await session.close()
+  }
+  await session.close()
+  await expect(session.request(signal, 'counter')).rejects.toThrow('closed')
+  await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow(), { timeout: 3000 })
+})
+
+it('keeps a live session after a JSON-RPC error but closes it after cancellation', async () => {
+  const session = await openMcpSession(servers.get('local')!, signal)
+  try {
+    expect((await session.request(signal, 'counter')).content).toContain('1')
+    await expect(session.request(signal, 'unknown-tool')).rejects.toMatchObject({ code: -32602 })
+    expect((await session.request(signal, 'counter')).content).toContain('2')
+    await expect(session.request(signal, 'protocol-error')).rejects.toMatchObject({ code: -32603 })
+    expect((await session.request(signal, 'counter')).content).toContain('3')
+    const controller = new AbortController()
+    const pending = session.request(controller.signal, 'hang')
+    await expect(session.request(signal, 'counter')).rejects.toThrow('busy')
+    controller.abort()
+    await expect(pending).rejects.toThrow()
+    await expect(session.request(signal, 'counter')).rejects.toThrow('closed')
+  } finally {
+    await session.close()
+  }
+})
+
+it('closes a session when the server disconnects', async () => {
+  const session = await openMcpSession(servers.get('local')!, signal)
+  try {
+    await expect(session.request(signal, 'disconnect')).rejects.toMatchObject({ code: ErrorCode.ConnectionClosed })
+    await expect(session.request(signal, 'counter')).rejects.toThrow('closed')
+  } finally {
+    await session.close()
+  }
+})
+
+it('closes a session on an MCP request timeout', async () => {
+  const session = await openMcpSession(servers.get('local')!, signal)
+  const nativeTimeout = AbortSignal.timeout
+  const timeout = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => nativeTimeout(10))
+  try {
+    await expect(session.request(signal, 'hang')).rejects.toMatchObject({ code: ErrorCode.RequestTimeout })
+    await expect(session.request(signal, 'counter')).rejects.toThrow('closed')
+  } finally {
+    timeout.mockRestore()
+    await session.close()
+  }
+})
+
+it('closes a session while a request is pending', async ({ onTestFinished }) => {
+  const directory = await mkdtemp(join(tmpdir(), 'tw-mcp-pending-'))
+  onTestFinished(() => rm(directory, { recursive: true, force: true }))
+  const pidFile = join(directory, 'pid')
+  const server = { ...servers.get('local')!, args: [...servers.get('local')!.args, pidFile] }
+  const session = await openMcpSession(server, signal)
+  const pid = Number(await readFile(pidFile, 'utf8'))
+  const pending = session.request(signal, 'hang')
+  const failure = expect(pending).rejects.toThrow()
+  await session.close()
+  await failure
+  await expect(session.request(signal, 'counter')).rejects.toThrow('closed')
+  await vi.waitFor(() => expect(() => process.kill(pid, 0)).toThrow(), { timeout: 3000 })
+})
+
+it('still requires approval through the gateway with a session', async () => {
+  const session = await openMcpSession(servers.get('local')!, signal)
+  try {
+    const execute = vi.fn(mcpTool(servers, () => session).execute)
+    const provider: ProviderAdapter = {
+      async *stream({ messages }) {
+        if (messages.at(-1)?.role === 'user')
+          yield { type: 'tool-call-delta', id: 'a', name: 'mcp', argumentsDelta: '{"server":"local","tool":"counter"}' }
+        else yield { type: 'text-delta', text: 'Done' }
+        yield { type: 'end' }
+      },
+    }
+    const ai = createGateway({ model: 'm', provider, tools: [{ ...mcpTool(servers, () => session), execute }], authorize: () => 'ask' })
+    const result = await ai.run({ messages: [{ role: 'user', content: 'Count' }], context: undefined })
+    expect(result).toMatchObject({ type: 'suspended', pending: [{ reason: 'approval' }] })
+    if (result.type !== 'suspended') throw Error('Expected approval')
+    expect(execute).not.toHaveBeenCalled()
+    expect((await session.request(signal, 'counter')).content).toContain('1')
+    const resumed = await ai.run({ state: result.state, decisions: [{ callId: 'a', type: 'approve' }], context: undefined })
+    expect(execute).toHaveBeenCalledOnce()
+    expect(resumed.type).toBe('done')
+    expect((await session.request(signal, 'counter')).content).toContain('3')
+  } finally {
+    await session.close()
   }
 })
 

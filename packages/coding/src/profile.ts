@@ -4,7 +4,7 @@ import { ConfigError, type GatewayOptions, type ClientTool, type Tool, type Tool
 import type { Answer, WorkspaceOptions } from './config/options.ts'
 import { RULE_CONFIG } from './messages/config.ts'
 import type { PermissionRules } from './policy/permissions.ts'
-import { profileAuthorization } from './profile-authorization.ts'
+import { checkMode, profileAuthorization } from './profile-authorization.ts'
 import { loadProjectInstructions, projectPrompt } from './prompts/project-instructions.ts'
 import { codingPrompt, type CodingMode } from './prompts/prompt.ts'
 import { builtinSkills, loadSkills, skillsPrompt, type SkillDirectory } from './skills/catalog.ts'
@@ -101,7 +101,7 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
   for (const { name } of own) if (known.includes(name)) throw new ConfigError(RULE_CONFIG.sameName(name))
   const authorize = profileAuthorization(options, workspaceRoot, names, withCommands)
   const mode = options.mode ?? (options.approve ? 'ask' : 'read-only')
-  const modeOf = (context: C) => (typeof mode === 'function' ? mode(context) : mode)
+  const modeOf = (context: C) => checkMode(typeof mode === 'function' ? mode(context) : mode)
 
   const profile: CodingAgent<C> = {
     tools: [...builtin, ...own],

@@ -13,6 +13,12 @@ import { ToolFailure } from './workspace/workspace-paths.ts'
 
 const MODES: readonly CodingMode[] = ['ask', 'auto', 'read-only', 'plan']
 
+/** Validate both the mode used in the prompt and the mode used for authorization. */
+export function checkMode(value: CodingMode): CodingMode {
+  if (!MODES.includes(value)) throw new ConfigError(RULE_CONFIG.mode(value))
+  return value
+}
+
 /** Build the same per-turn decision for an agent and for noninteractive rechecks. */
 export function profileAuthorization<C>(
   options: CodingAgentOptions<C>,
@@ -37,10 +43,6 @@ export function profileAuthorization<C>(
     : undefined
   const known = [...new Set([...names, 'run_command', 'load_skill'])]
   const parse = (rules: PermissionRules) => parseRules(rules, known, [...own.map(({ name }) => name), ...extensionNames])
-  const checkMode = (value: CodingMode) => {
-    if (!MODES.includes(value)) throw new ConfigError(RULE_CONFIG.mode(value))
-    return value
-  }
   const fixedRules = typeof permissions === 'function' ? undefined : parse(permissions)
   if (typeof mode !== 'function') checkMode(mode)
   const modeOf = (context: C) => checkMode(typeof mode === 'function' ? mode(context) : mode)

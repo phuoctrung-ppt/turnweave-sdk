@@ -96,6 +96,19 @@ describe.skipIf(process.platform === 'win32')('codingAgent', () => {
     expect((await use([write('2')], options, { mode: 'ask', allow: ['write_file:1'] })).told[0]).toMatch(/nobody can be asked/)
   })
 
+  it('rejects an invalid per-turn mode before calling the provider', async () => {
+    const stream = vi.fn(async function* () {
+      yield { type: 'end' as const }
+    })
+    const ai = createGateway({
+      model: 'm',
+      provider: { stream },
+      ...codingAgent({ workspaceRoot: root, mode: () => 'read_only' as CodingMode, projectInstructions: false, skills: [] }),
+    })
+    await expect(ai.run({ messages: [{ role: 'user', content: '?' }], context: undefined })).rejects.toThrow(ConfigError)
+    expect(stream).not.toHaveBeenCalled()
+  })
+
   describe('rules', () => {
     it.each([
       ['run_command:echo ok', 'echo ok', true],

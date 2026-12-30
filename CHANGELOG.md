@@ -2,6 +2,16 @@
 
 All packages share one version number. Before 1.0, a minor release (such as 0.2.0) may change the API.
 
+## Unreleased
+
+**`@turnweave/coding`**
+
+- Reject an invalid context-dependent `mode` before sending the coding agent's prompt to the model, as in 0.2.0.
+
+**`@turnweave/mcp`**
+
+- Add opt-in, host-owned `openMcpSession` for stateful stdio servers. `mcpTool` accepts an optional context-based session resolver; by default it still starts a new process for each call and always requires gateway authorization. A live session survives JSON-RPC errors but closes on timeout, cancellation, or lost connection.
+
 ## 0.2.0
 
 **`@turnweave/gateway`**
