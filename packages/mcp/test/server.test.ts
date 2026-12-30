@@ -24,6 +24,13 @@ it('lists the tools of a server and calls one', async () => {
   expect(await call('fail', {})).toMatchObject({ content: expect.stringContaining('no such order'), isError: true })
 })
 
+it('cancels a pending call', async () => {
+  const controller = new AbortController()
+  const pending = requestServer(servers.get('local')!, controller.signal, 'hang')
+  setTimeout(() => controller.abort(), 200)
+  await expect(pending).rejects.toThrow()
+})
+
 it('says when a long result was cut', async () => {
   const { content } = await call('echo', { value: '', length: 40_000 })
   expect(content.length).toBeLessThan(30_200)

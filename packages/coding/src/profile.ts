@@ -1,19 +1,17 @@
 import { parallelReads } from './tools/parallel-reads.ts'
-import { relative, resolve, sep } from 'node:path'
+import { resolve } from 'node:path'
 import { ConfigError, type GatewayOptions, type ClientTool, type Tool, type ToolCall, type Verdict } from '@turnweave/gateway'
 import type { Answer, WorkspaceOptions } from './config/options.ts'
 import { RULE_CONFIG } from './messages/config.ts'
-import { RULES as MSG } from './messages/policy.ts'
-import { allows, denial, parseRules, type PermissionRules, type Subject } from './policy/permissions.ts'
+import type { PermissionRules } from './policy/permissions.ts'
+import { profileAuthorization } from './profile-authorization.ts'
 import { loadProjectInstructions, projectPrompt } from './prompts/project-instructions.ts'
 import { codingPrompt, type CodingMode } from './prompts/prompt.ts'
 import { builtinSkills, loadSkills, skillsPrompt, type SkillDirectory } from './skills/catalog.ts'
 import { skillTool } from './skills/tool.ts'
-import { openWorkspace } from './tools/define.ts'
 import { editingTools, type FileChange } from './tools/file-edit.ts'
 import { codingTools } from './tools/file-tools.ts'
 import { commandTools, type CommandRequest } from './tools/shell.ts'
-import { ToolFailure } from './workspace/workspace-paths.ts'
 
 /** What the user is asked. */
 export type ApprovalRequest = { kind: 'change'; change: FileChange } | { kind: 'command'; command: CommandRequest }
@@ -66,38 +64,17 @@ export type CodingAgent<C> = Required<Pick<GatewayOptions<C>, 'limits'>> & {
   authorize(call: ToolCall, tool: Readonly<Tool<C> | ClientTool>, context: C, signal: AbortSignal): Promise<Verdict>
 }
 
-const MODES: readonly CodingMode[] = ['ask', 'auto', 'read-only', 'plan']
-
 /** Everything an agent for software work needs besides a model: tools, rules, prompt and limits. It keeps nothing between two turns. */
 export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): CodingAgent<C> {
-  const {
-    approve,
-    mode = approve ? 'ask' : 'read-only',
-    permissions = {},
-    tools: own = [],
-    projectInstructions = true,
-    skills = [builtinSkills],
-  } = options
+  const { tools: own = [], projectInstructions = true, skills = [builtinSkills] } = options
   const { allowSecretFiles, maxOutputBytes } = options
   // Later the process may work in another directory.
   const workspaceRoot = typeof options.workspaceRoot === 'string' ? resolve(options.workspaceRoot) : options.workspaceRoot
   const workspace = { workspaceRoot, ...(allowSecretFiles !== undefined && { allowSecretFiles }) }
   const sized = { ...workspace, ...(maxOutputBytes !== undefined && { maxOutputBytes }) }
-  const open = openWorkspace<C>(workspace)
-
-  // The checks of the tools hand their question on together with the call, whose name the rules need.
-  interface Asked {
-    context: C
-    ask(request: ApprovalRequest): Answer | Promise<Answer>
-  }
-  const root = typeof workspaceRoot === 'function' ? ({ context }: Asked) => workspaceRoot(context) : workspaceRoot
   const edits = { ...workspace, approve: () => false }
   const commands = { ...sized, env: options.env, secrets: options.secrets, approve: () => false }
   const withCommands = process.platform !== 'win32'
-  const checkEdit = editingTools<Asked>({ ...edits, workspaceRoot: root, approve: (change, { ask }) => ask({ kind: 'change', change }) })
-  const checkCommand = withCommands
-    ? commandTools<Asked>({ ...commands, workspaceRoot: root, approve: (command, { ask }) => ask({ kind: 'command', command }) })
-    : undefined
 
   const skillsOf = (context: C) => {
     const directories = typeof skills === 'function' ? skills(context) : skills
@@ -122,36 +99,9 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
   // A name in a rule must not depend on the system or on other options, or the same settings would fail elsewhere.
   const known = [...new Set([...names, 'run_command', 'load_skill'])]
   for (const { name } of own) if (known.includes(name)) throw new ConfigError(RULE_CONFIG.sameName(name))
-
-  const parse = (rules: PermissionRules) => parseRules(rules, known, [...own.map(({ name }) => name), ...(options.extensionNames ?? [])])
-  const checkMode = (value: CodingMode) => {
-    if (!MODES.includes(value)) throw new ConfigError(RULE_CONFIG.mode(value))
-    return value
-  }
-  const fixedRules = typeof permissions === 'function' ? undefined : parse(permissions)
-  if (typeof mode !== 'function') checkMode(mode)
-  const modeOf = (context: C) => checkMode(typeof mode === 'function' ? mode(context) : mode)
-  const rulesOf = (context: C) => fixedRules ?? parse((permissions as (context: C) => PermissionRules)(context))
-
-  /** Undefined for a path that the tool will refuse anyway. */
-  async function subjectOf({ name, arguments: input }: ToolCall, context: C): Promise<Subject | undefined> {
-    if (name === 'read_files' && Array.isArray(input.paths)) {
-      const subjects = await Promise.all(input.paths.map(path => subjectOf({ id: 'read', name: 'read_file', arguments: { path } }, context)))
-      return { paths: subjects.flatMap(item => (item && 'paths' in item ? item.paths : [])) }
-    }
-    if (name === 'run_command') return { command: String(input.command) }
-    if (name === 'load_skill') return { paths: [String(input.name)] }
-    const asked = typeof input.path === 'string' ? input.path : '.'
-    const workspace = await open(context)
-    try {
-      const { path } = await workspace.locateNew(asked)
-      const direct = relative(workspace.root, resolve(workspace.root, asked)).split(sep).join('/')
-      return { paths: [...new Set([path || '.', direct || '.'])] }
-    } catch (error) {
-      if (error instanceof ToolFailure) return undefined
-      throw error
-    }
-  }
+  const authorize = profileAuthorization(options, workspaceRoot, names, withCommands)
+  const mode = options.mode ?? (options.approve ? 'ask' : 'read-only')
+  const modeOf = (context: C) => (typeof mode === 'function' ? mode(context) : mode)
 
   const profile: CodingAgent<C> = {
     tools: [...builtin, ...own],
@@ -167,29 +117,7 @@ export function codingAgent<C = undefined>(options: CodingAgentOptions<C>): Codi
       return [codingPrompt(modeOf(context), withCommands), added, project && projectPrompt(project), list].filter(Boolean).join('\n\n')
     },
 
-    async authorize(call, tool, context, signal) {
-      const isOwn = !names.includes(call.name)
-      const rules = rulesOf(context)
-      const current = modeOf(context)
-      const subject = isOwn ? undefined : await subjectOf(call, context)
-      const denied = denial(rules, call.name, subject)
-      if (denied) return { deny: denied }
-      if (tool.effect === 'read') return 'allow'
-      if (current === 'read-only' || current === 'plan') return { deny: MSG.readOnly }
-      if (isOwn) {
-        if (allows(rules, call.name)) return 'allow'
-        return options.authorize ? options.authorize(call, tool, context, signal) : { deny: MSG.noOneToAsk }
-      }
-      const ask: Asked['ask'] = request => {
-        const danger = request.kind === 'command' ? request.command.danger : undefined
-        if (current === 'auto') return danger ? { deny: MSG.blocked(danger) } : true
-        if (!danger && allows(rules, call.name, subject)) return true
-        return approve ? approve(request, context, signal) : { deny: MSG.noOneToAsk }
-      }
-      const check = call.name === 'run_command' ? checkCommand! : checkEdit
-      // It looks at the effect only, and the types differ in the context.
-      return check.authorize(call, tool as unknown as Tool<Asked>, { context, ask }, signal)
-    },
+    authorize,
   }
   return profile
 }

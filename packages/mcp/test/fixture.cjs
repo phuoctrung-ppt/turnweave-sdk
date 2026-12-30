@@ -4,6 +4,7 @@ require('node:readline')
   .on('line', line => {
     const { id, method, params } = JSON.parse(line)
     if (id === undefined) return
+    if (method === 'tools/call' && params.name === 'hang') return
     const results = {
       initialize: () => ({ protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'fixture', version: '1' } }),
       'tools/list': () => ({ tools: [{ name: 'echo', inputSchema: { type: 'object' } }] }),
