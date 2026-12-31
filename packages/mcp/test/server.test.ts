@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { expect, it, vi } from 'vitest'
 import { createGateway, type ProviderAdapter, type ToolResult } from '@turnweave/gateway'
 import { ErrorCode } from '@modelcontextprotocol/sdk/types.js'
-import { VERSION, mcpTool, openMcpSession, parseServers, requestServer } from '../src/index.ts'
+import { VERSION, listTools, mcpTool, openMcpSession, parseServers, requestServer } from '../src/index.ts'
 
 const parse = (servers: object) => parseServers(JSON.stringify({ mcpServers: servers }))
 const servers = parse({ local: { command: process.execPath, args: [fileURLToPath(new URL('fixture.cjs', import.meta.url))] } })
@@ -40,6 +40,23 @@ it('lists the tools of a server and calls one', async () => {
   expect((await requestServer(servers.get('local')!, signal)).content).toContain('"echo"')
   expect(await call('echo', { value: 'hello' })).toMatchObject({ content: expect.stringContaining('hello'), isError: false })
   expect(await call('fail', {})).toMatchObject({ content: expect.stringContaining('no such order'), isError: true })
+})
+
+it('lists all tools as data, from every page and uncut', async () => {
+  const local = servers.get('local')!
+  expect(await listTools(local, signal)).toEqual([{ name: 'echo', inputSchema: { type: 'object' } }])
+  const tools = await listTools({ ...local, args: [...local.args, '', 'three'] }, signal)
+  expect(tools).toHaveLength(90)
+  expect(tools.at(-1)).toEqual({ name: 'tool_2_29', description: 'd'.repeat(700), inputSchema: { type: 'object' } })
+  expect(JSON.stringify(tools).length).toBeGreaterThan(30_000)
+})
+
+it('stops listing when cancelled, also from a server that never ends', async () => {
+  const controller = new AbortController()
+  const local = servers.get('local')!
+  const pending = listTools({ ...local, args: [...local.args, '', 'endless'] }, controller.signal)
+  setTimeout(() => controller.abort(), 300)
+  await expect(pending).rejects.toThrow()
 })
 
 it('cancels a pending call', async () => {

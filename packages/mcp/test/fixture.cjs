@@ -1,5 +1,7 @@
 // A stdio server for server.test.ts.
 let calls = 0
+// How many pages of tools it has: none, "three" or "endless".
+const pages = process.argv[3]
 if (process.argv[2]) require('node:fs').writeFileSync(process.argv[2], String(process.pid))
 require('node:readline')
   .createInterface({ input: process.stdin })
@@ -20,7 +22,17 @@ require('node:readline')
     }
     const results = {
       initialize: () => ({ protocolVersion: params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'fixture', version: '1' } }),
-      'tools/list': () => ({ tools: [{ name: 'echo', inputSchema: { type: 'object' } }] }),
+      'tools/list': () => {
+        if (!pages) return { tools: [{ name: 'echo', inputSchema: { type: 'object' } }] }
+        const page = Number(params?.cursor ?? 0)
+        const tools = Array.from({ length: 30 }, (_, i) => ({
+          name: `tool_${page}_${i}`,
+          description: 'd'.repeat(700),
+          inputSchema: { type: 'object' },
+        }))
+        // "endless" never comes to a last page.
+        return { tools, ...((pages === 'endless' || page < 2) && { nextCursor: String(page + 1) }) }
+      },
       'tools/call': () =>
         params.name === 'fail'
           ? { content: [{ type: 'text', text: 'no such order' }], isError: true }

@@ -1,6 +1,6 @@
 import { abortable } from '../agent/abortable.ts'
 import { LimitError } from '../agent/limit-error.ts'
-import { operationKey, withoutAnswers, type OpenCall, type Pending } from '../agent/run-state.ts'
+import { brokenOff, operationKey, withoutAnswers, type OpenCall, type Pending } from '../agent/run-state.ts'
 import type { toToolCall } from '../agent/tool-call.ts'
 import { cutOutput, runTool } from '../agent/tool-runner.ts'
 import type { GatewayEvent } from '../contracts/events.ts'
@@ -26,6 +26,8 @@ export function toolDispatch<C>(
     await options.onCheckpoint?.(structuredClone(stateWith(calls)), context, signal)
   }
 
+  const report = (calls: OpenCall[]) => options.onProgress?.(brokenOff(state.messages, calls), context)
+
   /** Runs the calls in their order. True when some are left open, and then the turn is over for now. */
   async function* settle(steps: OpenCall[], text: string): AsyncGenerator<GatewayEvent, boolean> {
     const calls: OpenCall[] = []
@@ -47,7 +49,12 @@ export function toolDispatch<C>(
           signal,
           timeoutMs: toolTimeoutMs,
           runId: state.runId,
-          checkpoint: options.onCheckpoint && (running => save([running, ...rest])),
+          checkpoint:
+            (options.onCheckpoint || options.onProgress) &&
+            (async running => {
+              await save([running, ...rest])
+              report([running, ...rest])
+            }),
         },
         step,
         calls.length > 0,
@@ -76,6 +83,8 @@ export function toolDispatch<C>(
       }
       // Nothing is open before this call, or it would not have run.
       if (outcome.wrote) await abortable(save(rest), signal)
+      // One that waits for the user may stand before a call that was refused at once.
+      report([...calls, ...rest])
       yield { type: 'tool-result', id, name, ok: !isError, ...(data !== undefined && { data }) }
     }
     if (!calls.length) return false
@@ -114,5 +123,5 @@ export function toolDispatch<C>(
     return yield* settle(steps, text)
   }
 
-  return { stateWith, save, settle, act }
+  return { stateWith, save, report, settle, act }
 }

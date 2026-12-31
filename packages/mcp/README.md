@@ -7,12 +7,13 @@ npm install @turnweave/gateway @turnweave/mcp
 ```
 
 ```ts
-import { mcpTool, parseServers, requestServer } from '@turnweave/mcp'
+import { listTools, mcpTool, parseServers, requestServer } from '@turnweave/mcp'
 
 const servers = parseServers('{ "mcpServers": { "docs": { "command": "/usr/bin/node", "args": ["/opt/docs/server.mjs"] } } }')
 const ai = createGateway({ model, provider, tools: [mcpTool(servers)], authorize })
 
-await requestServer(servers.get('docs')!, signal) // list the tools
+await listTools(servers.get('docs')!, signal) // [{ name, description, inputSchema }], for your application
+await requestServer(servers.get('docs')!, signal) // the same as text for a model, truncated
 await requestServer(servers.get('docs')!, signal, 'search', { q: 'x' }) // call a tool
 ```
 

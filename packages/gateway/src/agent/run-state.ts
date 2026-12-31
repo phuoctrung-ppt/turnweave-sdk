@@ -105,7 +105,12 @@ export function applyDecisions(state: RunState, decisions: readonly Decision[]):
  */
 export function conversationOf(state: RunState): ModelMessage[] {
   assertState(state)
-  const messages = structuredClone(withoutAnswers(state.messages, state.calls))
+  return brokenOff(state.messages, state.calls)
+}
+
+/** A copy that a new question can follow, whatever the turn was doing. */
+export function brokenOff(sofar: readonly ModelMessage[], calls: readonly OpenCall[]): ModelMessage[] {
+  const messages = structuredClone(withoutAnswers(sofar, calls))
   // The next question follows. Some servers insist that user and assistant take turns.
   if (messages.at(-1)?.role === 'user') messages.push({ role: 'assistant', content: MSG.brokenOff, internal: true })
   return messages

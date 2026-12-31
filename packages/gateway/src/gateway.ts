@@ -115,7 +115,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
       const fixed = overhead + (task ? sizeOf(task.toWork(messages)) - sizeOf(messages) : 0)
       yield* shorten(max, messages, fixed, estimate, signal, summaries, usage, result => Object.assign(state, result))
     }
-    const { save, settle, act } = toolDispatch(state, options, registry, context, signal, { maxToolCalls, maxToolOutputBytes, toolTimeoutMs })
+    const { save, report, settle, act } = toolDispatch(state, options, registry, context, signal, { maxToolCalls, maxToolOutputBytes, toolTimeoutMs })
 
     /** One request to the model, counted as a round. */
     async function* ask(request: ModelMessage[], quiet: boolean): AsyncGenerator<GatewayEvent, Reply> {
@@ -147,6 +147,7 @@ export function createGateway<C = undefined>(options: GatewayOptions<C>): Gatewa
         yield { type: 'user-message', content, ...(images?.length && { images }) }
       }
       await abortable(save([]), signal)
+      report([])
     }
 
     const { enter, prepare, revise, holdBack, judge, close, recheck } = loopController(

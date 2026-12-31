@@ -49,6 +49,32 @@ export async function requestServer(server: Server, signal: AbortSignal, name?: 
   }
 }
 
+export interface McpToolInfo {
+  name: string
+  description?: string
+  inputSchema: Record<string, unknown>
+}
+
+/** All tools of a server for the host, uncut and from every page, within 30 seconds. The texts come from the server, so do not trust them. */
+export async function listTools(server: Server, signal: AbortSignal): Promise<McpToolInfo[]> {
+  signal.throwIfAborted()
+  const { client, transport } = connection(server)
+  const options = requestOptions(signal)
+  const all: McpToolInfo[] = []
+  try {
+    await client.connect(transport, options)
+    let cursor: string | undefined
+    do {
+      const { tools, nextCursor } = await client.listTools({ cursor }, options)
+      all.push(...tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })))
+      cursor = nextCursor
+    } while (cursor)
+    return all
+  } finally {
+    await transport.close()
+  }
+}
+
 /** A host-owned stdio connection. Do not share it across users or concurrent turns. */
 export interface McpSession {
   request(signal: AbortSignal, name?: string, args?: Record<string, unknown>): ReturnType<typeof request>

@@ -409,7 +409,7 @@ article .talk > p:first-child { margin-top: auto; }
 <a class="skip" href="#content">Skip to content</a>
 <header class="top">
   <a class="brand" href="#overview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7c6 0 6 10 12 10h6M3 17c6 0 6-10 12-10h6"/></svg>Turnweave<span>Docs</span></a>
-  <div class="bar"><span class="version">v0.3.0</span>
+  <div class="bar"><span class="version">v0.3.2</span>
   <div class="find">
     <input id="search" type="search" placeholder="Search" aria-label="Search the documentation" autocomplete="off"><kbd>Ctrl K</kbd>
     <div id="results" hidden></div>
@@ -1258,6 +1258,7 @@ Review how this project calls createGateway. Report first, and wait for my OK be
 <tr><td><code>tools</code></td><td><code>[]</code></td><td>Tools that the model may call. Invalid definitions are reported immediately</td></tr>
 <tr><td><code>overrides</code></td><td><code>{}</code></td><td>Replaces parts of a tool by name. See <a href="#override">Controlling tool calls</a></td></tr>
 <tr><td><code>authorize</code>, <code>beforeTool</code>, <code>afterTool</code>, <code>onToolError</code></td><td>None</td><td>See <a href="#override">Controlling tool calls</a></td></tr>
+<tr><td><code>onProgress</code></td><td>None</td><td>Receives the conversation after each tool result, so that a turn that breaks off keeps what was looked up. Resuming after a crash still needs <code>onCheckpoint</code></td></tr>
 <tr><td><code>onCheckpoint</code></td><td>None. Recommended with <code>write</code> tools</td><td>Saves the turn before and after each tool that writes. See <a href="#checkpoint">Preventing duplicate writes</a></td></tr>
 <tr><td><code>compaction</code></td><td>Off</td><td>Shortens long conversations. See <a href="#long">Long conversations</a></td></tr>
 <tr><td><code>loop</code></td><td>Off</td><td>Plans tasks and verifies answers. See <a href="#loop">Verified answers</a></td></tr>

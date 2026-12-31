@@ -2,6 +2,16 @@
 
 All packages share one version number. Before 1.0, a minor release (such as 0.2.0) may change the API.
 
+## Unreleased
+
+**`@turnweave/gateway`**
+
+- New option `onProgress`: receives the conversation after each tool result, also from tools that only read, and right before a tool writes. A host can keep the last one when a turn breaks off. `onCheckpoint` is unchanged and is still needed to resume a turn after a crash.
+
+**`@turnweave/mcp`**
+
+- New function `listTools`: returns all tools of a server as data, from every page and without the limit of 30,000 characters. `requestServer` is unchanged.
+
 ## 0.3.0
 
 **`@turnweave/gateway`**

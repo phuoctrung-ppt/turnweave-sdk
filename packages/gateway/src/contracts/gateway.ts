@@ -22,6 +22,13 @@ export interface GatewayOptions<C> extends ToolHooks<C> {
    * with the reason `unknown-outcome`. Drop the state at the end of the turn, `suspended` has one of its own. Unset: nothing of the kind.
    */
   onCheckpoint?(state: RunState, ctx: C, signal: AbortSignal): Promise<void>
+  /**
+   * The conversation so far: after each result of a tool, also of one that only reads, right before a tool with the effect `write` runs, and
+   * after each message of `takeMessages`. Keep the last one: when the turn breaks off, add the next question to it and pass it as `messages`.
+   * The model then learns which calls did not run, and of which nobody knows what they did. It is a copy, without what `loop` tells the model.
+   * To go on with the same turn after a crash you need `onCheckpoint`. When it throws, the turn ends.
+   */
+  onProgress?(messages: ModelMessage[], ctx: C): void
   /** With `loop` the defaults are 30 rounds, which count the requests of every phase, and 100 tool calls. */
   limits?: Limits
   /**
