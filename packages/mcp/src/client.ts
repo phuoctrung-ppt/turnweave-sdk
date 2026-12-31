@@ -5,7 +5,7 @@ import { ErrorCode, McpError } from '@modelcontextprotocol/sdk/types.js'
 import type { Server } from './config.ts'
 
 /** That of the package. A test compares them. */
-export const VERSION = '0.3.1'
+export const VERSION = '0.3.0'
 const MAX_CHARS = 30_000
 /** The model must not take a part for the whole. */
 const cut = (text: string) =>
