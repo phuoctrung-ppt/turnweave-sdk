@@ -2,7 +2,7 @@
 
 All packages share one version number. Before 1.0, a minor release (such as 0.2.0) may change the API.
 
-## Unreleased
+## 0.3.1
 
 **`@turnweave/gateway`**
 
