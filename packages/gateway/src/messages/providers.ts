@@ -105,6 +105,7 @@ export const PROVIDER_MESSAGES = {
   invalidProviderId: 'Provider ID is empty or duplicated',
   invalidProviderEndpoint: 'Provider endpoint must be HTTP(S), without credentials or fragment',
   invalidModelId: 'Model ID is empty or duplicated',
+  noModels: (provider: string) => `Provider "${provider}" has no models`,
   modelNotRegistered: 'Model is not registered for the selected provider',
   invalidDiscoveredModels: 'Discovery returned invalid model IDs',
   missingProbe: 'Provider has no capability probe configured',

@@ -120,6 +120,32 @@ createGateway({ model, provider, limits: { maxRounds: 8, deadlineMs: 120_000 }, 
 
 By default, `retry` allows 2 retries per model call, starting with a 500 ms delay that doubles up to 8 seconds. Only transient errors are retried, and only if nothing of that reply has been emitted. Set `retry: false` to disable retries.
 
+## Several models and providers
+
+One adapter serves every model of a provider. `createModelCatalog` lists them, so that a user can switch:
+
+```ts
+const catalog = createModelCatalog([
+  {
+    id: 'main',
+    adapter: new ChatCompletionsAdapter({ endpoint: MAIN_URL, apiKey }),
+    models: ['small', { id: 'large', name: 'Large', contextWindow: 200_000 }],
+    defaultModel: 'large',
+  },
+  { id: 'local', adapter: new ChatCompletionsAdapter({ endpoint: LOCAL_URL }), models: ['coder'] },
+])
+
+catalog.list() // for a menu: IDs, names and models, never the adapter or its key
+const { model, provider, info, choice } = catalog.select({ provider: 'main', model: 'small' })
+const ai = createGateway({ model, provider, tools })
+```
+
+- **To switch, call `select` again and create a gateway for the next turn.** Pass it the same `messages`. A turn that is already running keeps its model.
+- **When the provider changes, leave out `model`** to get its default one, or let the user pick from its `models`. A model of another provider throws a `ConfigError`. The SDK never picks a different one silently.
+- **Your application saves `choice`**, for each user or conversation. The catalog does not remember a selection, so one catalog can serve all users.
+- `info.capabilities` and `info.contextWindow` are not applied on their own. Pass them to `boundedProvider` and `compaction`. A smaller context window may need compaction before the conversation fits.
+- Reasoning is only sent back to the endpoint it came from. A provider's prompt cache usually starts over after a switch, so the next request may cost more.
+
 ## Long conversations
 
 ```ts
