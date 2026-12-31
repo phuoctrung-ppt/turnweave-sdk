@@ -2,10 +2,10 @@
 
 Copy the block below into the agent you use in your repository (Claude Code, Codex, Cursor, and so on), fill in **My requirements**, and send it. The agent does not need to read the SDK documentation.
 
-This prompt is written for **`@turnweave/gateway` 0.3.0**.
+This prompt is written for **`@turnweave/gateway` 0.3.2**.
 
 ````text
-Integrate @turnweave/gateway 0.3.0 into this project to build an AI chatbot.
+Integrate @turnweave/gateway 0.3.2 into this project to build an AI chatbot.
 
 ## My requirements
 - Purpose of the chatbot: <describe it, for example: customers ask for the status of their orders>
@@ -15,7 +15,7 @@ Integrate @turnweave/gateway 0.3.0 into this project to build an AI chatbot.
 
 ## Before you write code
 1. Study the project structure, framework, authentication, and tests. Reuse what is already there.
-2. Install the package: npm install @turnweave/gateway@0.3.0. Keep the @turnweave/ scope, because the unscoped turnweave package is unrelated. It requires Node.js 22 or later and ESM.
+2. Install the package: npm install @turnweave/gateway@0.3.2. Keep the @turnweave/ scope, because the unscoped turnweave package is unrelated. It requires Node.js 22 or later and ESM.
 3. Read these .d.ts files in node_modules/@turnweave/gateway/dist: gateway, tools/tool, config/limits, providers/chat-completions. If they differ from this prompt, trust the .d.ts files.
 4. If a <...> placeholder above is still empty and the project does not answer it, ask me. Do not invent services or tables.
 
