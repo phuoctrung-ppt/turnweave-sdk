@@ -569,17 +569,6 @@ Verify with one real request that streams text, and one that calls a tool. Tell 
 <tr><td>Ollama</td><td><code>http://localhost:11434/v1/chat/completions</code></td></tr>
 <tr><td>LiteLLM, vLLM, OpenRouter</td><td>The Chat Completions URL of the service</td></tr>
 </tbody></table>
-<h2>Several models and providers</h2>
-<p>One adapter serves every model of a provider. List them in a catalog, so that the user can switch between turns:</p>
-<pre><code>const catalog = createModelCatalog([
-  { id: 'main', adapter: main, models: ['small', 'large'], defaultModel: 'large' },
-  { id: 'local', adapter: local, models: ['coder'] },
-])
-
-catalog.list() // for a menu, without adapters or keys
-const { model, provider, choice } = catalog.select({ provider: 'main', model: 'small' })
-const ai = createGateway({ model, provider, tools })</code></pre>
-<p>To switch, call <code>select</code> again and create a gateway for the next turn with the same <code>messages</code>. Without <code>model</code> you get the default one of the provider. A model that the provider does not list throws a <code>ConfigError</code>. Save <code>choice</code> yourself, for each user or conversation: the catalog does not remember it.</p>
 <h2>Reasoning and other settings</h2>
 <p>For reasoning models such as DeepSeek, the SDK keeps <code>reasoning_content</code> in <code>messages</code> and sends it back when the model needs it, but does not stream it. Save <code>messages</code> unmodified, including <code>providerState</code>.</p>
 <p>The endpoint must support streaming and tool calling. To set <code>temperature</code> or <code>reasoningEffort</code>, wrap the provider:</p>

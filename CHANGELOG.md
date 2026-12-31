@@ -2,12 +2,6 @@
 
 All packages share one version number. Before 1.0, a minor release (such as 0.2.0) may change the API.
 
-## Unreleased
-
-**`@turnweave/gateway`**
-
-- New function `createModelCatalog`: a provider can list several models, and `select` returns the `model` and `provider` for `createGateway`. When the provider changes, the user can pick one of its models or get its default one. Nothing changes for `createGateway` or existing adapters.
-
 ## 0.3.0
 
 **`@turnweave/gateway`**

@@ -1384,17 +1384,6 @@ Verify with one real request that streams text, and one that calls a tool. Tell 
 <tr><td>Ollama</td><td><code>http://localhost:11434/v1/chat/completions</code></td></tr>
 <tr><td>LiteLLM, vLLM, OpenRouter</td><td>The Chat Completions URL of the service</td></tr>
 </tbody></table></div>
-<h2 id="config-several-models-and-providers">Several models and providers</h2>
-<p>One adapter serves every model of a provider. List them in a catalog, so that the user can switch between turns:</p>
-<figure class="code"><figcaption><span><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>TypeScript</span><button class="copy" type="button" aria-label="Copy" title="Copy"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></button></figcaption><pre tabindex="0"><code><span class="keyword">const</span> catalog = createModelCatalog([
-  { id: <span class="string">'main'</span>, adapter: main, models: [<span class="string">'small'</span>, <span class="string">'large'</span>], defaultModel: <span class="string">'large'</span> },
-  { id: <span class="string">'local'</span>, adapter: local, models: [<span class="string">'coder'</span>] },
-])
-
-catalog.list() <span class="comment">// for a menu, without adapters or keys</span>
-<span class="keyword">const</span> { model, provider, choice } = catalog.select({ provider: <span class="string">'main'</span>, model: <span class="string">'small'</span> })
-<span class="keyword">const</span> ai = createGateway({ model, provider, tools })</code></pre></figure>
-<p>To switch, call <code>select</code> again and create a gateway for the next turn with the same <code>messages</code>. Without <code>model</code> you get the default one of the provider. A model that the provider does not list throws a <code>ConfigError</code>. Save <code>choice</code> yourself, for each user or conversation: the catalog does not remember it.</p>
 <h2 id="config-reasoning-and-other-settings">Reasoning and other settings</h2>
 <p>For reasoning models such as DeepSeek, the SDK keeps <code>reasoning_content</code> in <code>messages</code> and sends it back when the model needs it, but does not stream it. Save <code>messages</code> unmodified, including <code>providerState</code>.</p>
 <p>The endpoint must support streaming and tool calling. To set <code>temperature</code> or <code>reasoningEffort</code>, wrap the provider:</p>

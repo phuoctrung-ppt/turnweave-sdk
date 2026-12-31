@@ -14,7 +14,6 @@ export type { Limits, Retry } from './config/limits.ts'
 export * from './gateway.ts'
 
 export * from './providers/bounded.ts'
-export * from './providers/catalog.ts'
 export * from './agent/runtime.ts'
 export * from './messages/image.ts'
 export { addUsage } from './agent/usage.ts'
